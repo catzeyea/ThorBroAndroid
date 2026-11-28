@@ -14,14 +14,15 @@ object HelpTexts {
     val SCAN_POINTS = listOf(
         Point(
             "What it looks at",
-            "Only files directly in this folder. Folders, unfinished downloads and files that look like apps, saves, " +
-                "cheats or firmware stay where they are.",
+            "Only files directly in this folder. Folders, unfinished downloads, pictures, music, videos, documents and " +
+                "files that look like apps, saves, cheats or firmware stay where they are.",
         ),
         // Adapted from the spec (decision): unsure guesses can be switched on in the preview.
         Point(
             "What gets sorted",
             "A file is switched on only when its Switch title ID, its file header or its file extension points to " +
-                "exactly one system in your biggest ROMs folder. Unsure files start switched off; you decide.",
+                "exactly one system in your biggest ROMs folder. Unsure files start switched off, and so do program " +
+                "files (.exe, .bat); you decide.",
         ),
         Point(
             "Safe by default",

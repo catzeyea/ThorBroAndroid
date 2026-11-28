@@ -45,6 +45,24 @@ object Classifier {
     private const val NOT_PREFERRED = 999
 
     val ARCHIVES = setOf(".zip", ".7z", ".rar")
+
+    /**
+     * Pictures, music, video and documents are never sorted by their extension alone (ES-DE's
+     * pico8 lists .png, so every screenshot would be offered as a PICO-8 game; several tape
+     * systems list .wav). A Switch title ID or a file header still decides first.
+     */
+    val MEDIA_EXTS = setOf(
+        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".heic",
+        ".mp3", ".ogg", ".flac", ".m4a", ".opus", ".wav",
+        ".mp4", ".mkv", ".webm", ".avi", ".mov",
+        ".pdf", ".html", ".htm", ".doc", ".docx",
+    )
+
+    /** PICO-8 carts are PNG files named `<game>.p8.png`: those are still sorted by extension. */
+    const val PICO8_CART = ".p8.png"
+
+    /** Program files can be offered (DOS, PC ports) but always start switched off, even if one system fits. */
+    val PROGRAM_EXTS = setOf(".exe", ".bat", ".com", ".sh", ".desktop", ".lnk")
     private val SWITCH_EXTS = setOf(".nsp", ".xci", ".nsz", ".xcz")
     private const val HEADER_SIZE = 0x200
     private const val ISO_PVD_OFFSET = 0x8000L
@@ -138,13 +156,19 @@ object Classifier {
 
     private fun guessByExtension(lib: GameLibrary, probe: Probe, candidates: List<String>): Guess {
         val ext = probe.ext
+        if (ext in MEDIA_EXTS && !probe.name.lowercase().endsWith(PICO8_CART)) {
+            return Guess(reason = "Picture, music, video or document: not sorted${probe.via}")
+        }
         if (candidates.isEmpty()) {
             val what = ext.ifEmpty { "this file" }
             return Guess(reason = "No system knows $what${probe.via}")
         }
         val ranked = rank(lib, candidates)
         val top = ranked[0]
-        if (ranked.size == 1) return Guess(top, "", "Extension $ext${probe.via}", ranked, true)
+        if (ranked.size == 1) {
+            if (ext in PROGRAM_EXTS) return Guess(top, "", "Unsure: $ext is a program file${probe.via}", ranked, false)
+            return Guess(top, "", "Extension $ext${probe.via}", ranked, true)
+        }
         if (ranked.size <= MAX_UNSURE_CANDIDATES || (lib.systems[top]?.count ?: 0) > 0) {
             val ellipsis = if (ranked.size > 4) " …" else ""
             val others = ranked.subList(1, minOf(4, ranked.size)).joinToString(", ") + ellipsis
