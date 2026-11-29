@@ -57,6 +57,27 @@ object FileNames {
         return "$text ${units[unit]}"
     }
 
+    /**
+     * A free name for [name] next to existing ones: `a.txt` -> `a (2).txt`, `a (2).txt` -> `a (3).txt`.
+     * The extension (only for files) is kept; dot files and folders count up at the end.
+     * [taken] tells whether a name is in use (on the Thor's storage it ignores case).
+     */
+    fun keepBoth(name: String, isDir: Boolean, taken: (String) -> Boolean): String {
+        if (!taken(name)) return name
+        val dot = if (isDir) -1 else name.lastIndexOf('.')
+        val (stem, ext) = if (dot > 0) name.substring(0, dot) to name.substring(dot) else name to ""
+        val counted = COUNTER.matchEntire(stem)
+        val base = counted?.groupValues?.get(1) ?: stem
+        var n = (counted?.groupValues?.get(2)?.toIntOrNull() ?: 1) + 1
+        while (true) {
+            val candidate = "$base ($n)$ext"
+            if (!taken(candidate)) return candidate
+            n++
+        }
+    }
+
+    private val COUNTER = Regex("""(.+) \((\d{1,6})\)""")
+
     /** True if [child] is [parent] itself or inside it (path based, no file system access). */
     fun isInside(parent: File, child: File): Boolean {
         val p = parent.absoluteFile.normalize().path.trimEnd('/')

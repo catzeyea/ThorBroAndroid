@@ -12,6 +12,12 @@ sealed interface MoveOutcome {
     data class Moved(val from: File, val to: File, val copied: Boolean) : MoveOutcome
     data class Skipped(val file: File, val reason: String) : MoveOutcome
     data class Failed(val file: File, val reason: String) : MoveOutcome
+
+    /** A copy (the source stays). */
+    data class Copied(val from: File, val to: File) : MoveOutcome
+
+    /** Stopped by the user while copying: the partial copy is gone, the source untouched. */
+    data class Cancelled(val file: File) : MoveOutcome
 }
 
 /**
@@ -24,15 +30,20 @@ sealed interface MoveOutcome {
  *   its own temporary file.
  * - Target names are made FAT-safe ([FileNames.safeName]).
  *
- * [sameStorage] decides between rename and copy; on the Thor it compares the storage roots.
+ * [sameStorage] decides between rename and copy; on the Thor it compares the file systems
+ * ([dev.catzeyea.thorbro.android.device.FileSystems]). [cancelled] is asked after every 1 MB copied:
+ * true stops the copy, removes the partial copy and keeps the source.
  */
-class FileMover(private val sameStorage: (File, File) -> Boolean) {
+class FileMover(private val cancelled: () -> Boolean = { false }, private val sameStorage: (File, File) -> Boolean) {
 
     companion object {
         const val COPY_SUFFIX = ".thorbro-copy"
         const val RENAME_SUFFIX = ".thorbro-rename"
+        const val ALREADY_EXISTS = "Already exists there"
         private const val BUFFER = 1 shl 20
     }
+
+    private class CopyCancelled : IOException("Cancelled")
 
     /**
      * Moves [source] into [targetDir]. [progress] gets copied bytes (only for copies);
@@ -46,7 +57,11 @@ class FileMover(private val sameStorage: (File, File) -> Boolean) {
         progress: (Long) -> Unit = {},
     ): MoveOutcome = moveTo(source, File(targetDir, FileNames.safeName(source.name)), expectedSize, expectedModified, progress)
 
-    /** Like [move], but to an exact target file (used by undo, which restores the original name). */
+    /**
+     * Like [move], but to an exact target file (used by undo, which restores the original name).
+     * A folder is moved only by a rename on the same file system (else skipped; [Transfer] moves
+     * folders across file systems file by file).
+     */
     fun moveTo(
         source: File,
         target: File,
@@ -54,40 +69,79 @@ class FileMover(private val sameStorage: (File, File) -> Boolean) {
         expectedModified: Long? = null,
         progress: (Long) -> Unit = {},
     ): MoveOutcome {
-        if (!source.isFile) return MoveOutcome.Skipped(source, "No longer there")
+        val isDir = source.isDirectory
+        if (!isDir && !source.isFile) return MoveOutcome.Skipped(source, "No longer there")
         if (expectedSize != null && source.length() != expectedSize ||
             expectedModified != null && source.lastModified() != expectedModified
         ) {
             return MoveOutcome.Skipped(source, "Changed since the scan")
         }
         val targetDir = target.parentFile ?: return MoveOutcome.Failed(source, "Invalid target")
-        if (target.exists()) return MoveOutcome.Skipped(source, "Already exists there")
+        if (target.exists()) return MoveOutcome.Skipped(source, ALREADY_EXISTS)
         return try {
             Files.createDirectories(targetDir.toPath())
             if (sameStorage(source, targetDir)) {
+                // Never ATOMIC_MOVE: rename(2) replaces an existing target, Files.move without options does not.
                 Files.move(source.toPath(), target.toPath())
                 MoveOutcome.Moved(source, target, copied = false)
+            } else if (isDir) {
+                MoveOutcome.Skipped(source, "Folder on another storage")
             } else {
-                copyCheckDelete(source, target, progress)
+                copyChecked(source, target, progress)
+                // The checked copy exists now; if the original can't be removed, report it as a copy.
+                if (runCatching { Files.delete(source.toPath()) }.isFailure) return MoveOutcome.Copied(source, target)
                 MoveOutcome.Moved(source, target, copied = true)
             }
         } catch (e: FileAlreadyExistsException) {
-            MoveOutcome.Skipped(source, "Already exists there")
+            MoveOutcome.Skipped(source, ALREADY_EXISTS)
+        } catch (e: CopyCancelled) {
+            MoveOutcome.Cancelled(source)
         } catch (e: IOException) {
-            MoveOutcome.Failed(source, e.message ?: e.javaClass.simpleName)
+            MoveOutcome.Failed(source, reasonOf(e))
         }
     }
 
-    private fun copyCheckDelete(source: File, target: File, progress: (Long) -> Unit) {
+    /** Copies the file [source] to exactly [target] (copy, check, rename); the source stays. Never overwrites. */
+    fun copyTo(source: File, target: File, progress: (Long) -> Unit = {}): MoveOutcome {
+        if (!source.isFile) return MoveOutcome.Skipped(source, "No longer there")
+        val targetDir = target.parentFile ?: return MoveOutcome.Failed(source, "Invalid target")
+        if (target.exists()) return MoveOutcome.Skipped(source, ALREADY_EXISTS)
+        return try {
+            Files.createDirectories(targetDir.toPath())
+            copyChecked(source, target, progress)
+            MoveOutcome.Copied(source, target)
+        } catch (e: FileAlreadyExistsException) {
+            MoveOutcome.Skipped(source, ALREADY_EXISTS)
+        } catch (e: CopyCancelled) {
+            MoveOutcome.Cancelled(source)
+        } catch (e: IOException) {
+            MoveOutcome.Failed(source, reasonOf(e))
+        }
+    }
+
+    private fun reasonOf(e: IOException): String {
+        val message = e.message ?: e.javaClass.simpleName
+        return if ("ENOSPC" in message || "No space left" in message) "No space left on the target" else message
+    }
+
+    /**
+     * Copy to `<target>.thorbro-copy`, sync, check, then rename to [target] without replacing.
+     * The check compares the copy with the bytes really read, not with the reported size: on the
+     * Thor a `.nomedia` that MediaProvider wrote its folder path into reports 0 bytes but reads 54.
+     * A source whose reported size changes while it is copied (still being written) fails.
+     */
+    private fun copyChecked(source: File, target: File, progress: (Long) -> Unit) {
         val temp = File(target.parentFile, target.name + COPY_SUFFIX)
         // A leftover of an earlier, interrupted copy by this app: only our own suffix is removed.
         if (temp.exists()) Files.delete(temp.toPath())
+        val sizeBefore = source.length()
         try {
             var copied = 0L
             FileInputStream(source).use { input ->
                 FileOutputStream(temp).use { output ->
                     val buffer = ByteArray(BUFFER)
                     while (true) {
+                        if (cancelled()) throw CopyCancelled()
                         val read = input.read(buffer)
                         if (read < 0) break
                         output.write(buffer, 0, read)
@@ -97,14 +151,14 @@ class FileMover(private val sameStorage: (File, File) -> Boolean) {
                     output.fd.sync()
                 }
             }
-            if (temp.length() != source.length()) throw IOException("Copy is incomplete (${temp.length()} of ${source.length()} bytes)")
+            if (source.length() != sizeBefore) throw IOException("Changed while copying")
+            if (temp.length() != copied) throw IOException("Copy is incomplete (${temp.length()} of $copied bytes)")
             Files.move(temp.toPath(), target.toPath())
         } catch (e: IOException) {
             temp.delete()
             throw e
         }
         target.setLastModified(source.lastModified())
-        Files.delete(source.toPath())
     }
 
     /**
