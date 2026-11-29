@@ -10,7 +10,7 @@ plugins {
 
 /**
  * The release key, from environment variables or the untracked file `signing.properties` in the
- * repository root (see README, "Signing"). Nothing secret is in git. Without a key, the release APK
+ * repository root (see docs/BUILD.md, "Release signing"). Nothing secret is in git. Without a key, the release APK
  * stays unsigned, so a build with the wrong key can never be published by mistake.
  */
 data class ReleaseKey(val storeFile: File, val storePassword: String, val keyAlias: String, val keyPassword: String)
