@@ -32,10 +32,14 @@ class GridNavigationTest {
     }
 
     @Test
-    fun `right stays at the edge, no wrap to the next row`() {
-        assertEquals(Step.Stay, step(11, Direction.Right))
-        // Last cell of a shorter last row: nothing to the right.
-        assertEquals(Step.Stay, step(39, Direction.Right))
+    fun `right from the last column goes to the options bar, no wrap to the next row`() {
+        for (i in listOf(5, 11, 35)) assertEquals(Step.LeaveRight, step(i, Direction.Right))
+        assertEquals(Step.To(11), step(10, Direction.Right))
+        // Last cell of a shorter last row: nothing to the right, so the bar as well.
+        assertEquals(Step.LeaveRight, step(39, Direction.Right))
+        // Fewer entries than columns: the bar is still reachable.
+        assertEquals(Step.To(1), step(0, Direction.Right, count = 3))
+        assertEquals(Step.LeaveRight, step(2, Direction.Right, count = 3))
     }
 
     @Test
@@ -68,7 +72,7 @@ class GridNavigationTest {
     }
 
     @Test
-    fun `25 fast lefts leave from the first column, 25 fast rights stop at the last column`() {
+    fun `25 fast lefts leave from the first column, 25 fast rights leave from the last column`() {
         var focused = 15 // row 2, column 3
         var left = false
         repeat(25) {
@@ -81,8 +85,17 @@ class GridNavigationTest {
         }
         assertEquals(12, focused)
         assertEquals(true, left)
-        repeat(25) { (step(focused, Direction.Right) as? Step.To)?.let { focused = it.index } }
+        var right = false
+        repeat(25) {
+            when (val s = step(focused, Direction.Right)) {
+                is Step.To -> focused = s.index
+                Step.LeaveRight -> right = true
+                else -> Unit
+            }
+            if (right) return@repeat
+        }
         assertEquals(17, focused)
+        assertEquals(true, right)
     }
 
     @Test

@@ -25,8 +25,8 @@ class ListNavigationTest {
     }
 
     @Test
-    fun `right on a row stays, left may leave to the left bar`() {
-        assertEquals(Step.Stay, ListNavigation.sideStep(right = true))
+    fun `right goes to the options bar, left to the left bar`() {
+        assertEquals(Step.LeaveRight, ListNavigation.sideStep(right = true))
         assertEquals(Step.LeaveLeft, ListNavigation.sideStep(right = false))
     }
 

@@ -18,7 +18,10 @@ object ListNavigation {
         /** Left on a row: focus may go to the left bar (storages, pins). */
         data object LeaveLeft : Step
 
-        /** Down on the last row, or Right on any row: nothing there, stay. */
+        /** Right on a row: focus goes to the options bar on the right. */
+        data object LeaveRight : Step
+
+        /** Down on the last row: nothing there, stay. */
         data object Stay : Step
     }
 
@@ -34,10 +37,10 @@ object ListNavigation {
     }
 
     /**
-     * Left/Right on a row. Right stays: there is nothing beside a row, and Compose's search would
-     * otherwise jump to the "··· Y" menu button in the top bar.
+     * Left/Right on a row: to the left bar or to the options bar. The list moves focus there itself
+     * (Compose's search could otherwise jump to the "··· Y" menu button in the top bar).
      */
-    fun sideStep(right: Boolean): Step = if (right) Step.Stay else Step.LeaveLeft
+    fun sideStep(right: Boolean): Step = if (right) Step.LeaveRight else Step.LeaveLeft
 
     /**
      * The row to scroll to the top so that [target] is fully on screen, or null if it already is.

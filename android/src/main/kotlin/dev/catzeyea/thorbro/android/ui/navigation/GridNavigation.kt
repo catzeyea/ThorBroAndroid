@@ -3,8 +3,8 @@ package dev.catzeyea.thorbro.android.ui.navigation
 /**
  * D-pad moves inside a lazy grid, as plain logic (unit-tested). Like [ListNavigation], the grid
  * moves focus itself (fast presses would otherwise jump out while cells are not composed yet).
- * Focus leaves the grid upwards from the first row and to the left bar from the first column
- * (like the list); right at the edge and down on the last row stay.
+ * Focus leaves the grid upwards from the first row, to the left bar from the first column and to
+ * the options bar from the last column (like the list); down on the last row stays.
  */
 object GridNavigation {
 
@@ -18,6 +18,13 @@ object GridNavigation {
 
         /** Left from the first column: focus may go to the left bar (storages, pins). */
         data object LeaveLeft : Step
+
+        /**
+         * Right from the last column, or from the last cell when the last row is shorter (nothing
+         * to its right): focus goes to the options bar. Without the second case a folder with fewer
+         * entries than columns could not reach the bar at all.
+         */
+        data object LeaveRight : Step
 
         /** At an edge: nothing to move to, focus stays. */
         data object Stay : Step
@@ -38,7 +45,7 @@ object GridNavigation {
                 else -> Step.Stay
             }
             Direction.Left -> if (column == 0) Step.LeaveLeft else Step.To(current - 1)
-            Direction.Right -> if (column == columns - 1 || current == count - 1) Step.Stay else Step.To(current + 1)
+            Direction.Right -> if (column == columns - 1 || current == count - 1) Step.LeaveRight else Step.To(current + 1)
         }
     }
 

@@ -218,8 +218,10 @@ private val Y = listOf("Y")
 private val SELECT = listOf("Select")
 private val START = listOf("Start")
 private val SHOULDERS = listOf("L1", "R1")
+/** D-pad Right (shown as a chip, like Select). */
+private val RIGHT = listOf("▶")
 
-/** Files tab: the actions menu, the search field, a filter, or the plain list. */
+/** Files tab: the actions menu, the search field, the options bar, a filter, or the plain list. */
 private fun filesHints(files: FilesController, switchTab: Hint): List<Hint> = when {
     files.paste is PasteState.Working -> listOf(Hint(B, "Stop"))
     files.paste is PasteState.Undoing -> emptyList()
@@ -228,11 +230,29 @@ private fun filesHints(files: FilesController, switchTab: Hint): List<Hint> = wh
     files.emptyConfirm != null || files.trashMenu != null || files.trashConfirm != null -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
     files.properties != null -> listOf(Hint(A, "Close"), Hint(B, "Close"))
     files.actions != null -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
-    files.trashOpen -> listOf(Hint(A, "Restore, Empty trash"), Hint(B, "Back"), switchTab)
+    files.optionsFocused && !files.searchOpen -> {
+        // B goes back to the list; with no row to go back to it does what it does there.
+        val listEmpty = if (files.trashOpen) files.trashItems.isNullOrEmpty() else files.shown.isEmpty()
+        val back = when {
+            !listEmpty -> "Back to list"
+            files.trashOpen -> "Back"
+            else -> "Up"
+        }
+        listOf(Hint(A, "Select"), Hint(B, back), switchTab)
+    }
+    files.trashOpen -> listOf(Hint(A, "Restore, Empty trash"), Hint(B, "Back"), Hint(RIGHT, "Options bar"), switchTab)
     files.marked.isNotEmpty() -> listOf(Hint(A, "Open"), Hint(B, "Clear selection"), Hint(X, "Mark"), Hint(SELECT, "Actions"), switchTab)
     files.searchOpen -> listOf(Hint(B, "Clear search"), switchTab)
     files.query.isNotEmpty() -> listOf(Hint(A, "Open"), Hint(B, "Clear filter"), Hint(SELECT, "Actions"), switchTab)
-    else -> listOf(Hint(A, "Open"), Hint(B, "Up"), Hint(X, "Mark"), Hint(SELECT, "Actions"), Hint(START, if (files.grid) "List" else "Grid"), switchTab)
+    else -> listOf(
+        Hint(A, "Open"),
+        Hint(B, "Up"),
+        Hint(X, "Mark"),
+        Hint(SELECT, "Actions"),
+        Hint(START, if (files.grid) "List" else "Grid"),
+        Hint(RIGHT, "Options bar"),
+        switchTab,
+    )
 }
 
 private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controllers): List<Hint> {

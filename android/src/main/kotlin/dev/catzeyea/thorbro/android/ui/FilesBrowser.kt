@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -48,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -128,7 +128,8 @@ import java.io.File
 import java.util.Locale
 
 // The Files tab as a file manager (boards AndroidFM1-5): a narrow left bar (storages, pinned
-// folders, Trash), the open folder as a wide list, and the actions menu behind Select.
+// folders, Trash), the open folder as a wide list, the options bar on the right (Up, Name, List,
+// Grid, Search, Actions) and the actions menu behind Select.
 // Scan, pins and the default scan folder work as before; they moved into the actions menu.
 
 /** "Scan this folder" in the actions menu: first the info card, unless it was turned off. */
@@ -142,28 +143,31 @@ fun openScan(folder: File, files: FilesController, actions: AppActions) {
 }
 
 /**
- * How focus comes back into the list or grid from the left bar (D-pad Right). The view on screen
- * sets [enter]; it focuses the remembered item if it is visible, else a visible one.
+ * How focus comes back into the list, grid or Trash list: D-pad Right from the left bar, Left or B
+ * from the options bar. The view on screen sets [enter]; it focuses the remembered item if it is
+ * visible, else a visible one, and returns false if there is none (empty folder).
  */
-private class LeftEntry {
+private class ListEntry {
     var enter: (() -> Boolean)? = null
 }
 
-/** Where focus is in the Files tab, for Select (actions of what?) and for giving focus back. */
-private enum class FocusArea { List, Places, Trash, Toolbar }
+/** How focus goes into the options bar (D-pad Right from the list or grid): the button focused there last. */
+private class OptionsEntry {
+    var enter: (() -> Boolean)? = null
+}
 
-/** Row height and room for the focus ring above the first / below the last row. */
+/** Where focus is in the Files tab, for Select (actions of what?), B and for giving focus back. */
+private enum class FocusArea { List, Places, Trash, Options }
+
+/** Row height of the list. */
 private const val ROW_HEIGHT = 42
 
-/**
- * Extra room under the Files toolbar, so its buttons get their full 48 dp touch area: Compose gives a
- * small tap handler a 48 dp area centred on it (33 px above and below the 45 px button on the Thor),
- * but where the list lies the list takes the taps. Measured on the Thor: without this the list began
- * inside that area (touch height about 46 dp). With 2 dp the full area (110.7 px, from about 211.2 to
- * 322.8 px) takes taps for Up and Actions, inside the panel's top edge (211 px), and the list still
- * shows 8 rows. In dp, not du: it tops up a fixed touch minimum.
- */
-private val TOOLBAR_EXTRA = 2.dp
+/** Room above the first and below the last row (it used to hold the outer focus ring; kept so rows don't move). */
+private val ListEdge = 8.dp
+
+/** Width of the options bar and height of its buttons, from the board (Files tab, options bar). */
+private const val OPTIONS_WIDTH = 146
+private const val OPTION_HEIGHT = 52
 /**
  * Size and date are one text (fewer text layouts per row, see FolderListing.metaText). In the
  * monospace font a character is 0.6 em, so the date column is exactly [DATE_COLUMN] wide.
@@ -180,7 +184,6 @@ private const val FADE_MILLIS = 150
 /** The actions menu pops in this long, from this far below (only with Animations on in Setup). */
 private const val MENU_POP_MILLIS = 120
 private const val MENU_POP_DP = 8
-private val RingRoom = ThorDimens.FocusRingOffset + ThorDimens.FocusRingWidth
 private val SmallShape = Corners(12, 10, 13, 11)
 
 /** Fill of a type chip, per kind (board colours; image, video and audio are not in the boards). */
@@ -199,15 +202,20 @@ private fun chipColor(kind: FileKind): Color = when (kind) {
 /**
  * Files tab. A opens (a folder here, a file in another app), B goes up (at a storage root: to the
  * left bar; with a filter: clears it), Select opens the actions menu for the focused folder.
+ * D-pad Right from the list (or the last grid column) goes to the options bar; Left or B there
+ * goes back to the row of before.
  */
 @Composable
 fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester, actions: AppActions, animations: Boolean) {
     val placesEntry = remember { FocusRequester() }
     val placeRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val area = remember { mutableStateOf(FocusArea.List) }
-    val leftEntry = remember { LeftEntry() }
+    val listEntry = remember { ListEntry() }
+    val optionsEntry = remember { OptionsEntry() }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { files.start() }
+    // For the hint bar (it is outside this screen). Read in a flow, so focus moves don't recompose the tab.
+    LaunchedEffect(Unit) { snapshotFlow { area.value == FocusArea.Options }.collect { files.optionsFocused = it } }
     // The menu and the search field belong to this visit of the tab.
     DisposableEffect(Unit) {
         onDispose {
@@ -266,47 +274,52 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
         Unit
     }
 
-    // Controller buttons. B is also the touch Up button and System Back, Select the touch Actions button.
-    val onButton: (ControllerButton) -> Boolean = handler@{ button ->
+    // From the options bar back to the list, grid or Trash list, on the row of before. False if
+    // focus is not in the bar or there is no row (empty folder).
+    val backFromOptions: () -> Boolean = { area.value == FocusArea.Options && listEntry.enter?.invoke() == true }
+
+    // Controller buttons. B is also System Back, Select the Actions button. In the options bar B goes
+    // back to the list; the Up button there is B without that rule ([fromUpButton]), so it goes up.
+    fun handleButton(button: ControllerButton, fromUpButton: Boolean): Boolean {
         if (files.trashConfirm != null) {
             if (button == ControllerButton.B) closeTrashConfirm()
-            return@handler button == ControllerButton.B
+            return button == ControllerButton.B
         }
         // While pasting (or its result is shown) only B counts: stop, or close the result.
         if (files.paste != PasteState.Idle) {
             if (button == ControllerButton.B) {
                 if (files.paste is PasteState.Working) files.stopPaste() else closePaste()
             }
-            return@handler button != ControllerButton.L1 && button != ControllerButton.R1
+            return button != ControllerButton.L1 && button != ControllerButton.R1
         }
         if (files.newFolderOpen) {
             if (button == ControllerButton.B) closeNewFolder()
-            return@handler button == ControllerButton.B
+            return button == ControllerButton.B
         }
         if (files.renaming != null) {
             if (button == ControllerButton.B) closeRename()
-            return@handler button == ControllerButton.B
+            return button == ControllerButton.B
         }
         if (files.emptyConfirm != null) {
             if (button == ControllerButton.B) closeEmpty()
-            return@handler button == ControllerButton.B
+            return button == ControllerButton.B
         }
         if (files.trashMenu != null) {
             if (button == ControllerButton.B || button == ControllerButton.Select) closeTrashMenu()
-            return@handler button == ControllerButton.B || button == ControllerButton.Select
+            return button == ControllerButton.B || button == ControllerButton.Select
         }
         if (files.trashOpen && area.value != FocusArea.Places && area.value != FocusArea.Trash) {
             when (button) {
                 ControllerButton.Select -> files.trashItems?.getOrNull(files.trashFocus)?.let(files::openTrashMenu)
-                ControllerButton.B -> {
+                ControllerButton.B -> if (fromUpButton || !backFromOptions()) {
                     files.closeTrash()
                     scope.launch { focusSoon(entry) }
                 }
-                else -> return@handler button == ControllerButton.X || button == ControllerButton.Start
+                else -> return button == ControllerButton.X || button == ControllerButton.Start
             }
-            return@handler true
+            return true
         }
-        when (button) {
+        return when (button) {
             // Start: List <-> Grid (focus goes to the same item in the other view).
             ControllerButton.Start -> {
                 if (files.actions == null) files.showGrid(!files.grid)
@@ -330,11 +343,13 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
                 }
                 true
             }
-            // B: close the panel or menu, else clear the marks, else the filter, else one folder up.
+            // B: close the panel or menu, else leave the options bar (not while the search field
+            // has the focus), else clear the marks, else the filter, else one folder up.
             ControllerButton.B -> {
                 when {
                     files.properties != null -> closeProperties()
                     files.actions != null -> closeMenu(false)
+                    !fromUpButton && !files.searchOpen && backFromOptions() -> Unit
                     files.marked.isNotEmpty() -> files.markNone()
                     files.searchOpen || files.query.isNotEmpty() -> {
                         files.clearSearch()
@@ -347,23 +362,35 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
             else -> false
         }
     }
+    val onButton: (ControllerButton) -> Boolean = { handleButton(it, fromUpButton = false) }
     OnControllerKeys(onButton)
     // System Back works like B (close, clear the marks or the filter, one folder up). At a storage
     // root with nothing to close it is left to Android as before (the app goes to the background).
     val backUsed by remember {
         derivedStateOf {
-            files.overlayOpen || files.trashOpen || files.marked.isNotEmpty() || files.searchOpen || files.query.isNotEmpty() || files.canGoUp
+            files.overlayOpen || files.trashOpen || files.marked.isNotEmpty() || files.searchOpen || files.query.isNotEmpty() || files.canGoUp ||
+                area.value == FocusArea.Options
         }
     }
     BackHandler(enabled = state.subScreen == null && backUsed) { onButton(ControllerButton.B) }
     val touch = remember { TouchButtons() }
-    touch.up = { onButton(ControllerButton.B) }
+    touch.up = { handleButton(ControllerButton.B, fromUpButton = true) }
     touch.actions = { onButton(ControllerButton.Select) }
 
     Box(Modifier.fillMaxSize().padding(bottom = 6.du)) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.du)) {
-            PlacesBar(files, actions, placesEntry, placeRequesters, area, leftEntry, Modifier.width(200.du).fillMaxHeight())
-            FolderPanel(state, files, entry, actions, area, animations, leftEntry, touch, Modifier.weight(1f).fillMaxHeight())
+            PlacesBar(files, actions, placesEntry, placeRequesters, area, listEntry, Modifier.width(200.du).fillMaxHeight())
+            FolderPanel(state, files, entry, actions, area, animations, listEntry, optionsEntry, Modifier.weight(1f).fillMaxHeight())
+            OptionsBar(
+                files,
+                entry,
+                area,
+                optionsEntry,
+                // Left from the bar: back to the list, or to the left bar if the folder is empty.
+                onLeft = { if (listEntry.enter?.invoke() != true) scope.launch { focusSoon(placesEntry) } },
+                touch,
+                Modifier.width(OPTIONS_WIDTH.du).fillMaxHeight(),
+            )
         }
         files.actions?.let { menu ->
             ActionsMenuOverlay(menu, files, actions, animations, closeMenu, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
@@ -409,7 +436,7 @@ private fun PlacesBar(
     placesEntry: FocusRequester,
     requesters: MutableMap<String, FocusRequester>,
     area: MutableState<FocusArea>,
-    leftEntry: LeftEntry,
+    listEntry: ListEntry,
     modifier: Modifier,
 ) {
     val current = files.dir
@@ -420,7 +447,7 @@ private fun PlacesBar(
             .panel(ThorShapes.GamesList, shadow = ThorShapes.PcCardShadow)
             // D-pad Right goes back to the list / grid: the remembered item if visible, else a visible one.
             .onPreviewKeyEvent { event ->
-                event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight && leftEntry.enter?.invoke() == true
+                event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight && listEntry.enter?.invoke() == true
             }
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.du, vertical = 14.du),
@@ -486,17 +513,13 @@ private fun SideLabel(text: String) {
 @Composable
 private fun PlaceRow(title: String, subtitle: String?, selected: Boolean, onActivate: () -> Unit, onFocused: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
-    val focused = remember { mutableStateOf(false) }
     val shape = SmallShape.shape()
     Column(
         modifier
             .fillMaxWidth()
             .focusRing(shape)
-            .rowBackground(shape, focused, selected)
-            .onFocusChanged {
-                focused.value = it.isFocused
-                if (it.isFocused) onFocused()
-            }
+            .rowBackground(shape, selected)
+            .onFocusChanged { if (it.isFocused) onFocused() }
             .controllerClickable(interaction, onActivate)
             .padding(horizontal = 12.du, vertical = 7.du),
     ) {
@@ -518,15 +541,15 @@ private fun PlaceRow(title: String, subtitle: String?, selected: Boolean, onActi
 }
 
 /**
- * Row look, decided while drawing (no recomposition when focus moves): [selected] = sage fill;
- * focused = darker fill plus a cream outline (the ring itself comes from focusRing).
+ * Row fill: [selected] = sage (the open place), [marked] = a darker panel fill. Focus is drawn on top
+ * by focusRing (outline on the edge and a light fill), decided while drawing.
  */
-private fun Modifier.rowBackground(shape: Shape, focused: MutableState<Boolean>, selected: Boolean, marked: Boolean = false): Modifier = drawBehind {
-    if (!selected && !marked && !focused.value) return@drawBehind
-    val outline = shape.createOutline(size, layoutDirection, this)
-    drawOutline(outline, if (selected) ThorColors.Sage else ThorColors.PanelSelected)
-    if (focused.value) drawOutline(outline, ThorColors.Ink, style = Stroke(ThorDimens.Outline.toPx()))
-}
+private fun Modifier.rowBackground(shape: Shape, selected: Boolean, marked: Boolean = false): Modifier =
+    if (!selected && !marked) {
+        this
+    } else {
+        drawBehind { drawOutline(shape.createOutline(size, layoutDirection, this), if (selected) ThorColors.Sage else ThorColors.PanelSelected) }
+    }
 
 // ---------------------------------------------------------------------------------------------
 // The open folder
@@ -540,8 +563,8 @@ private fun FolderPanel(
     actions: AppActions,
     area: MutableState<FocusArea>,
     animations: Boolean,
-    leftEntry: LeftEntry,
-    touch: TouchButtons,
+    listEntry: ListEntry,
+    optionsEntry: OptionsEntry,
     modifier: Modifier,
 ) {
     val dir = files.dir
@@ -551,61 +574,155 @@ private fun FolderPanel(
             .padding(horizontal = 16.du, vertical = 14.du),
         verticalArrangement = Arrangement.spacedBy(4.du),
     ) {
-        TopBar(files, entry, area, touch)
+        FolderHeader(files, entry)
         if (!state.allFilesAccess) AccessLine(actions)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
-                files.trashOpen -> TrashView(files, entry, area)
+                files.trashOpen -> TrashView(files, entry, area, listEntry, optionsEntry)
                 files.loading && files.entries.isEmpty() -> Text("Opening …", style = ThorType.body(), modifier = Modifier.padding(4.du))
                 files.listError != null -> Text(files.listError ?: "", style = ThorType.body(), modifier = Modifier.padding(4.du))
-                files.grid -> key(dir) { EntryGrid(files, entry, actions, area, animations, leftEntry) }
-                else -> key(dir) { EntryList(files, entry, actions, area, animations, leftEntry) }
+                files.grid -> key(dir) { EntryGrid(files, entry, actions, area, animations, listEntry, optionsEntry) }
+                else -> key(dir) { EntryList(files, entry, actions, area, animations, listEntry, optionsEntry) }
             }
         }
     }
 }
 
+/**
+ * The breadcrumb, or the search field while it is open. Fixed height, so opening the search field
+ * does not move the list.
+ */
 @Composable
-private fun TopBar(files: FilesController, entry: FocusRequester, area: MutableState<FocusArea>, touch: TouchButtons) {
+private fun FolderHeader(files: FilesController, entry: FocusRequester) {
     val scope = rememberCoroutineScope()
     val searchField = remember { FocusRequester() }
-    val onToolbar = {
-        files.focusedFolder = null
-        area.value = FocusArea.Toolbar
-    }
-    Row(
-        Modifier.fillMaxWidth().padding(start = 4.du, end = 4.du, bottom = 6.du + TOOLBAR_EXTRA),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.du),
+    Box(
+        Modifier.fillMaxWidth().height(34.du).padding(start = 4.du, end = 4.du),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.weight(1f).padding(end = 4.du)) {
-            if (files.searchOpen) {
-                SearchField(files, searchField) {
-                    files.closeSearch()
-                    scope.launch { focusSoon(entry) }
-                }
-                LaunchedEffect(Unit) { focusSoon(searchField) }
-            } else {
-                Breadcrumb(if (files.trashOpen) "Trash / all storages" else files.dir?.let(files::breadcrumb) ?: "")
+        if (files.searchOpen) {
+            SearchField(files, searchField) {
+                files.closeSearch()
+                scope.launch { focusSoon(entry) }
             }
+            LaunchedEffect(Unit) { focusSoon(searchField) }
+        } else {
+            Breadcrumb(if (files.trashOpen) "Trash / all storages" else files.dir?.let(files::breadcrumb) ?: "")
         }
-        // The Trash view has its own Empty trash button instead.
-        if (files.trashOpen) return@Row
-        // With an empty list the Up button is the tab's first element.
-        val first = if (files.shown.isEmpty()) Modifier.focusRequester(entry) else Modifier
-        // Touch for B and Select (the controller does not need them, but they work with A as well).
-        ToolButton("Up", active = false, onClick = { touch.up() }, onFocused = onToolbar, modifier = first, minWidth = ThorDimens.MinTarget)
-        ToolButton(if (files.sortOrder.descending) "Name ▴" else "Name ▾", active = false, onClick = files::toggleSortDirection, onFocused = onToolbar)
-        ToolButton("List", active = !files.grid, onClick = { files.showGrid(false) }, onFocused = onToolbar)
-        ToolButton("Grid", active = files.grid, onClick = { files.showGrid(true) }, onFocused = onToolbar)
-        val query = files.query
-        ToolButton(
-            if (query.isEmpty()) "Search" else "Search: ${query.take(12)}",
-            active = query.isNotEmpty(),
-            onClick = files::openSearch,
-            onFocused = onToolbar,
+    }
+}
+
+/** One button of the options bar. */
+private class OptionItem(val label: String, val active: Boolean, val onClick: () -> Unit)
+
+/**
+ * The options bar on the right (board: Files tab, options bar): Up, Name, List, Grid, Search and
+ * Actions as a column; in the Trash only Empty trash. The active view (List or Grid) and an active
+ * filter (Search) are orange. Up/Down move between the buttons and stop at the ends, A presses one,
+ * Left goes back to the list ([onLeft]), Right stays. B is handled by [FilesScreen] (back to the list).
+ * Up and Actions are what B and Select do, for touch.
+ */
+@Composable
+private fun OptionsBar(
+    files: FilesController,
+    entry: FocusRequester,
+    area: MutableState<FocusArea>,
+    optionsEntry: OptionsEntry,
+    onLeft: () -> Unit,
+    touch: TouchButtons,
+    modifier: Modifier,
+) {
+    val items = if (files.trashOpen) {
+        listOf(OptionItem("Empty trash", active = false, onClick = files::askEmpty))
+    } else {
+        listOf(
+            OptionItem("Up", active = false, onClick = { touch.up() }),
+            OptionItem(if (files.sortOrder.descending) "Name ▴" else "Name ▾", active = false, onClick = files::toggleSortDirection),
+            OptionItem("List", active = !files.grid, onClick = { files.showGrid(false) }),
+            OptionItem("Grid", active = files.grid, onClick = { files.showGrid(true) }),
+            OptionItem("Search", active = files.query.isNotEmpty(), onClick = files::openSearch),
+            OptionItem("Actions", active = false, onClick = { touch.actions() }),
         )
-        ToolButton("Actions", active = false, onClick = { touch.actions() }, onFocused = onToolbar)
+    }
+    val requesters = remember { List(6) { FocusRequester() } }
+    // The button focused last (also by touch): where D-pad Right from the list comes back to.
+    val last = remember { mutableStateOf(0) }
+    val count by rememberUpdatedState(items.size)
+    DisposableEffect(optionsEntry) {
+        val enter = { requesters[last.value.coerceIn(0, count - 1)].tryFocus() }
+        optionsEntry.enter = enter
+        onDispose { if (optionsEntry.enter === enter) optionsEntry.enter = null }
+    }
+    // In an empty folder (or Trash) the first button is the tab's first element. Not when only the
+    // filter finds nothing: clearing it focuses the list, and in that moment the list is not
+    // composed again yet, so focus would land here.
+    val listEmpty = if (files.trashOpen) files.trashItems?.isEmpty() == true else files.entries.isEmpty()
+    Column(
+        modifier
+            .panel(ThorShapes.GamesList, shadow = ThorShapes.PcCardShadow)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val current = last.value.coerceIn(0, items.size - 1)
+                when (event.key) {
+                    Key.DirectionUp -> if (current > 0) requesters[current - 1].tryFocus()
+                    Key.DirectionDown -> if (current < items.size - 1) requesters[current + 1].tryFocus()
+                    Key.DirectionLeft -> onLeft()
+                    Key.DirectionRight -> Unit
+                    else -> return@onPreviewKeyEvent false
+                }
+                true
+            }
+            .padding(horizontal = 14.du, vertical = 14.du),
+        verticalArrangement = Arrangement.spacedBy(9.du),
+    ) {
+        SideLabel("options")
+        items.forEachIndexed { index, item ->
+            OptionButton(
+                item,
+                onFocused = {
+                    last.value = index
+                    files.focusedFolder = null
+                    area.value = FocusArea.Options
+                },
+                // Full height when there is room; all shrink alike when the window gets lower (the
+                // on-screen keyboard of the search field), so none is cut off.
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .focusRequester(requesters[index])
+                    .then(if (index == 0 && listEmpty) Modifier.focusRequester(entry) else Modifier),
+            )
+        }
+    }
+}
+
+/** A button of the options bar: outlined, orange when [OptionItem.active]. Focus: outline and light fill on top. */
+@Composable
+private fun OptionButton(item: OptionItem, onFocused: () -> Unit, modifier: Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val shape = ThorShapes.ButtonSecondary.shape()
+    val active = item.active
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(OPTION_HEIGHT.du)
+            .focusRing(shape)
+            .drawBehind {
+                val outline = shape.createOutline(size, layoutDirection, this)
+                if (active) drawOutline(outline, ThorColors.Orange)
+            }
+            .border(ThorDimens.Outline, ThorColors.InkLine, shape)
+            .onFocusChanged { if (it.isFocused) onFocused() }
+            .controllerClickable(interaction, item.onClick)
+            // Little side padding: "Empty trash" just fits the bar.
+            .padding(horizontal = 4.du),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            item.label,
+            style = ThorType.style(16, FontWeight.SemiBold, if (active) ThorColors.OnAccent else ThorColors.Ink),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -654,13 +771,13 @@ private fun SearchField(files: FilesController, requester: FocusRequester, onDon
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .focusRing(shape)
             .focusRequester(requester)
             .border(ThorDimens.Outline, ThorColors.Orange, shape)
-            .padding(horizontal = 12.du, vertical = 6.du),
+            .padding(horizontal = 12.du),
         decorationBox = { inner ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.du)) {
+            Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.du)) {
                 BasicText("filter", style = ThorType.style(13, color = ThorColors.Mute))
                 Box(Modifier.weight(1f)) {
                     if (files.query.isEmpty()) BasicText("part of a name", style = ThorType.style(15, color = ThorColors.Mute))
@@ -672,10 +789,9 @@ private fun SearchField(files: FilesController, requester: FocusRequester, onDon
 }
 
 /**
- * A small toolbar button ("Name ▾", "List"): orange when [active]. Smaller than ThorButton, like the
- * boards. Drawn small, but Compose lets its tap handler take taps in a 48 x 48 dp area centred on it
- * (the minimum touch target), as long as nothing else that takes taps lies there; see [TOOLBAR_EXTRA].
- * [minWidth]: drawn at least this wide (the short "Up").
+ * A small inline button ("Allow" in the access line): orange when [active]. Smaller than ThorButton,
+ * like the boards. Drawn small, but Compose lets its tap handler take taps in a 48 x 48 dp area
+ * centred on it (the minimum touch target), as long as nothing else that takes taps lies there.
  */
 @Composable
 private fun ToolButton(
@@ -684,13 +800,11 @@ private fun ToolButton(
     onClick: () -> Unit,
     onFocused: () -> Unit,
     modifier: Modifier = Modifier,
-    minWidth: Dp = 0.dp,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val shape = SmallShape.shape()
     Box(
         modifier
-            .widthIn(min = minWidth)
             .focusRing(shape)
             .drawBehind {
                 val outline = shape.createOutline(size, layoutDirection, this)
@@ -799,7 +913,15 @@ private fun Key.direction(): GridNavigation.Direction? = when (this) {
 }
 
 @Composable
-private fun EntryList(files: FilesController, entry: FocusRequester, actions: AppActions, area: MutableState<FocusArea>, animations: Boolean, leftEntry: LeftEntry) {
+private fun EntryList(
+    files: FilesController,
+    entry: FocusRequester,
+    actions: AppActions,
+    area: MutableState<FocusArea>,
+    animations: Boolean,
+    listEntry: ListEntry,
+    optionsEntry: OptionsEntry,
+) {
     val list = files.shown
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = files.focusIndex.coerceAtLeast(0))
     // After a folder was opened (or re-listed), focus goes to the remembered row. Item counts that
@@ -830,15 +952,16 @@ private fun EntryList(files: FilesController, entry: FocusRequester, actions: Ap
         focus.focus(target, scrollTo) { listState.scrollToItem(it) }
     }
 
-    DisposableEffect(leftEntry) {
-        leftEntry.enter = {
+    DisposableEffect(listEntry) {
+        val enter = {
             val info = listState.layoutInfo
             val full = info.visibleItemsInfo.filter { it.offset >= info.viewportStartOffset && it.offset + it.size <= info.viewportEndOffset }
             val target = GridNavigation.reentry(files.focusIndex, files.shown.size, 1, full.firstOrNull()?.index ?: -1, full.lastOrNull()?.index ?: -1)
             if (target >= 0) focus.focus(target, scrollTo = null) { }
             target >= 0
         }
-        onDispose { leftEntry.enter = null }
+        listEntry.enter = enter
+        onDispose { if (listEntry.enter === enter) listEntry.enter = null }
     }
 
     val entryOffscreen by remember {
@@ -856,8 +979,8 @@ private fun EntryList(files: FilesController, entry: FocusRequester, actions: Ap
                 .weight(1f)
                 .fillMaxWidth()
                 // Up/Down move by row here, so fast presses never jump out of the list. Only Up on
-                // the first row leaves it (to the toolbar, then the tab bar), Left to the left bar;
-                // Right stays on the row.
+                // the first row leaves it (to the tab bar), Left to the left bar, Right to the
+                // options bar.
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val step = when (event.key) {
@@ -869,6 +992,10 @@ private fun EntryList(files: FilesController, entry: FocusRequester, actions: Ap
                     }
                     when (step) {
                         ListNavigation.Step.LeaveUp, ListNavigation.Step.LeaveLeft -> false
+                        ListNavigation.Step.LeaveRight -> {
+                            optionsEntry.enter?.invoke()
+                            true
+                        }
                         ListNavigation.Step.Stay -> true
                         is ListNavigation.Step.To -> {
                             focusRow(step.index)
@@ -878,7 +1005,7 @@ private fun EntryList(files: FilesController, entry: FocusRequester, actions: Ap
                 },
             state = listState,
             // Vertically only the room the focus ring needs, so more rows fit.
-            contentPadding = PaddingValues(horizontal = ThorDimens.ScrollBleed, vertical = RingRoom),
+            contentPadding = PaddingValues(horizontal = ThorDimens.ScrollBleed, vertical = ListEdge),
             verticalArrangement = Arrangement.spacedBy(2.du),
         ) {
             itemsIndexed(list, key = { _, e -> e.file.path }) { index, e ->
@@ -918,7 +1045,15 @@ private fun EntryList(files: FilesController, entry: FocusRequester, actions: Ap
 
 /** The grid of the boards (AndroidFM2): 6 columns, folders as tiles, pictures as thumbnails. */
 @Composable
-private fun EntryGrid(files: FilesController, entry: FocusRequester, actions: AppActions, area: MutableState<FocusArea>, animations: Boolean, leftEntry: LeftEntry) {
+private fun EntryGrid(
+    files: FilesController,
+    entry: FocusRequester,
+    actions: AppActions,
+    area: MutableState<FocusArea>,
+    animations: Boolean,
+    listEntry: ListEntry,
+    optionsEntry: OptionsEntry,
+) {
     val list = files.shown
     val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = (files.focusIndex.coerceAtLeast(0) / GRID_COLUMNS) * GRID_COLUMNS)
     LaunchedEffect(files.listToken) {
@@ -944,15 +1079,16 @@ private fun EntryGrid(files: FilesController, entry: FocusRequester, actions: Ap
         focus.focus(target, scrollTo) { gridState.scrollToItem(it) }
     }
 
-    DisposableEffect(leftEntry) {
-        leftEntry.enter = {
+    DisposableEffect(listEntry) {
+        val enter = {
             val info = gridState.layoutInfo
             val full = info.visibleItemsInfo.filter { it.offset.y >= info.viewportStartOffset && it.offset.y + it.size.height <= info.viewportEndOffset }
             val target = GridNavigation.reentry(files.focusIndex, files.shown.size, GRID_COLUMNS, full.firstOrNull()?.index ?: -1, full.lastOrNull()?.index ?: -1)
             if (target >= 0) focus.focus(target, scrollTo = null) { }
             target >= 0
         }
-        onDispose { leftEntry.enter = null }
+        listEntry.enter = enter
+        onDispose { if (listEntry.enter === enter) listEntry.enter = null }
     }
 
     val entryOffscreen by remember {
@@ -970,13 +1106,17 @@ private fun EntryGrid(files: FilesController, entry: FocusRequester, actions: Ap
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                // All four directions move by cell here; focus leaves upwards from the first row and
-                // to the left bar from the first column, like the list.
+                // All four directions move by cell here; focus leaves upwards from the first row, to
+                // the left bar from the first column and to the options bar from the last, like the list.
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val direction = event.key.direction() ?: return@onPreviewKeyEvent false
                     when (val step = GridNavigation.step(files.focusIndex, list.size, GRID_COLUMNS, direction)) {
                         GridNavigation.Step.LeaveUp, GridNavigation.Step.LeaveLeft -> false
+                        GridNavigation.Step.LeaveRight -> {
+                            optionsEntry.enter?.invoke()
+                            true
+                        }
                         GridNavigation.Step.Stay -> true
                         is GridNavigation.Step.To -> {
                             focusCell(step.index)
@@ -985,7 +1125,7 @@ private fun EntryGrid(files: FilesController, entry: FocusRequester, actions: Ap
                     }
                 },
             state = gridState,
-            contentPadding = PaddingValues(horizontal = ThorDimens.ScrollBleed, vertical = RingRoom),
+            contentPadding = PaddingValues(horizontal = ThorDimens.ScrollBleed, vertical = ListEdge),
             horizontalArrangement = Arrangement.spacedBy(14.du),
             verticalArrangement = Arrangement.spacedBy(14.du),
         ) {
@@ -1080,7 +1220,6 @@ private fun FileRow(
     modifier: Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val focused = remember { mutableStateOf(false) }
     val shape = ThorShapes.GameRow.shape()
     val meta = remember(e.size, e.childCount, e.modified) { FolderListing.metaText(e, FolderListing.formatDate(e.modified)) }
     Row(
@@ -1088,11 +1227,8 @@ private fun FileRow(
             .fillMaxWidth()
             .height(ROW_HEIGHT.du)
             .focusRing(shape)
-            .rowBackground(shape, focused, selected = false, marked = marked)
-            .onFocusChanged {
-                focused.value = it.isFocused
-                if (it.isFocused) onFocused()
-            }
+            .rowBackground(shape, selected = false, marked = marked)
+            .onFocusChanged { if (it.isFocused) onFocused() }
             .controllerClickable(interaction, onActivate, onTap, onLongPress)
             .padding(horizontal = 14.du),
         verticalAlignment = Alignment.CenterVertically,
@@ -1130,8 +1266,9 @@ private fun DrawScope.drawMarkBadge(stroke: Float) {
 }
 
 /**
- * A grid tile (board AndroidFM2): a 108 du box (folder icon, thumbnail or big type label) with
- * the focus ring around it, name and size below. [focusModifier] goes on the box.
+ * A grid tile (board AndroidFM2): a 108 du box (folder icon, thumbnail or big type label), name and
+ * size below. [focusModifier] goes on the box. Focus: light fill and the outline directly outside
+ * the box (on the edge it would vanish into the cream border of file tiles).
  */
 @Composable
 private fun GridTile(
@@ -1165,7 +1302,7 @@ private fun GridTile(
             focusModifier
                 .fillMaxWidth()
                 .height(TILE_HEIGHT.du)
-                .focusRing(shape)
+                .focusRing(shape, outside = true)
                 .drawWithCache {
                     val radius = CornerRadius(radiusDp.toPx())
                     val width = ThorDimens.Outline.toPx()
@@ -1722,30 +1859,36 @@ private fun RenamePanel(target: File, files: FilesController, onClose: () -> Uni
 
 /** The Trash of every mounted storage, newest first, in place of the open folder. A or Select: the item's menu. */
 @Composable
-private fun TrashView(files: FilesController, entry: FocusRequester, area: MutableState<FocusArea>) {
+private fun TrashView(files: FilesController, entry: FocusRequester, area: MutableState<FocusArea>, listEntry: ListEntry, optionsEntry: OptionsEntry) {
     val items = files.trashItems ?: return Text("Opening …", style = ThorType.body(), modifier = Modifier.padding(4.du))
     LaunchedEffect(items) { if (!files.overlayOpen) focusSoon(entry) }
+    // Back from the left bar or the options bar: the remembered row (it carries [entry]).
+    DisposableEffect(listEntry) {
+        val enter = { files.trashItems?.isNotEmpty() == true && entry.tryFocus() }
+        listEntry.enter = enter
+        onDispose { if (listEntry.enter === enter) listEntry.enter = null }
+    }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 4.du, end = 4.du, bottom = 6.du), verticalAlignment = Alignment.CenterVertically) {
-            val total = items.sumOf { it.info?.size ?: 0L }
-            BasicText(
-                if (items.isEmpty()) "The Trash is empty." else "${items.size} item${if (items.size == 1) "" else "s"} · ${FileNames.human(total)} · A or Select: Restore, Empty trash",
-                Modifier.weight(1f),
-                style = ThorType.style(13, color = ThorColors.Mute),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            ToolButton(
-                "Empty trash",
-                active = false,
-                onClick = files::askEmpty,
-                onFocused = { area.value = FocusArea.Toolbar },
-                modifier = if (items.isEmpty()) Modifier.focusRequester(entry) else Modifier,
-            )
-        }
+        // Empty trash is in the options bar.
+        val total = items.sumOf { it.info?.size ?: 0L }
+        BasicText(
+            if (items.isEmpty()) "The Trash is empty." else "${items.size} item${if (items.size == 1) "" else "s"} · ${FileNames.human(total)} · A or Select: Restore, Empty trash",
+            Modifier.fillMaxWidth().padding(start = 4.du, end = 4.du, bottom = 6.du),
+            style = ThorType.style(13, color = ThorColors.Mute),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = ThorDimens.ScrollBleed, vertical = RingRoom),
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                // Right goes to the options bar (Empty trash); the other directions are left to Compose.
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown || event.key != Key.DirectionRight) return@onPreviewKeyEvent false
+                    optionsEntry.enter?.invoke()
+                    true
+                },
+            contentPadding = PaddingValues(horizontal = ThorDimens.ScrollBleed, vertical = ListEdge),
             verticalArrangement = Arrangement.spacedBy(2.du),
         ) {
             itemsIndexed(items, key = { _, it -> it.file.path }) { index, item ->
@@ -1766,7 +1909,6 @@ private fun TrashView(files: FilesController, entry: FocusRequester, area: Mutab
 @Composable
 private fun TrashRow(item: TrashItem, files: FilesController, onFocused: () -> Unit, modifier: Modifier) {
     val interaction = remember { MutableInteractionSource() }
-    val focused = remember { mutableStateOf(false) }
     val shape = ThorShapes.GameRow.shape()
     val info = item.info
     val detail = buildList {
@@ -1780,11 +1922,7 @@ private fun TrashRow(item: TrashItem, files: FilesController, onFocused: () -> U
         modifier
             .fillMaxWidth()
             .focusRing(shape)
-            .rowBackground(shape, focused, selected = false)
-            .onFocusChanged {
-                focused.value = it.isFocused
-                if (it.isFocused) onFocused()
-            }
+            .onFocusChanged { if (it.isFocused) onFocused() }
             .controllerClickable(interaction, { files.openTrashMenu(item) })
             .padding(horizontal = 14.du, vertical = 6.du),
         verticalAlignment = Alignment.CenterVertically,
@@ -1888,14 +2026,11 @@ private fun PropertiesPanel(props: Properties, onClose: () -> Unit, modifier: Mo
 @Composable
 private fun MenuItem(label: String, onActivate: () -> Unit, modifier: Modifier, dimmed: Boolean = false) {
     val interaction = remember { MutableInteractionSource() }
-    val focused = remember { mutableStateOf(false) }
     val shape = ThorShapes.GameRow.shape()
     Box(
         modifier
             .fillMaxWidth()
             .focusRing(shape)
-            .rowBackground(shape, focused, selected = false)
-            .onFocusChanged { focused.value = it.isFocused }
             .controllerClickable(interaction, onActivate)
             .padding(horizontal = 16.du, vertical = 10.du),
     ) {

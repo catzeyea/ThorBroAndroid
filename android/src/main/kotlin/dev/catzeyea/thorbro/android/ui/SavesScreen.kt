@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.CoverLoader
 import dev.catzeyea.thorbro.android.saves.Backup
@@ -67,6 +69,7 @@ import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -139,10 +142,16 @@ fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester
     }
     val cells = remember(groups) { groups.flatMap { g -> listOf<SavesCell>(SavesCell.Heading(g)) + g.saves.map { SavesCell.Tile(it) } } }
     val focusKey = saves.focusedKey?.takeIf { key -> saves.all.any { it.key == key } } ?: saves.all.first().key
-    // Start scrolled to the tile that gets focus (e.g. the game that was just open): a lazy grid only
-    // creates visible tiles, and focus can only land on a tile that exists in the first frame.
+    // The tab starts at the top, so the first emulator's heading is on screen. Focus goes to the
+    // remembered tile (e.g. the game that was just open). A lazy grid only creates visible tiles: if
+    // that one is not among them after the first layout, scroll to it; it takes focus when it is
+    // placed (Modifier.focusEntry).
     val focusCell = cells.indexOfFirst { it is SavesCell.Tile && it.save.key == focusKey }.coerceAtLeast(0)
-    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = focusCell)
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(Unit) {
+        val info = snapshotFlow { gridState.layoutInfo }.first { it.totalItemsCount > 0 }
+        if (info.visibleItemsInfo.none { it.index == focusCell }) gridState.scrollToItem(focusCell)
+    }
     Column(Modifier.fillMaxSize()) {
         if (!state.allFilesAccess) AccessBanner(actions)
         LazyVerticalGrid(
@@ -203,8 +212,8 @@ private fun SaveTile(save: SaveEntry, cover: CoverRef?, loader: CoverLoader, onO
                 .controllerClickable(interaction, onOpen)
                 .border(ThorDimens.Outline, ThorColors.InkLine, shape),
         ) { CoverImage(save.name, cover, loader, TILE) }
-        // The focus ring is drawn outside the cover: keep the name clear of it.
-        Spacer(Modifier.height(ThorDimens.FocusRingOffset + ThorDimens.FocusRingWidth))
+        // Keeps the name clear of the cover's hard shadow (same gap as before the focus outline moved onto the edge).
+        Spacer(Modifier.height(8.dp))
         Text(save.name, style = ThorType.style(15, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
         val last = save.lastBackup
         Text(
