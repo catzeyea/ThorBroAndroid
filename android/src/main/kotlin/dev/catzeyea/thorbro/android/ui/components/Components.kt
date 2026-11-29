@@ -125,16 +125,20 @@ fun Modifier.panel(
  *
  * [onActivate] runs when a confirm key (A, D-pad center, Enter) is released; it only runs if the same
  * element also got the key press, so a press that moved focus elsewhere cannot trigger the next element.
- * [onTap] runs on a touch tap (defaults to [onActivate]).
+ * [onTap] runs on a touch tap (defaults to [onActivate]). [onLongPress] (optional) runs when a finger
+ * rests on the element; the tap then does not run. Both move focus to the element first.
  */
 @Composable
 fun Modifier.controllerClickable(
     interactionSource: MutableInteractionSource,
     onActivate: () -> Unit,
     onTap: () -> Unit = onActivate,
+    onLongPress: (() -> Unit)? = null,
 ): Modifier {
     val activate by rememberUpdatedState(onActivate)
     val tap by rememberUpdatedState(onTap)
+    val longPress by rememberUpdatedState(onLongPress)
+    val hasLongPress = onLongPress != null
     val requester = remember { FocusRequester() }
     var pressed by remember { mutableStateOf(false) }
     return this
@@ -157,11 +161,21 @@ fun Modifier.controllerClickable(
         .onFocusChanged { if (!it.isFocused) pressed = false }
         .focusRequester(requester)
         .focusable(interactionSource = interactionSource)
-        .pointerInput(Unit) {
-            detectTapGestures(onTap = {
-                requester.requestFocus()
-                tap()
-            })
+        .pointerInput(hasLongPress) {
+            detectTapGestures(
+                onTap = {
+                    requester.requestFocus()
+                    tap()
+                },
+                onLongPress = if (hasLongPress) {
+                    {
+                        requester.requestFocus()
+                        longPress?.invoke()
+                    }
+                } else {
+                    null
+                },
+            )
         }
 }
 

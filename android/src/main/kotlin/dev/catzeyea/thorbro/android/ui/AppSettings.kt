@@ -14,7 +14,7 @@ class AppSettings(context: Context) {
 
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** Small motion (thumbnails fade in). Off = everything appears at once. Default on. */
+    /** Exactly three things: thumbnail fade-in, Files actions menu pop-in, smooth font license scroll. Off = they appear or move at once. Default on. */
     var animations by mutableStateOf(prefs.getBoolean(KEY_ANIMATIONS, true))
         private set
 

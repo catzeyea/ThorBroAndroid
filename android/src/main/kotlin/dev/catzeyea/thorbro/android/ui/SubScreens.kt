@@ -1,6 +1,7 @@
 package dev.catzeyea.thorbro.android.ui
 
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +44,7 @@ import kotlinx.coroutines.launch
 fun SubScreenContent(subScreen: SubScreen, state: AppUiState, entry: FocusRequester, actions: AppActions, controllers: Controllers) {
     when (subScreen) {
         is SubScreen.LaunchError -> LaunchErrorScreen(subScreen.message, entry, actions.onCloseSubScreen)
-        is SubScreen.FontLicense -> FontLicenseScreen(subScreen.text, entry, actions.onCloseSubScreen)
+        is SubScreen.FontLicense -> FontLicenseScreen(subScreen.text, entry, actions.onCloseSubScreen, controllers.settings.animations)
         SubScreen.Setup -> {
             OnControllerKeys { false }
             SetupScreen(entry, controllers.settings)
@@ -92,7 +93,7 @@ private fun LaunchErrorScreen(message: String, entry: FocusRequester, onClose: (
  * the end Down moves on to the Back button.
  */
 @Composable
-private fun FontLicenseScreen(text: String, entry: FocusRequester, onClose: () -> Unit) {
+private fun FontLicenseScreen(text: String, entry: FocusRequester, onClose: () -> Unit, animations: Boolean) {
     OnControllerKeys { false }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -114,7 +115,8 @@ private fun FontLicenseScreen(text: String, entry: FocusRequester, onClose: () -
                         Key.DirectionUp -> if (scroll.value > 0) -step else return@onPreviewKeyEvent false
                         else -> return@onPreviewKeyEvent false
                     }
-                    scope.launch { scroll.animateScrollBy(delta) }
+                    // Glides with Animations on (Setup), jumps with it off.
+                    scope.launch { if (animations) scroll.animateScrollBy(delta) else scroll.scrollBy(delta) }
                     true
                 }
                 .focusableCard(shape, interaction)

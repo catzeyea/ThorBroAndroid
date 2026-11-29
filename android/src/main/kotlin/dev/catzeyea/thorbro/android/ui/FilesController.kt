@@ -63,7 +63,16 @@ data class Clipboard(val items: List<File>, val mode: Transfer.Mode)
 sealed interface PasteState {
     data object Idle : PasteState
     data class Working(val mode: Transfer.Mode, val done: Int, val total: Int, val current: String, val bytes: Long, val bytesTotal: Long, val stopping: Boolean) : PasteState
-    data class Done(val mode: Transfer.Mode, val ok: Int, val total: Int, val problems: List<String>, val stopped: Boolean, val log: MoveLog?) : PasteState
+    /** [moved]: top-level items a cut moved as a whole (old to new path), so Undo can move their pins back. */
+    data class Done(
+        val mode: Transfer.Mode,
+        val ok: Int,
+        val total: Int,
+        val problems: List<String>,
+        val stopped: Boolean,
+        val log: MoveLog?,
+        val moved: List<Pair<File, File>> = emptyList(),
+    ) : PasteState
     data object Undoing : PasteState
     /** [toTrash]: an undone copy (the copies went to the Trash). */
     data class Undone(val restored: Int, val problems: List<String>, val toTrash: Boolean = false) : PasteState
@@ -357,7 +366,12 @@ class FilesController(private val context: Context, private val scope: Coroutine
 
     /** A menu or panel is over the list: it keeps the focus (a re-read list must not take it). */
     val overlayOpen: Boolean get() = actions != null || properties != null || paste != PasteState.Idle || newFolderOpen || renaming != null ||
-        trashMenu != null || emptyConfirm != null
+        trashMenu != null || emptyConfirm != null || trashConfirm != null
+
+    /** A touch tap on an entry: while something is marked it marks or unmarks, else it opens ([open]). */
+    fun tapEntry(e: FileEntry, open: () -> Unit) {
+        if (marked.isNotEmpty()) toggleMark(e.file) else open()
+    }
 
     /** Copy: [items] go to the clipboard; the marks are cleared. */
     fun copy(items: List<File>) {
@@ -418,6 +432,7 @@ class FilesController(private val context: Context, private val scope: Coroutine
             var stopped = false
             val problems = mutableListOf<String>()
             val left = mutableListOf<File>()
+            val moved = mutableListOf<Pair<File, File>>()
             var lastShown = 0L
             val transfer = Transfer(
                 sameFs = FileSystems::same,
@@ -449,7 +464,10 @@ class FilesController(private val context: Context, private val scope: Coroutine
                     runCatching { transfer.run(source, targetDir, mode) }.getOrElse { Transfer.Result.Failed(source, it.message ?: it.javaClass.simpleName) }
                 }
                 when (result) {
-                    is Transfer.Result.Done -> ok++
+                    is Transfer.Result.Done -> {
+                        ok++
+                        if (mode == Transfer.Mode.Cut) moved += result.from to result.to
+                    }
                     is Transfer.Result.Skipped -> {
                         problems += "${source.name}: ${result.reason}"
                         left += source
@@ -469,7 +487,8 @@ class FilesController(private val context: Context, private val scope: Coroutine
             problems += transfer.problems
             // A cut clipboard keeps only what is still at its old place; a copy clipboard stays.
             if (mode == Transfer.Mode.Cut) clipboard = left.filter { it.exists() }.takeIf { it.isNotEmpty() }?.let { Clipboard(it, mode) }
-            paste = PasteState.Done(mode, ok, sources.size, problems, stopped, log.takeIf { logStarted })
+            paste = PasteState.Done(mode, ok, sources.size, problems, stopped, log.takeIf { logStarted }, moved)
+            movePins(moved)
             pasting = false
             refresh()
             refreshPlaces()
@@ -499,7 +518,12 @@ class FilesController(private val context: Context, private val scope: Coroutine
         paste = PasteState.Undoing
         pasteStop.set(false)
         scope.launch {
-            val result = withContext(Dispatchers.IO) { Undo.run(log, FileMover(cancelled = pasteStop::get, sameStorage = FileSystems::same)) }
+            val (result, back) = withContext(Dispatchers.IO) {
+                val result = Undo.run(log, FileMover(cancelled = pasteStop::get, sameStorage = FileSystems::same))
+                // Pins go back only for items that really are at their old place again.
+                result to done.moved.filter { (from, to) -> from.exists() && !to.exists() }.map { (from, to) -> to to from }
+            }
+            movePins(back)
             paste = PasteState.Undone(result.restored, result.problems)
             refresh()
             refreshPlaces()
@@ -623,10 +647,36 @@ class FilesController(private val context: Context, private val scope: Coroutine
                 }
             }
             result.onSuccess { renamed ->
+                movePins(listOf(file to renamed))
                 if (dir == parent) open(parent, focusName = renamed.name)
                 notify("Renamed to ${renamed.name}.", false)
             }.onFailure { notify("Can't rename. ${it.message}.", true) }
         }
+    }
+
+    /** Move to Trash, step 1: the confirm panel (Cancel has the focus), or null. */
+    var trashConfirm by mutableStateOf<List<File>?>(null)
+        private set
+
+    /** Asks before [items] go to the Trash. Refused at once (no panel) if one item is protected. */
+    fun askTrash(items: List<File>) {
+        if (items.isEmpty()) return
+        items.firstNotNullOfOrNull { item -> Protection.trashRefusal(item, roots)?.let { "${item.name}: $it" } }?.let {
+            notify("Can't move to the Trash. $it.", true)
+            return
+        }
+        trashConfirm = items
+    }
+
+    fun cancelTrash() {
+        trashConfirm = null
+    }
+
+    /** Move to Trash, step 2: exactly the items the panel showed. */
+    fun confirmTrash() {
+        val items = trashConfirm ?: return
+        trashConfirm = null
+        moveToTrash(items)
     }
 
     /** Moves [items] to the Trash of their storage. Refused as a whole if one item is protected. */
@@ -643,8 +693,9 @@ class FilesController(private val context: Context, private val scope: Coroutine
             val problems = results.mapNotNull { trashProblem(it) }
             marked = emptySet()
             val what = if (items.size == 1) items.single().name else "$ok of ${items.size} items"
-            if (problems.isEmpty()) notify("Moved $what to the Trash.", false)
-            else notify("Moved $what to the Trash. ${problems.first()}${if (problems.size > 1) " (+${problems.size - 1} more)" else ""}.", true)
+            val pinNote = unpinTrashed(items.zip(results).filter { it.second is Trash.Result.Trashed }.map { it.first })
+            if (problems.isEmpty()) notify("Moved $what to the Trash.$pinNote", false)
+            else notify("Moved $what to the Trash.$pinNote ${problems.first()}${if (problems.size > 1) " (+${problems.size - 1} more)" else ""}.", true)
             refresh()
             refreshTrashCount()
         }
@@ -856,16 +907,46 @@ class FilesController(private val context: Context, private val scope: Coroutine
     /** B: one folder up. False at a storage root (nothing above it here). */
     fun up(): Boolean {
         val current = dir ?: return false
-        if (storages.any { it.root == current }) return false
-        val parent = current.parentFile ?: return false
-        if (Storages.rootOf(parent, storages) == null) return false
-        open(parent, focusName = current.name)
+        if (!canGoUp) return false
+        open(current.parentFile ?: return false, focusName = current.name)
         return true
     }
+
+    /** The open folder has a parent on its storage (false at a storage root). */
+    val canGoUp: Boolean
+        get() {
+            val current = dir ?: return false
+            if (storages.any { it.root == current }) return false
+            val parent = current.parentFile ?: return false
+            return Storages.rootOf(parent, storages) != null
+        }
 
     fun togglePin(path: File) = updatePrefs(prefs.togglePin(path.path))
 
     fun setDefaultScan(path: File) = updatePrefs(prefs.withDefaultScan(path.path))
+
+    /** Pins (and the default scan folder) follow renamed or moved items: old path to new path. */
+    private fun movePins(moves: List<Pair<File, File>>) {
+        val next = moves.fold(prefs) { p, (from, to) -> p.moved(from.path, to.path) }
+        if (next != prefs) updatePrefs(next)
+    }
+
+    /**
+     * Pins at or below [trashed] items are removed (Restore does not pin them again). Returns a
+     * sentence for the notice ("" if nothing changed), e.g. that the default scan folder is Download again.
+     */
+    private fun unpinTrashed(trashed: List<File>): String {
+        val before = prefs
+        val next = trashed.fold(before) { p, item -> p.removedUnder(item.path, download.path) }
+        if (next == before) return ""
+        updatePrefs(next)
+        val unpinned = before.pins.count { old -> next.pins.none { it.equals(old, ignoreCase = true) } }
+        val parts = buildList {
+            if (unpinned > 0) add("Unpinned ${if (unpinned == 1) "1 folder" else "$unpinned folders"}")
+            if (next.defaultScan != before.defaultScan) add("the default scan folder is Download again")
+        }
+        return " " + parts.joinToString(", ").replaceFirstChar { it.uppercase() } + "."
+    }
 
     private fun updatePrefs(next: FolderPrefs) {
         prefs = next

@@ -119,7 +119,7 @@ fun SetupScreen(entry: FocusRequester, settings: AppSettings) {
     }
 }
 
-/** Setup → Animations (plan, Stage 5): small motion such as thumbnails fading in. Default on. */
+/** Setup → Animations: thumbnail fade, Files actions menu pop-in, font license scroll. Default on. */
 @Composable
 private fun AnimationsSetting(settings: AppSettings) {
     Row(
@@ -132,7 +132,7 @@ private fun AnimationsSetting(settings: AppSettings) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.du)) {
             Text("Animations", style = ThorType.style(22, FontWeight.Bold))
-            Text("Small motion, for example thumbnails that fade in. Off: everything appears at once.", style = ThorType.style(15, color = ThorColors.Body))
+            Text("Turns three things on or off: thumbnails fading in, the Files actions menu popping in, and smooth scrolling of the font license. Off: they appear or move at once.", style = ThorType.style(15, color = ThorColors.Body))
         }
         ThorButton(if (settings.animations) "On" else "Off", { settings.updateAnimations(!settings.animations) }, kind = ButtonKind.Secondary, fontSize = 18)
     }

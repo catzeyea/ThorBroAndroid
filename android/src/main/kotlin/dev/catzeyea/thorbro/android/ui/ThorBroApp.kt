@@ -225,7 +225,7 @@ private fun filesHints(files: FilesController, switchTab: Hint): List<Hint> = wh
     files.paste is PasteState.Undoing -> emptyList()
     files.paste != PasteState.Idle -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
     files.newFolderOpen || files.renaming != null -> listOf(Hint(A, "Choose"), Hint(B, "Cancel"))
-    files.emptyConfirm != null || files.trashMenu != null -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
+    files.emptyConfirm != null || files.trashMenu != null || files.trashConfirm != null -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
     files.properties != null -> listOf(Hint(A, "Close"), Hint(B, "Close"))
     files.actions != null -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
     files.trashOpen -> listOf(Hint(A, "Restore, Empty trash"), Hint(B, "Back"), switchTab)
