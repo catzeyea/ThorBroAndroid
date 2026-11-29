@@ -1,6 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -82,12 +83,13 @@ class ScanPlannerTest {
     fun `a file header still decides first, even with a picture extension`() {
         val lib = libraryWithPico8AndDos(tmp.newFolder("sd"))
         val dl = tmp.newFolder("Download")
-        // A Switch NSP that got a wrong .png name: the PFS0 header wins.
+        // A Switch NSP that got a wrong .png name: the PFS0 header wins. Without a title ID in the
+        // name the scan asks whether it is a game, an update or DLC.
         TestFiles.file(dl, "renamed.png", TestFiles.nspBytes())
         val item = plan(dl, lib).item("renamed.png")
-        assertEquals(ScanGroup.Games, item.group)
-        assertEquals(File(lib.path, "switch"), item.target)
-        assertTrue(item.onByDefault)
+        assertEquals(ScanGroup.Ask, item.group)
+        assertNull(item.target)
+        assertFalse(item.onByDefault)
     }
 
     @Test

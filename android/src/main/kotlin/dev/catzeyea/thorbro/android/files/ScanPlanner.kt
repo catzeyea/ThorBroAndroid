@@ -4,6 +4,8 @@ import java.io.File
 
 /** Where a scanned file ends up in the preview. */
 enum class ScanGroup(val title: String) {
+    /** Switch files without a title ID: the user answers game, update or DLC (one question per game). */
+    Ask("Switch: game, update or DLC?"),
     Games("Games"),
     Updates("Updates"),
     Dlc("DLC"),
@@ -36,6 +38,8 @@ data class ScanItem(
      * would fit) can be moved too, but starts off.
      */
     val onByDefault: Boolean = target != null,
+    /** Question group (lowercase name part) of a Switch file without title ID, else null. */
+    val askGroup: String? = null,
 )
 
 data class ScanResult(
@@ -49,6 +53,9 @@ data class ScanResult(
     /** The files switched on at first. */
     val defaultSelection: Set<File> get() = toMove.filter { it.onByDefault }.map { it.file }.toSet()
     fun group(group: ScanGroup): List<ScanItem> = items.filter { it.group == group }
+
+    /** The preview shows how Eden finds updates and DLC (they go to switch/update). */
+    val showsEdenHint: Boolean get() = items.any { it.group == ScanGroup.Updates || it.group == ScanGroup.Dlc }
 }
 
 /**
@@ -68,6 +75,8 @@ data class ScanResult(
  *   preview; an unsure guess (several systems fit) gets its best target but starts switched off.
  * - Files that are already in the folder they belong in are listed as "Already in place".
  * - .7z and .rar go to Review; a .zip only moves if the target system reads it packed.
+ * - Switch files without a title ID are asked: game, update or DLC ([ScanGroup.Ask]). Files whose
+ *   name part before the first `[` or `(` is the same (ignoring case) share one question ([answer]).
  */
 object ScanPlanner {
 
@@ -126,6 +135,9 @@ object ScanPlanner {
         if (!guess.packedOk) {
             return item(ScanGroup.Review, "${guess.reason}: extract it first (not done on the Thor)")
         }
+        if (guess.askSwitch) {
+            return ScanItem(file, size, modified, ScanGroup.Ask, null, guess.reason, onByDefault = false, askGroup = askKey(file.name))
+        }
         val target = if (guess.sub.isEmpty()) File(library.path, system) else File(File(library.path, system), guess.sub)
         if (file.parentFile?.absoluteFile?.normalize() == target.absoluteFile.normalize()) {
             return item(ScanGroup.InPlace, "Already in ${library.full(system)}")
@@ -136,6 +148,49 @@ object ScanPlanner {
             else -> ScanGroup.Games
         }
         return ScanItem(file, size, modified, group, target, guess.reason, onByDefault = guess.sure)
+    }
+
+    /**
+     * The game a question is about: the part of [name] before the first `[` or `(`, trimmed. A name
+     * without brackets loses its extension (`Mario Odyssey.nsp` -> `Mario Odyssey`). If that leaves
+     * nothing, the name without extension.
+     */
+    fun askName(name: String): String {
+        val base = name.dropLast(FileNames.extOf(name).length)
+        val cut = listOf(name.indexOf('['), name.indexOf('(')).filter { it >= 0 }.minOrNull()
+        val part = (if (cut == null) base else name.substring(0, cut)).trim()
+        return part.ifEmpty { base.trim() }
+    }
+
+    /** Question group of a Switch file without title ID: [askName], ignoring case. */
+    fun askKey(name: String): String = askName(name).lowercase()
+
+    /**
+     * Gives every file of question group [key] the answer [kind]: a game goes to the switch folder,
+     * an update or DLC to switch/update; both are switched on. null ("Don't know") puts them back:
+     * no target, nothing moves. A file that already is in its target folder is "Already in place".
+     */
+    fun answer(result: ScanResult, key: String, kind: SwitchKind?): ScanResult {
+        val library = result.library ?: return result
+        val switch = library.folderFor("switch") ?: return result
+        val items = result.items.map { item ->
+            if (item.askGroup != key) return@map item
+            if (kind == null) {
+                return@map item.copy(group = ScanGroup.Ask, target = null, reason = Classifier.ASK_REASON, onByDefault = false)
+            }
+            val switchDir = File(library.path, switch)
+            val target = if (kind == SwitchKind.Game) switchDir else File(switchDir, "update")
+            if (item.file.parentFile?.absoluteFile?.normalize() == target.absoluteFile.normalize()) {
+                return@map item.copy(group = ScanGroup.InPlace, target = null, reason = "Already in ${library.full(switch)}", onByDefault = false)
+            }
+            val (group, what) = when (kind) {
+                SwitchKind.Game -> ScanGroup.Games to "game"
+                SwitchKind.Update -> ScanGroup.Updates to "update"
+                SwitchKind.Dlc -> ScanGroup.Dlc to "DLC"
+            }
+            item.copy(group = group, target = target, reason = "Your answer: $what", onByDefault = true)
+        }
+        return result.copy(items = items)
     }
 
     /** A file that is not guessed: the preview group it is listed in, and why. */

@@ -47,7 +47,8 @@ Scan sorts the files of one folder into your main ES-DE library: the `ROMs` fold
 
 The rules follow the PC app, in this order:
 
-1. **Switch title ID** in the name (`[0100…]`, `(0100…)` or `_0100…_`): ending `000` is a game, `800` an update, anything else DLC. Updates and DLC go to `switch/update`. A file tagged `[BASE]` counts as the game.
+1. **Switch title ID** in the name (16 hex digits from `0100000000010000` to `01FFFFFFFFFFFFFF` in `[…]`, `(…)` or `_…_`): ending `000` is a game, `800` an update, anything else DLC. Updates and DLC go to `switch/update`. A file tagged `[BASE]` counts as the game.
+   A Switch file (`.nsp`, `.xci`, `.nsz`, `.xcz` or a Switch file header) **without** a title ID is asked: the preview shows one question per game (files whose name before the first `[` or `(` is the same, ignoring case) with **Game**, **Update**, **DLC** and **Don't know**. A game goes to `switch`, an update or DLC to `switch/update`; **Don't know** (the start) leaves the files where they are. Nothing moves before you confirm.
 2. **File header:** recognizes some Switch, 3DS, GameCube, Wii, PSP and PlayStation files.
 3. **Extension**, as listed in each system folder's `systeminfo.txt`, or else known from the folder name. A `.cso` is PS2 or PSP, so it is offered as unsure.
 
@@ -57,6 +58,7 @@ For a `.zip`, the largest file inside decides. The zip moves as it is only if th
 - Program files (`.exe`, `.bat`, `.com`, `.sh`, `.desktop`, `.lnk`) sorted by extension always start switched off.
 - Pictures, music, videos and documents are never sorted by extension alone. PICO-8 carts named `*.p8.png` are the exception.
 - Files already in the right folder are listed as "Already in place".
+- When updates or DLC are listed, the preview says how Eden finds them: add `ROMs/switch` as a game folder with Deep scan, or `switch/update` as an External Content Folder (Settings → Manage Game Folders → +).
 
 ### Moving
 

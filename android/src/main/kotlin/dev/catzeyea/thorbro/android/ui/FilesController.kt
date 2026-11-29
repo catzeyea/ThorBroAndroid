@@ -28,6 +28,7 @@ import dev.catzeyea.thorbro.android.files.Renames
 import dev.catzeyea.thorbro.android.files.ScanPlanner
 import dev.catzeyea.thorbro.android.files.ScanResult
 import dev.catzeyea.thorbro.android.files.SortOrder
+import dev.catzeyea.thorbro.android.files.SwitchKind
 import dev.catzeyea.thorbro.android.files.StorageRoot
 import dev.catzeyea.thorbro.android.files.Transfer
 import dev.catzeyea.thorbro.android.files.Trash
@@ -77,6 +78,9 @@ sealed interface PasteState {
     /** [toTrash]: an undone copy (the copies went to the Trash). */
     data class Undone(val restored: Int, val problems: List<String>, val toTrash: Boolean = false) : PasteState
 }
+
+/** Where focus is in the scan preview (for the hint bar). */
+enum class PreviewFocus { Button, Row, Question }
 
 /** Properties of the selection: [totals] is null while the folder sizes are still counted. */
 data class Properties(val title: String, val location: String, val items: List<File>, val modified: Long?, val totals: Transfer.Totals?)
@@ -1031,8 +1035,29 @@ class FilesController(private val context: Context, private val scope: Coroutine
         scan = preview.copy(selected = if (file in preview.selected) preview.selected - file else preview.selected + file)
     }
 
-    /** Focus is on a file row of the preview (A switches it), not on the Move button. For the hint bar. */
-    var previewFocusOnRow by mutableStateOf(false)
+    /** Where focus is in the scan preview: a button, a file row (A switches it) or a question. For the hint bar. */
+    var previewFocus by mutableStateOf(PreviewFocus.Button)
+
+    /**
+     * Answers the question [key] of the preview (a Switch game without title ID): game, update or
+     * DLC, or null for "Don't know". Answered files are switched on, "Don't know" switches them off.
+     * Nothing moves before Move is confirmed.
+     */
+    fun answer(key: String, kind: SwitchKind?) {
+        val preview = scan as? ScanState.Preview ?: return
+        val result = ScanPlanner.answer(preview.result, key, kind)
+        val group = result.items.filter { it.askGroup == key }
+        val switchedOn = group.filter { it.target != null }.map { it.file }.toSet()
+        scan = preview.copy(result = result, selected = preview.selected - group.map { it.file }.toSet() + switchedOn)
+        // Which targets are on another storage (shown in the Move panel); the check reads the file system.
+        scope.launch {
+            val otherStorage = withContext(Dispatchers.IO) {
+                result.toMove.filter { !FileSystems.same(it.file, it.target!!) }.map { it.file }.toSet()
+            }
+            val current = scan as? ScanState.Preview ?: return@launch
+            if (current.result === result) scan = current.copy(otherStorage = otherStorage)
+        }
+    }
 
     /** Focus is in the options bar of the Files tab (B goes back to the list). For the hint bar. */
     var optionsFocused by mutableStateOf(false)

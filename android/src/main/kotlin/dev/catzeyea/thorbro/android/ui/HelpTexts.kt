@@ -11,6 +11,15 @@ object HelpTexts {
 
     fun scanIntro(folder: String) = "Scan reads one folder, here $folder. Nothing is moved until you say so."
 
+    /**
+     * Shown in the scan preview when updates or DLC go to switch/update. Only what Eden's code says
+     * (commit b0e3eb0, "external content scanner"): a game folder with Deep scan is read three levels
+     * deep and its .nsp/.xci files count as updates and DLC (setting on by default); External
+     * Content Folders are read too. Android menu path from the Eden v0.2.0-rc1 release notes.
+     */
+    const val EDEN_UPDATES = "Eden loads updates and DLC from switch/update if ROMs/switch is added as a game folder " +
+        "with Deep scan, or if switch/update is added as an External Content Folder (Settings → Manage Game Folders → +)."
+
     val SCAN_POINTS = listOf(
         Point(
             "What it looks at",
