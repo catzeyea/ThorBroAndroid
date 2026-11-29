@@ -1,0 +1,84 @@
+# Usage
+
+Installing, first steps and controller buttons are in the [README](../README.md).
+
+ThorBro does not stream anything itself. Sunshine on the PC captures the game, Moonlight on the Thor plays it, and Tailscale (optional) connects the two across networks. This app stores the stream profile from the PC and starts Moonlight with the right PC and game.
+
+## Start
+
+ThorBro's mood and the Thor's health: battery ("charging" only when Android reports it), internal storage, SD card, CPU load and CPU temperature. Without an SD card, RAM is shown too. Values that can't be read are left out.
+
+The header shows **PC connected** while the Thor has a USB data connection to a computer, **No PC** without one, and **PC unknown** if that can't be read. ThorBro sleeps while no PC is connected.
+
+## Files
+
+On the left: storages, pinned folders and the Trash. On the right: the open folder, folders first, then files, each sorted by name. Hidden files (names starting with a dot) are not shown. The tab opens in the default scan folder, which is Download until you set another one.
+
+- The toolbar has **Up**, the name order (A to Z or Z to A), **List / Grid**, **Search** (filters the open folder by name) and **Actions**.
+- Pictures (PNG, JPG, WebP, GIF, BMP) get thumbnails. There are no video thumbnails.
+- **A** opens a folder, or a file in the app Android picks for it. The app does not install APK files.
+
+### Actions (Select)
+
+The menu acts on the marked items, or else the focused one: **Copy**, **Cut**, **Rename** (one item), **Move to Trash**, **Paste**, **New folder**, **Properties**, **Mark all / Mark none**, **Scan** a folder, **Pin / Unpin** and **Set as default scan folder**. Some entries only appear when they apply.
+
+- **Paste** checks free space (and the file size limit of FAT32 cards) first. A name that is taken gets a number, like `name (2).txt`. Right after pasting, **Undo** moves cut items back, or moves new copies to the Trash. Between storages, files are copied, checked, and only then deleted at the source.
+- **Pins** follow items you rename or move. Moving a pinned folder to the Trash unpins it; if it was the default scan folder, that becomes Download again.
+- **Protected** from cut, rename and Trash: storage roots, `Android/` and `ThorBro/` with everything in them, the `ROMs` folder and everything directly in it. Nothing can be pasted into `Android/` or `ThorBro/`, and no folder can be created there.
+
+### Trash
+
+Each storage has its own Trash in `ThorBro/trash`. **Move to Trash** asks first and never copies between storages. **Restore** puts an item back where it came from; if that place can't be used, open a folder on the same storage and choose **Restore here** in the actions menu. **Empty trash** asks first and deletes the listed items for good.
+
+## Scan this folder
+
+Scan sorts the files of one folder into your main ES-DE library: the `ROMs` folder (at the top of a storage) with the most entries in its system folders. A card explains this before each scan until you choose "Don't show this again". A preview then shows games, updates and DLC with their target. Every file that can move can be switched on or off, and nothing moves before you confirm.
+
+### What is looked at
+
+- Only files directly in the folder. Hidden files are ignored; sub folders stay where they are (Review).
+- Unfinished downloads (`.part`, `.crdownload` and similar, or files that are still growing) are skipped.
+- Apps (APK, `.jar`, `.jad`), saves, cheats, firmware and data or text files (`.json`, `.xml`, `.txt`, `.cfg`, `.ini`) are not sorted. Saves, cheats and firmware are recognized by extension or by words in the name.
+- `.7z` and `.rar` are not opened and stay.
+
+### How a target is chosen
+
+The rules follow the PC app, in this order:
+
+1. **Switch title ID** in the name (`[0100…]`, `(0100…)` or `_0100…_`): ending `000` is a game, `800` an update, anything else DLC. Updates and DLC go to `switch/update`. A file tagged `[BASE]` counts as the game.
+2. **File header:** recognizes some Switch, 3DS, GameCube, Wii, PSP and PlayStation files.
+3. **Extension**, as listed in each system folder's `systeminfo.txt`, or else known from the folder name.
+
+For a `.zip`, the largest file inside decides. The zip moves as it is only if the target system reads zips and it is not a Switch update or DLC; otherwise it stays.
+
+- Sure guesses start switched on. An unsure guess (several systems fit) gets its best target but starts switched off. If too many systems fit and none stands out, the file stays.
+- Program files (`.exe`, `.bat`, `.com`, `.sh`, `.desktop`, `.lnk`) sorted by extension always start switched off.
+- Pictures, music, videos and documents are never sorted by extension alone. PICO-8 carts named `*.p8.png` are the exception.
+- Files already in the right folder are listed as "Already in place".
+
+### Moving
+
+Nothing is overwritten. Within a storage a file is moved; to another storage it is copied, checked, and only then deleted. Names are made safe for the SD card (`:` becomes ` -`). **B** stops a running move. Every move is written to `ThorBro/logs/moves-<time>.jsonl`, and **Undo** on the result screen puts the files back. That screen is the only place to undo a scan.
+
+## Saves
+
+Switch saves grouped by emulator (Eden, Eden Duo, Citron, Sudachi, yuzu and Peanuts), each group showing "x of y backed up". Only installed emulators appear. For the yuzu-based ones, only the current user's saves are listed; if the user can't be determined, all are shown with a note.
+
+Covers come from the art the iiSU launcher keeps on your storage; without art a tile shows the game's initials. Game names come from that art and your Switch ROM file names; otherwise the title ID is shown.
+
+- **A** on a game opens it, with its backups, newest first.
+- **Back up now** copies the save to `ThorBro/SaveBackups/<game>/<time>`.
+- **Restore selected** asks first, backs up the current save, then puts the chosen backup in place. Close the emulator before restoring.
+- Peanuts saves can be backed up but not restored.
+
+## Stream
+
+Shows the PC from the stream profile. Step 1 opens Tailscale; skip it at home on the same Wi-Fi. Step 2, **Connect to PC**, starts the profile's `Desktop` entry in Moonlight, or opens Moonlight if there is none. Each game in the profile has its own button. Without a profile the tab points to Setup.
+
+A rejected profile never replaces the saved one; the tab shows why it was rejected. Moonlight only streams while it is on screen.
+
+## Menu (Y)
+
+- **Setup:** four steps to connect the PC, and **Animations** on or off (thumbnail fade-in, the actions menu popping in, smooth scrolling of the font license).
+- **About:** app version, whether Moonlight and Tailscale are installed (with download links), profile details and the font license.
+- **How it works:** a short card per tab.
