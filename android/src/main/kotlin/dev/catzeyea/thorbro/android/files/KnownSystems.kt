@@ -3,6 +3,7 @@ package dev.catzeyea.thorbro.android.files
 /**
  * Built-in list of known systems, for system folders that have no ES-DE `systeminfo.txt`.
  * Same table as the PC app (ThorBro `src/systems.rs`); keep both in sync.
+ * Not yet done on the PC: n3ds without .cia, psx with .mds .mdf (fix/sort-logic).
  *
  * A folder name is matched case-insensitively against the aliases, ignoring spaces, dashes etc.
  */
@@ -33,9 +34,9 @@ object KnownSystems {
         sys("gbc", "Nintendo Game Boy Color", listOf("gbc", "gameboycolor"), ".gbc .gb .zip .7z"),
         sys("gba", "Nintendo Game Boy Advance", listOf("gba", "gameboyadvance"), ".gba .zip .7z"),
         sys("nds", "Nintendo DS", listOf("nds", "ds", "nintendods"), ".nds .zip .7z"),
-        sys("n3ds", "Nintendo 3DS", listOf("n3ds", "3ds", "nintendo3ds"), ".3ds .3dsx .cci .cia .cxi .app .zcci .zcxi .z3dsx"),
+        sys("n3ds", "Nintendo 3DS", listOf("n3ds", "3ds", "nintendo3ds"), ".3ds .3dsx .cci .cxi .app .zcci .zcxi .z3dsx"),
         sys("virtualboy", "Nintendo Virtual Boy", listOf("virtualboy", "vb"), ".vb .zip .7z"),
-        sys("psx", "Sony PlayStation", listOf("psx", "ps1", "psone", "playstation", "playstation1"), ".cue .bin .chd .pbp .iso .img .m3u .ecm .ccd .zip .7z"),
+        sys("psx", "Sony PlayStation", listOf("psx", "ps1", "psone", "playstation", "playstation1"), ".cue .bin .chd .pbp .iso .img .m3u .ecm .ccd .mds .mdf .zip .7z"),
         sys("ps2", "Sony PlayStation 2", listOf("ps2", "playstation2"), ".iso .chd .cso .zso .bin .cue .gz .m3u"),
         sys("ps3", "Sony PlayStation 3", listOf("ps3", "playstation3"), ".ps3 .ps3dir .iso"),
         sys("psp", "Sony PlayStation Portable", listOf("psp", "playstationportable"), ".iso .cso .pbp .chd"),

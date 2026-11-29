@@ -39,6 +39,8 @@ Scan sorts the files of one folder into your main ES-DE library: the `ROMs` fold
 - Only files directly in the folder. Hidden files are ignored; sub folders stay where they are (Review).
 - Unfinished downloads (`.part`, `.crdownload` and similar, or files that are still growing) are skipped.
 - Apps (APK, `.jar`, `.jad`), saves, cheats, firmware and data or text files (`.json`, `.xml`, `.txt`, `.cfg`, `.ini`) are not sorted. Saves, cheats and firmware are recognized by extension or by words in the name.
+- Mods and patches (`.pchtxt`, `.ips`, `.bps`, `.ups`, `.ppf`) are listed as **Mods & patches** and are not moved.
+- These stay in Review with their own reason: PCSX2 cheats or patches (`.pnach`), PS1 LibCrypt data (`.sbi`, belongs next to its image), Wii images from the Wii U eShop (`.nfs`, several parts plus a key) and 3DS install files (`.cia`, installed in the emulator).
 - `.7z` and `.rar` are not opened and stay.
 
 ### How a target is chosen
@@ -47,7 +49,7 @@ The rules follow the PC app, in this order:
 
 1. **Switch title ID** in the name (`[0100…]`, `(0100…)` or `_0100…_`): ending `000` is a game, `800` an update, anything else DLC. Updates and DLC go to `switch/update`. A file tagged `[BASE]` counts as the game.
 2. **File header:** recognizes some Switch, 3DS, GameCube, Wii, PSP and PlayStation files.
-3. **Extension**, as listed in each system folder's `systeminfo.txt`, or else known from the folder name.
+3. **Extension**, as listed in each system folder's `systeminfo.txt`, or else known from the folder name. A `.cso` is PS2 or PSP, so it is offered as unsure.
 
 For a `.zip`, the largest file inside decides. The zip moves as it is only if the target system reads zips and it is not a Switch update or DLC; otherwise it stays.
 

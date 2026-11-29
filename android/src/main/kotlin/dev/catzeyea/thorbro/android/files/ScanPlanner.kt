@@ -11,6 +11,9 @@ enum class ScanGroup(val title: String) {
     /** Recognized, and already in the folder it belongs in: nothing to do. */
     InPlace("Already in place"),
 
+    /** Mods and patches (ROM patches, Switch exefs patches): recognized, but nothing is moved yet. */
+    Mods("Mods & patches"),
+
     /** Unclear: stays where it is, nothing is moved. */
     Review("Unclear"),
 
@@ -54,7 +57,11 @@ data class ScanResult(
  * - Only files directly in the folder are looked at (no sub folders, no hidden files). Folders are
  *   listed in Review.
  * - Unfinished downloads (by name, or a size/time change while scanning) are skipped.
- * - Saves, cheats, APKs and firmware are not guessed: they go to Review.
+ * - Saves, cheats, APKs and firmware are not guessed: they go to Review. Mods and patches are not
+ *   guessed either: they get their own group, but nothing in it moves (target folders are not
+ *   known yet).
+ * - Files that only work with other files next to them stay in Review: PS1 LibCrypt data (.sbi),
+ *   Wii U eShop Wii images (.nfs, several parts plus a key), PCSX2 cheat / patch files (.pnach).
  * - Java apps (.jar, .jad) are not guessed either (ES-DE's j2me takes .jar, but most are tools).
  * - Data and text files (.json, .xml, .txt, .cfg, .ini) are "Not a game file".
  * - Games, updates and DLC use [Classifier] (the PC rules). Sure guesses start switched on in the
@@ -69,7 +76,13 @@ object ScanPlanner {
 
     private val APK_EXTS = setOf(".apk", ".apks", ".xapk", ".apkm")
     private val SAVE_EXTS = setOf(".sav", ".srm", ".dsv", ".sv", ".sa1", ".mcr", ".mcd", ".ps2", ".gci", ".sgm", ".state")
-    private val CHEAT_EXTS = setOf(".pchtxt", ".cht", ".chtx")
+    private val CHEAT_EXTS = setOf(".cht", ".chtx")
+    /**
+     * Mods and patches. `.pchtxt`: IPSwitch exefs patch (yuzu game modding guide). `.ips .bps .ups`:
+     * ROM patches (libretro softpatching; yuzu also uses `.ips` for exefs mods). `.ppf`: PS1 patch
+     * (DuckStation applies them).
+     */
+    private val MOD_EXTS = setOf(".pchtxt", ".ips", ".bps", ".ups", ".ppf")
     private val JAVA_EXTS = setOf(".jar", ".jad")
     /**
      * Data and text files are never games, not even unsure ones (ES-DE's gc/wii folders list .json,
@@ -102,7 +115,7 @@ object ScanPlanner {
         if (now - modified in 0 until RECENT_MILLIS && stillGrowing(file, size, modified)) {
             return item(ScanGroup.Skipped, "Still being written")
         }
-        notGuessed(file.name)?.let { return item(ScanGroup.Review, it) }
+        notGuessed(file.name)?.let { return item(it.group, it.reason) }
 
         val ext = FileNames.extOf(file.name)
         if (ext == ".7z" || ext == ".rar") return item(ScanGroup.Review, "$ext archive: not looked into on the Thor")
@@ -125,19 +138,31 @@ object ScanPlanner {
         return ScanItem(file, size, modified, group, target, guess.reason, onByDefault = guess.sure)
     }
 
-    /** Saves, cheats, APKs and firmware: recognized only to keep them out of the library. */
-    fun notGuessed(name: String): String? {
+    /** A file that is not guessed: the preview group it is listed in, and why. */
+    data class NotGuessed(val group: ScanGroup, val reason: String)
+
+    /**
+     * Saves, cheats, mods, APKs, firmware and files that need others next to them: recognized only
+     * to keep them out of the library. Mods and patches are listed in [ScanGroup.Mods], everything
+     * else in [ScanGroup.Review]. The extension decides before words in the name.
+     */
+    fun notGuessed(name: String): NotGuessed? {
         val lower = name.lowercase()
         val ext = FileNames.extOf(name)
-        return when {
+        val reason = when {
             ext in APK_EXTS -> "App (APK): install it yourself"
             ext in JAVA_EXTS -> "Java app: not sorted"
             ext in DATA_EXTS -> "Not a game file"
+            ext in MOD_EXTS -> return NotGuessed(ScanGroup.Mods, "Mod or patch ($ext): not moved")
+            ext == ".pnach" -> "Cheats or patches for PCSX2"
+            ext == ".sbi" -> "LibCrypt data (.sbi) for a PS1 image: belongs next to it, not moved yet"
+            ext == ".nfs" -> "Wii U eShop image (.nfs): needs all its parts and its key, not moved"
             "firmware" in lower -> "Looks like firmware: not sorted"
             ext in CHEAT_EXTS || "cheat" in lower -> "Looks like cheats: not sorted yet"
             ext in SAVE_EXTS || Regex("""(^|[^a-z])saves?([^a-z]|$)""").containsMatchIn(lower) -> "Looks like a save: not sorted yet"
-            else -> null
+            else -> return null
         }
+        return NotGuessed(ScanGroup.Review, reason)
     }
 
     /** Looks at a file again after a short pause: true if size or time changed (still downloading). */

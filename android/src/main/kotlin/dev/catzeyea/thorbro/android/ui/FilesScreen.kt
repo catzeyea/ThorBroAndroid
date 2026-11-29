@@ -231,6 +231,7 @@ private fun previewLines(result: ScanResult): List<PreviewLine> {
         if (items.isEmpty()) continue
         val target = when (group) {
             ScanGroup.Review -> "stays in ${result.folder.name} (Review)"
+            ScanGroup.Mods -> "stays in ${result.folder.name} (not moved)"
             ScanGroup.Skipped -> "ignored this time"
             ScanGroup.InPlace -> "nothing to do"
             else -> items.mapNotNull { it.target }.distinct().joinToString(", ") { t -> library?.let { relativeTarget(it.path, t) } ?: t.path }
@@ -281,7 +282,7 @@ private fun PreviewList(scan: ScanState.Preview, files: FilesController, modifie
 @Composable
 private fun PreviewHeading(line: PreviewLine.Heading) {
     val color = when (line.group) {
-        ScanGroup.Review, ScanGroup.Skipped -> ThorColors.Orange
+        ScanGroup.Review, ScanGroup.Skipped, ScanGroup.Mods -> ThorColors.Orange
         else -> ThorColors.Sage
     }
     Row(Modifier.padding(top = 12.du, start = 8.du, bottom = 2.du), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.du)) {

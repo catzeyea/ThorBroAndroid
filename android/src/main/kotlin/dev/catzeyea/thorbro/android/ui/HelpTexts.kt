@@ -15,7 +15,7 @@ object HelpTexts {
         Point(
             "What it looks at",
             "Only files directly in this folder. Folders, unfinished downloads, pictures, music, videos, documents and " +
-                "files that look like apps, saves, cheats or firmware stay where they are.",
+                "files that look like apps, saves, cheats, mods or firmware stay where they are.",
         ),
         // Adapted from the spec (decision): unsure guesses can be switched on in the preview.
         Point(

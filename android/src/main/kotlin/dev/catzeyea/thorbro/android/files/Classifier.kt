@@ -34,6 +34,9 @@ data class Guess(
  * - Title IDs are also accepted between underscores (`_01007EF00011E800_`).
  * - Only `.zip` archives are looked into (java.util.zip). `.7z` and `.rar` are not classified here,
  *   the scan sends them to Review.
+ * - A 3DS `.cia` (also inside a .zip) never gets a system: it is installed in the emulator, not
+ *   loaded from the ROMs folder, and updates and DLC are .cia files too (EmuDeck Azahar guide).
+ * - A `CISO` header does not decide the system: PS2 and PSP both use .cso, so the extension does.
  */
 object Classifier {
 
@@ -69,6 +72,7 @@ object Classifier {
     private const val ISO_PVD_SIZE = 0x40
     private const val PS2_MIN_ISO_SIZE = 800L * 1024 * 1024
     private const val MAX_UNSURE_CANDIDATES = 5
+    private const val CIA = ".cia"
 
     /** `0100` + 12 hex digits in `[...]`, `(...)` or `_..._`. The PC app only accepts brackets. */
     private val TITLE_ID = Regex("""[\[(_](0100[0-9A-Fa-f]{12})[\])_]""")
@@ -95,6 +99,7 @@ object Classifier {
 
     fun classify(file: File, lib: GameLibrary): Guess {
         val probe = probeFor(file)
+        if (probe.ext == CIA) return Guess(reason = "3DS install file (.cia): install it in the emulator${probe.via}")
         val candidates = lib.systems.filter { probe.ext.isNotEmpty() && probe.ext in it.value.exts }.keys.toList()
         val guess = guessSwitch(lib, file.name, probe, candidates)
             ?: guessByHeader(lib, probe, candidates)
@@ -230,7 +235,6 @@ object Classifier {
         }
         if (h.at(0x1C, 4).isBytes(0xC2, 0x33, 0x9F, 0x3D)) return "gc" to "GameCube header"
         if (h.at(0x18, 4).isBytes(0x5D, 0x1C, 0x9E, 0xA3) || h.at(0, 4).isText("WBFS")) return "wii" to "Wii header"
-        if (h.at(0, 4).isText("CISO")) return "psp" to "CSO image (usually PSP)"
         return null
     }
 

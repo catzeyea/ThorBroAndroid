@@ -123,7 +123,7 @@ class ScanPlannerTest {
     fun `saves, cheats, APKs and firmware are never guessed`() {
         val lib = TestFiles.library(tmp.newFolder("sd"))
         val dl = tmp.newFolder("Download")
-        listOf("Hollow Knight.sav", "botw-cheats.zip", "main.pchtxt", "Tailscale.apk", "Firmware.23.0.1.zip", "my saves.zip")
+        listOf("Hollow Knight.sav", "botw-cheats.zip", "Tailscale.apk", "Firmware.23.0.1.zip", "my saves.zip")
             .forEach { TestFiles.file(dl, it) }
         val result = plan(dl, lib)
         result.items.forEach {
