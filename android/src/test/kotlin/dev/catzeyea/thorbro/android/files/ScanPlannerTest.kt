@@ -22,6 +22,84 @@ class ScanPlannerTest {
 
     private fun ScanResult.item(name: String) = items.single { it.file.name == name }
 
+    /** The test library plus ES-DE pico8 (lists .png) and dos (lists .exe .bat .com), like on the Thor's SD card. */
+    private fun libraryWithPico8AndDos(root: File): GameLibrary {
+        TestFiles.library(root)
+        val roms = File(root, "ROMs")
+        TestFiles.file(File(roms, "pico8"), "systeminfo.txt", systemInfo("pico8", "PICO-8 Fantasy Console", ".p8 .P8 .png .PNG").toByteArray())
+        TestFiles.file(File(roms, "dos"), "systeminfo.txt", systemInfo("dos", "DOS (PC)", ".bat .BAT .com .COM .exe .EXE .dosz .DOSZ").toByteArray())
+        return Libraries.read(roms, "SD card")!!
+    }
+
+    private fun systemInfo(id: String, full: String, exts: String) =
+        "System name:\n$id\n\nFull system name:\n$full\n\nSupported file extensions:\n$exts\n"
+
+    @Test
+    fun `pictures, music, videos and documents are never sorted by extension`() {
+        val lib = libraryWithPico8AndDos(tmp.newFolder("sd"))
+        val dl = tmp.newFolder("Download")
+        val names = listOf("Screenshot_20261108-143202.png", "photo.JPG", "clip.mp4", "song.mp3", "tape.wav", "manual.pdf", "page.html")
+        names.forEach { TestFiles.file(dl, it) }
+        val result = plan(dl, lib)
+        names.forEach { name ->
+            val item = result.item(name)
+            assertEquals(name, ScanGroup.Review, item.group)
+            assertNull(name, item.target)
+            assertTrue(name, item.reason.startsWith("Picture, music, video or document"))
+        }
+        assertTrue(result.defaultSelection.isEmpty())
+    }
+
+    @Test
+    fun `a PICO-8 cart named p8 png is still sorted and switched on`() {
+        val lib = libraryWithPico8AndDos(tmp.newFolder("sd"))
+        val dl = tmp.newFolder("Download")
+        TestFiles.file(dl, "celeste.p8.png")
+        val item = plan(dl, lib).item("celeste.p8.png")
+        assertEquals(ScanGroup.Games, item.group)
+        assertEquals(File(lib.path, "pico8"), item.target)
+        assertTrue(item.onByDefault)
+    }
+
+    @Test
+    fun `program files are offered but start switched off, even with one system`() {
+        val lib = libraryWithPico8AndDos(tmp.newFolder("sd"))
+        val dl = tmp.newFolder("Download")
+        TestFiles.file(dl, "doom.exe")
+        TestFiles.file(dl, "setup.bat")
+        val result = plan(dl, lib)
+        for (name in listOf("doom.exe", "setup.bat")) {
+            val item = result.item(name)
+            assertEquals(name, ScanGroup.Games, item.group)
+            assertEquals(name, File(lib.path, "dos"), item.target)
+            assertTrue(name, !item.onByDefault)
+            assertTrue(name, item.reason.contains("program file"))
+        }
+        assertTrue(result.defaultSelection.isEmpty())
+    }
+
+    @Test
+    fun `a file header still decides first, even with a picture extension`() {
+        val lib = libraryWithPico8AndDos(tmp.newFolder("sd"))
+        val dl = tmp.newFolder("Download")
+        // A Switch NSP that got a wrong .png name: the PFS0 header wins.
+        TestFiles.file(dl, "renamed.png", TestFiles.nspBytes())
+        val item = plan(dl, lib).item("renamed.png")
+        assertEquals(ScanGroup.Games, item.group)
+        assertEquals(File(lib.path, "switch"), item.target)
+        assertTrue(item.onByDefault)
+    }
+
+    @Test
+    fun `ROM formats are unchanged`() {
+        val lib = libraryWithPico8AndDos(tmp.newFolder("sd"))
+        val dl = tmp.newFolder("Download")
+        TestFiles.file(dl, "Mario.gba")
+        val item = plan(dl, lib).item("Mario.gba")
+        assertEquals(File(lib.path, "Game Boy Advance"), item.target)
+        assertTrue(item.onByDefault)
+    }
+
     @Test
     fun `games, updates and DLC get their library targets`() {
         val lib = TestFiles.library(tmp.newFolder("sd"))

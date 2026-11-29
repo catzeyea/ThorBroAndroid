@@ -71,7 +71,8 @@ The header shows "PC connected" while the Thor has a USB data connection to a co
 
 - Same rules as the PC app: Switch title ID in the name (`[0100…]`, `(0100…)`, and here also `_0100…_`; ending `000` = game, `800` = update, anything else = DLC; updates and DLC go to `switch/update`), then the file header, then the extension (ES-DE `systeminfo.txt`, or the folder name).
 - A file tagged `[BASE]` is a base game even if its title ID ends in `800` (as on the PC).
-- Sure guesses start switched on in the preview. An unsure guess (several systems fit) gets its best target but starts switched off; you decide. Files already in the right folder are listed as "Already in place".
+- Sure guesses start switched on in the preview. An unsure guess (several systems fit) gets its best target but starts switched off; you decide. Program files (`.exe`, `.bat`, `.com`, `.sh`, `.desktop`, `.lnk`) always start switched off, even if only one system fits. Files already in the right folder are listed as "Already in place".
+- Pictures, music, videos and documents (`.png`, `.jpg`, `.mp3`, `.wav`, `.mp4`, `.pdf`, …) are never sorted by their extension, even if an ES-DE system lists it (pico8 lists `.png`). PICO-8 carts named `*.p8.png` are the exception. A Switch title ID or a file header still decides first.
 - Unknown files, folders, `.7z` and `.rar`, and zips that would need extracting stay where they are (Review). Saves, cheats, apps (APK, `.jar`, `.jad`) and firmware are not sorted.
 - Unfinished downloads (`.part`, `.crdownload`, … or files that still grow) are skipped.
 - Nothing is ever overwritten. On the same storage a file is moved; to another storage it is copied, checked, and only then deleted. File names are made safe for the SD card (`:` becomes ` -`).
