@@ -99,7 +99,10 @@ import dev.catzeyea.thorbro.android.files.FileKind
 import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.files.FolderListing
 import dev.catzeyea.thorbro.android.files.Marks
+import dev.catzeyea.thorbro.android.files.Protection
+import dev.catzeyea.thorbro.android.files.Renames
 import dev.catzeyea.thorbro.android.files.Transfer
+import dev.catzeyea.thorbro.android.files.TrashItem
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.panel
@@ -226,6 +229,21 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
         scope.launch { focusSoon(entry) }
         Unit
     }
+    val closeRename = {
+        files.closeRename()
+        scope.launch { focusSoon(entry) }
+        Unit
+    }
+    val closeTrashMenu = {
+        files.closeTrashMenu()
+        scope.launch { focusSoon(entry) }
+        Unit
+    }
+    val closeEmpty = {
+        files.cancelEmpty()
+        scope.launch { focusSoon(entry) }
+        Unit
+    }
 
     OnControllerKeys { button ->
         // While pasting (or its result is shown) only B counts: stop, or close the result.
@@ -238,6 +256,29 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
         if (files.newFolderOpen) {
             if (button == ControllerButton.B) closeNewFolder()
             return@OnControllerKeys button == ControllerButton.B
+        }
+        if (files.renaming != null) {
+            if (button == ControllerButton.B) closeRename()
+            return@OnControllerKeys button == ControllerButton.B
+        }
+        if (files.emptyConfirm != null) {
+            if (button == ControllerButton.B) closeEmpty()
+            return@OnControllerKeys button == ControllerButton.B
+        }
+        if (files.trashMenu != null) {
+            if (button == ControllerButton.B || button == ControllerButton.Select) closeTrashMenu()
+            return@OnControllerKeys button == ControllerButton.B || button == ControllerButton.Select
+        }
+        if (files.trashOpen && area.value != FocusArea.Places && area.value != FocusArea.Trash) {
+            when (button) {
+                ControllerButton.Select -> files.trashItems?.getOrNull(files.trashFocus)?.let(files::openTrashMenu)
+                ControllerButton.B -> {
+                    files.closeTrash()
+                    scope.launch { focusSoon(entry) }
+                }
+                else -> return@OnControllerKeys button == ControllerButton.X || button == ControllerButton.Start
+            }
+            return@OnControllerKeys true
         }
         when (button) {
             // Start: List <-> Grid (focus goes to the same item in the other view).
@@ -297,6 +338,15 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
         }
         if (files.newFolderOpen) {
             NewFolderPanel(files, closeNewFolder, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
+        }
+        files.renaming?.let { target ->
+            RenamePanel(target, files, closeRename, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
+        }
+        files.trashMenu?.let { item ->
+            TrashItemPanel(item, files, closeTrashMenu, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
+        }
+        files.emptyConfirm?.let { items ->
+            EmptyTrashPanel(items, files, closeEmpty, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
         }
     }
 }
@@ -367,8 +417,8 @@ private fun PlacesBar(
         PlaceRow(
             "Trash",
             if (count == 0) "empty" else if (count == 1) "1 item" else "$count items",
-            selected = false,
-            onActivate = { actions.onNotice(if (count == 0) "The Trash is empty." else "The Trash view is not there yet.", false) },
+            selected = files.trashOpen,
+            onActivate = { files.openTrash() },
             onFocused = {
                 files.focusedFolder = null
                 area.value = FocusArea.Trash
@@ -457,6 +507,7 @@ private fun FolderPanel(
         if (!state.allFilesAccess) AccessLine(actions)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
+                files.trashOpen -> TrashView(files, entry, area)
                 files.loading && files.entries.isEmpty() -> Text("Opening …", style = ThorType.body(), modifier = Modifier.padding(4.du))
                 files.listError != null -> Text(files.listError ?: "", style = ThorType.body(), modifier = Modifier.padding(4.du))
                 files.grid -> key(dir) { EntryGrid(files, entry, actions, area, animations, leftEntry) }
@@ -487,9 +538,11 @@ private fun TopBar(files: FilesController, entry: FocusRequester, actions: AppAc
                 }
                 LaunchedEffect(Unit) { focusSoon(searchField) }
             } else {
-                Breadcrumb(files.dir?.let(files::breadcrumb) ?: "")
+                Breadcrumb(if (files.trashOpen) "Trash / all storages" else files.dir?.let(files::breadcrumb) ?: "")
             }
         }
+        // The Trash view has its own Empty trash button instead.
+        if (files.trashOpen) return@Row
         // With an empty list the Sort button is the tab's first element.
         val first = if (files.shown.isEmpty()) Modifier.focusRequester(entry) else Modifier
         ToolButton(if (files.sortOrder.descending) "Name ▴" else "Name ▾", active = false, onClick = files::toggleSortDirection, onFocused = onToolbar, modifier = first)
@@ -596,6 +649,7 @@ private class IndexFocus(private val scope: CoroutineScope, private val files: F
     val requesters = mutableMapOf<Int, FocusRequester>()
 
     fun focus(target: Int, scrollTo: Int?, scroll: suspend (Int) -> Unit) {
+        files.focusPlaced()
         files.focusIndex = target
         if (scrollTo == null && requesters[target]?.tryFocus() == true) return
         scope.launch {
@@ -689,6 +743,7 @@ private fun EntryList(files: FilesController, entry: FocusRequester, actions: Ap
         if (list.isNotEmpty()) listState.scrollToItem(files.focusIndex.coerceIn(0, list.size - 1))
         // A panel (e.g. the paste result) keeps the focus; closing it gives it back to the list.
         if (!files.overlayOpen) focusSoon(entry)
+        files.focusPlaced()
     }
     // A new sort order or filter starts at the top (focus stays where it is, e.g. on the Sort button).
     LaunchedEffect(Unit) {
@@ -777,9 +832,10 @@ private fun EntryList(files: FilesController, entry: FocusRequester, actions: Ap
                     animations,
                     onActivate = { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) },
                     onFocused = {
-                        files.focusIndex = index
-                        files.focusedFolder = if (e.isDir) e.file else null
-                        area.value = FocusArea.List
+                        if (files.entryFocused(index)) {
+                            files.focusedFolder = if (e.isDir) e.file else null
+                            area.value = FocusArea.List
+                        }
                     },
                     modifier = Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
                 )
@@ -801,6 +857,7 @@ private fun EntryGrid(files: FilesController, entry: FocusRequester, actions: Ap
     LaunchedEffect(files.listToken) {
         if (list.isNotEmpty()) gridState.scrollToItem((files.focusIndex.coerceIn(0, list.size - 1) / GRID_COLUMNS) * GRID_COLUMNS)
         if (!files.overlayOpen) focusSoon(entry)
+        files.focusPlaced()
     }
     LaunchedEffect(Unit) {
         snapshotFlow { files.sortOrder to files.query }.drop(1).collect { if (files.shown.isNotEmpty()) gridState.scrollToItem(0) }
@@ -879,9 +936,10 @@ private fun EntryGrid(files: FilesController, entry: FocusRequester, actions: Ap
                     animations,
                     onActivate = { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) },
                     onFocused = {
-                        files.focusIndex = index
-                        files.focusedFolder = if (e.isDir) e.file else null
-                        area.value = FocusArea.List
+                        if (files.entryFocused(index)) {
+                            files.focusedFolder = if (e.isDir) e.file else null
+                            area.value = FocusArea.List
+                        }
                     },
                     focusModifier = Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
                 )
@@ -1187,7 +1245,8 @@ private fun Footer(total: Int, query: String, visible: () -> Pair<Int, Int>) {
 /**
  * The actions menu over the list (board AndroidFM3): for the marked entries, else the focused one,
  * plus the folder actions (Scan, pin, default scan folder) for [ActionsMenu.target]. D-pad up/down
- * stays inside the menu; B or Select closes it. No rename and no delete here before the Trash exists.
+ * stays inside the menu; B or Select closes it. Rename and Move to Trash are shown dimmed for protected
+ * entries; activating them then only tells why.
  */
 @Composable
 private fun ActionsMenuOverlay(menu: ActionsMenu, files: FilesController, actions: AppActions, onClose: (rowRemoved: Boolean) -> Unit, modifier: Modifier) {
@@ -1202,7 +1261,17 @@ private fun ActionsMenuOverlay(menu: ActionsMenu, files: FilesController, action
         else -> "actions for $name"
     }
     val clipboard = files.clipboard
+    // Indexes of dimmed entries (protected: they only say why).
+    val dimmed = mutableSetOf<Int>()
     val items = buildList<Pair<String, () -> Unit>> {
+        fun addProtected(label: String, refusal: String?, act: () -> Unit) {
+            if (refusal == null) {
+                add(label to act)
+            } else {
+                dimmed += size
+                add(label to { actions.onNotice("$refusal.", true) })
+            }
+        }
         if (selection.isNotEmpty() && !menu.fromPlace) {
             add(
                 "Copy" to {
@@ -1216,6 +1285,18 @@ private fun ActionsMenuOverlay(menu: ActionsMenu, files: FilesController, action
                     onClose(false)
                 },
             )
+            selection.singleOrNull()?.let { single ->
+                addProtected("Rename", Protection.renameRefusal(single, files.roots)?.let { "Can't rename ${single.name}. $it" }) {
+                    // The panel takes the focus itself.
+                    files.closeActions()
+                    files.openRename(single)
+                }
+            }
+            val trashRefusal = selection.firstNotNullOfOrNull { item -> Protection.trashRefusal(item, files.roots)?.let { "${item.name}: $it" } }
+            addProtected("Move to Trash", trashRefusal?.let { "Can't move to the Trash. $it" }) {
+                files.moveToTrash(selection)
+                onClose(false)
+            }
         }
         val open = files.dir
         if (clipboard != null && open != null && !menu.fromPlace) {
@@ -1225,6 +1306,23 @@ private fun ActionsMenuOverlay(menu: ActionsMenu, files: FilesController, action
                     // The paste panel takes the focus itself.
                     files.closeActions()
                     files.pasteInto(open)
+                },
+            )
+        }
+        val waiting = files.restoreWaiting
+        if (waiting != null && open != null && !menu.fromPlace) {
+            val what = waiting.info?.name ?: waiting.file.name
+            add(
+                "Restore $what here" to {
+                    files.closeActions()
+                    files.restoreInto(open)
+                    onClose(false)
+                },
+            )
+            add(
+                "Cancel restore" to {
+                    files.cancelRestore()
+                    onClose(false)
                 },
             )
         }
@@ -1314,7 +1412,7 @@ private fun ActionsMenuOverlay(menu: ActionsMenu, files: FilesController, action
     ) {
         BasicText(title, Modifier.padding(start = 10.du, bottom = 4.du), style = ThorType.style(13, color = ThorColors.Mute), maxLines = 1, overflow = TextOverflow.Ellipsis)
         items.forEachIndexed { i, (label, act) ->
-            MenuItem(label, act, Modifier.focusRequester(requesters[i]).onFocusChanged { if (it.isFocused) focusedIndex.value = i })
+            MenuItem(label, act, Modifier.focusRequester(requesters[i]).onFocusChanged { if (it.isFocused) focusedIndex.value = i }, dimmed = i in dimmed)
         }
         if (isDefault) {
             BasicText("This is the default scan folder.", Modifier.padding(start = 10.du, top = 4.du), style = ThorType.style(12, color = ThorColors.Mute))
@@ -1325,8 +1423,11 @@ private fun ActionsMenuOverlay(menu: ActionsMenu, files: FilesController, action
 /** Paste in progress (B stops, the file being copied is rolled back), then the result with Undo for a cut. */
 @Composable
 private fun PastePanel(state: PasteState, files: FilesController, onClose: () -> Unit, modifier: Modifier) {
-    val copy = (state as? PasteState.Working)?.mode == Transfer.Mode.Copy || (state as? PasteState.Done)?.mode == Transfer.Mode.Copy
-    val undoable = remember(state) { (state as? PasteState.Done)?.let { it.mode == Transfer.Mode.Cut && it.log?.isUndoable == true } ?: false }
+    val copy = (state as? PasteState.Working)?.mode == Transfer.Mode.Copy || (state as? PasteState.Done)?.mode == Transfer.Mode.Copy ||
+        (state as? PasteState.Undone)?.toTrash == true
+    val undoable = remember(state) {
+        (state as? PasteState.Done)?.let { if (it.mode == Transfer.Mode.Cut) it.log?.isUndoable == true else it.log?.isCopyUndoable == true } ?: false
+    }
     val (title, lines) = when (state) {
         is PasteState.Working -> {
             val verb = if (copy) "Copying" else "Moving"
@@ -1340,10 +1441,10 @@ private fun PastePanel(state: PasteState, files: FilesController, onClose: () ->
         is PasteState.Done -> {
             val verb = if (copy) "Copied" else "Moved"
             val head = if (state.stopped) "Stopped: ${verb.lowercase()} ${state.ok} of ${state.total}" else "$verb ${state.ok} of ${state.total}"
-            head to problemLines(state.problems) + if (copy && state.ok > 0) listOf("Copies can't be undone here.") else emptyList()
+            head to problemLines(state.problems) + if (copy && undoable) listOf("Undo moves the copies to the Trash.") else emptyList()
         }
         PasteState.Undoing -> "Putting things back …" to emptyList()
-        is PasteState.Undone -> "Put back ${state.restored}" to problemLines(state.problems)
+        is PasteState.Undone -> (if (state.toTrash) "Moved ${state.restored} to the Trash" else "Put back ${state.restored}") to problemLines(state.problems)
         PasteState.Idle -> "" to emptyList()
     }
     val buttons = buildList<Pair<String, () -> Unit>> {
@@ -1458,6 +1559,187 @@ private fun NewFolderPanel(files: FilesController, onClose: () -> Unit, modifier
     }
 }
 
+/**
+ * Rename of one entry: the name field (the part before the extension selected), what will really be
+ * saved (FAT-safe) or why not, then Rename and Cancel. A taken name is refused ("X already exists").
+ */
+@Composable
+private fun RenamePanel(target: File, files: FilesController, onClose: () -> Unit, modifier: Modifier) {
+    val stemEnd = if (target.isDirectory) target.name.length else target.name.lastIndexOf('.').takeIf { it > 0 } ?: target.name.length
+    var value by remember(target) { mutableStateOf(TextFieldValue(target.name, TextRange(0, stemEnd))) }
+    val field = remember { FocusRequester() }
+    val ok = remember { FocusRequester() }
+    val cancel = remember { FocusRequester() }
+    val order = remember { listOf(field, ok, cancel) }
+    val focusedIndex = remember { mutableStateOf(0) }
+    LaunchedEffect(target) { focusSoon(field) }
+    val shape = SmallShape.shape()
+    val check = Renames.check(value.text)
+    val taken = (check as? Renames.Check.Ok)?.let { c -> Renames.clashes(target.name, c.name) { n -> files.entries.any { it.name.equals(n, ignoreCase = true) } } } ?: false
+    val hint = when {
+        check is Renames.Check.Invalid -> check.reason
+        check is Renames.Check.Ok && taken -> "${check.name} already exists"
+        check is Renames.Check.Ok && check.changed -> "Saved as: ${check.name}"
+        else -> null
+    }
+    val warn = check is Renames.Check.Invalid || taken
+    val done = {
+        if (!warn) files.rename(target, value.text)
+        Unit
+    }
+    Column(
+        modifier
+            .width(420.du)
+            .panel(ThorShapes.PcCard, background = ThorColors.Panel, border = ThorColors.Ink, shadow = ThorShapes.MainCardShadow)
+            .onPreviewKeyEvent { event ->
+                val step = when (event.key) {
+                    Key.DirectionUp -> -1
+                    Key.DirectionDown -> 1
+                    else -> return@onPreviewKeyEvent false
+                }
+                if (event.type == KeyEventType.KeyDown) {
+                    val next = (focusedIndex.value + step).coerceIn(0, order.lastIndex)
+                    order[next].tryFocus()
+                }
+                true
+            }
+            .padding(horizontal = 12.du, vertical = 14.du),
+        verticalArrangement = Arrangement.spacedBy(6.du),
+    ) {
+        BasicText("rename ${target.name}", Modifier.padding(start = 10.du, bottom = 4.du), style = ThorType.style(13, color = ThorColors.Mute), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicTextField(
+            value = value,
+            onValueChange = { value = it },
+            singleLine = true,
+            textStyle = ThorType.style(16, FontWeight.SemiBold, ThorColors.Ink),
+            cursorBrush = SolidColor(ThorColors.Orange),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { done() }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRing(shape)
+                .focusRequester(field)
+                .onFocusChanged { if (it.isFocused) focusedIndex.value = 0 }
+                .border(ThorDimens.Outline, ThorColors.Orange, shape)
+                .padding(horizontal = 12.du, vertical = 8.du),
+        )
+        if (hint != null) {
+            BasicText(hint, Modifier.padding(start = 10.du), style = ThorType.style(13, color = if (warn) ThorColors.Orange else ThorColors.Mute), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        MenuItem("Rename", done, Modifier.focusRequester(ok).onFocusChanged { if (it.isFocused) focusedIndex.value = 1 }, dimmed = warn)
+        MenuItem("Cancel", onClose, Modifier.focusRequester(cancel).onFocusChanged { if (it.isFocused) focusedIndex.value = 2 })
+    }
+}
+
+/** The Trash of every mounted storage, newest first, in place of the open folder. A or Select: the item's menu. */
+@Composable
+private fun TrashView(files: FilesController, entry: FocusRequester, area: MutableState<FocusArea>) {
+    val items = files.trashItems ?: return Text("Opening …", style = ThorType.body(), modifier = Modifier.padding(4.du))
+    LaunchedEffect(items) { if (!files.overlayOpen) focusSoon(entry) }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.du, end = 4.du, bottom = 6.du), verticalAlignment = Alignment.CenterVertically) {
+            val total = items.sumOf { it.info?.size ?: 0L }
+            BasicText(
+                if (items.isEmpty()) "The Trash is empty." else "${items.size} item${if (items.size == 1) "" else "s"} · ${FileNames.human(total)} · A or Select: Restore, Empty trash",
+                Modifier.weight(1f),
+                style = ThorType.style(13, color = ThorColors.Mute),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            ToolButton(
+                "Empty trash",
+                active = false,
+                onClick = files::askEmpty,
+                onFocused = { area.value = FocusArea.Toolbar },
+                modifier = if (items.isEmpty()) Modifier.focusRequester(entry) else Modifier,
+            )
+        }
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = ThorDimens.ScrollBleed, vertical = RingRoom),
+            verticalArrangement = Arrangement.spacedBy(2.du),
+        ) {
+            itemsIndexed(items, key = { _, it -> it.file.path }) { index, item ->
+                TrashRow(
+                    item,
+                    files,
+                    onFocused = {
+                        files.trashFocus = index
+                        area.value = FocusArea.List
+                    },
+                    modifier = if (index == files.trashFocus.coerceIn(0, items.lastIndex)) Modifier.focusEntry(entry) else Modifier,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrashRow(item: TrashItem, files: FilesController, onFocused: () -> Unit, modifier: Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused = remember { mutableStateOf(false) }
+    val shape = ThorShapes.GameRow.shape()
+    val info = item.info
+    val detail = buildList {
+        add(files.originText(item)?.let { "from $it" } ?: "${files.storageLabel(item)} · origin unknown")
+        if (info != null) {
+            add(FolderListing.formatDate(info.deletedAt))
+            add(FileNames.human(info.size))
+        }
+    }.joinToString(" · ")
+    Row(
+        modifier
+            .fillMaxWidth()
+            .focusRing(shape)
+            .rowBackground(shape, focused, selected = false)
+            .onFocusChanged {
+                focused.value = it.isFocused
+                if (it.isFocused) onFocused()
+            }
+            .controllerClickable(interaction, { files.openTrashMenu(item) })
+            .padding(horizontal = 14.du, vertical = 6.du),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.du),
+    ) {
+        if (item.isDir) FolderIcon(30.du) else Spacer(Modifier.size(30.du))
+        Column(Modifier.weight(1f)) {
+            BasicText(info?.name ?: item.file.name, style = ThorType.style(16, FontWeight.SemiBold, ThorColors.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(detail, style = ThorType.style(12, color = ThorColors.Mute), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The menu of one Trash item: Restore, Empty trash, Close. */
+@Composable
+private fun TrashItemPanel(item: TrashItem, files: FilesController, onClose: () -> Unit, modifier: Modifier) {
+    val lines = listOf(files.originText(item)?.let { "From: $it" } ?: "Origin unknown: Restore asks for a folder.", "On: ${files.storageLabel(item)}")
+    val buttons = listOf<Pair<String, () -> Unit>>(
+        "Restore" to { files.restore(item) },
+        "Empty trash" to files::askEmpty,
+        "Close" to onClose,
+    )
+    PanelWithButtons("trash", item.info?.name ?: item.file.name, lines, buttons, focusKey = item, modifier = modifier)
+}
+
+/** Empty trash asks first: what will be deleted per storage, items of unknown origin by name. Cancel has the focus. */
+@Composable
+private fun EmptyTrashPanel(items: List<TrashItem>, files: FilesController, onClose: () -> Unit, modifier: Modifier) {
+    val lines = buildList {
+        for ((root, group) in items.groupBy { it.storageRoot }) {
+            val bytes = group.sumOf { it.info?.size ?: 0L }
+            add("${files.storageLabel(group.first())}: ${group.size} item${if (group.size == 1) "" else "s"}, ${FileNames.human(bytes)}${if (group.any { it.info == null }) " and more" else ""}")
+        }
+        val unknown = items.filter { it.info == null }
+        if (unknown.isNotEmpty()) add("Origin unknown: " + unknown.take(4).joinToString(", ") { it.file.name } + if (unknown.size > 4) " and ${unknown.size - 4} more" else "")
+        add("This can't be undone.")
+    }
+    val buttons = listOf<Pair<String, () -> Unit>>(
+        "Cancel" to onClose,
+        "Delete ${items.size} item${if (items.size == 1) "" else "s"} for good" to files::confirmEmpty,
+    )
+    PanelWithButtons("empty trash", "Delete everything in the Trash?", lines, buttons, focusKey = items, modifier = modifier)
+}
+
 /** Properties of the selection, where the menu was: size (folders counted in the background), contents, place. */
 @Composable
 private fun PropertiesPanel(props: Properties, onClose: () -> Unit, modifier: Modifier) {
@@ -1494,7 +1776,7 @@ private fun PropertiesPanel(props: Properties, onClose: () -> Unit, modifier: Mo
 }
 
 @Composable
-private fun MenuItem(label: String, onActivate: () -> Unit, modifier: Modifier) {
+private fun MenuItem(label: String, onActivate: () -> Unit, modifier: Modifier, dimmed: Boolean = false) {
     val interaction = remember { MutableInteractionSource() }
     val focused = remember { mutableStateOf(false) }
     val shape = ThorShapes.GameRow.shape()
@@ -1507,6 +1789,6 @@ private fun MenuItem(label: String, onActivate: () -> Unit, modifier: Modifier) 
             .controllerClickable(interaction, onActivate)
             .padding(horizontal = 16.du, vertical = 10.du),
     ) {
-        BasicText(label, style = ThorType.style(17, FontWeight.SemiBold, ThorColors.Ink), maxLines = 1)
+        BasicText(label, style = ThorType.style(17, FontWeight.SemiBold, if (dimmed) ThorColors.Mute else ThorColors.Ink), maxLines = 1)
     }
 }

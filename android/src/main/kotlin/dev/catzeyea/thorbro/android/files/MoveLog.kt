@@ -75,8 +75,14 @@ class MoveLog(val file: File) {
 
     val isUndone: Boolean get() = lines().any { it.str("type") == "undo" }
 
-    /** A batch can be undone if it moved something; copies are never undone here (no delete before Stage 4). */
+    /** A batch can be undone if it moved something (copies: [isCopyUndoable]). */
     val isUndoable: Boolean get() = !isUndone && entries().any { it.kind == Kind.Move }
+
+    /** "move" or "copy" from the batch line (null in old logs, which only moved). */
+    val op: String? get() = lines().firstOrNull { it.str("type") == "batch" }?.str("op")
+
+    /** A copy batch that created something and was not undone: its copies can go to the Trash. */
+    val isCopyUndoable: Boolean get() = !isUndone && op == "copy" && entries().any { it.kind == Kind.Copy || it.kind == Kind.Mkdir }
 
     private fun JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.content
 
@@ -98,6 +104,20 @@ class MoveLog(val file: File) {
                 ?.sortedByDescending { it.name }
                 ?.map(::MoveLog)
                 ?.firstOrNull { it.isUndoable }
+    }
+}
+
+/**
+ * What the undo of a copy batch puts into the Trash: exactly the paths the batch created, top level
+ * only (a folder it created goes as a whole, with everything copied into it).
+ */
+object CopyUndo {
+    fun created(log: MoveLog): List<File> {
+        val made = log.entries().filter { it.kind == MoveLog.Kind.Copy || it.kind == MoveLog.Kind.Mkdir }
+        val folders = made.filter { it.kind == MoveLog.Kind.Mkdir }.map { it.to }
+        return made.map { it.to }
+            .filter { path -> folders.none { it != path && FileNames.isInside(it, path) } }
+            .distinct()
     }
 }
 

@@ -3,6 +3,7 @@ package dev.catzeyea.thorbro.android.ui
 import android.content.Context
 import android.os.Environment
 import android.os.StatFs
+import android.util.Log
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -11,6 +12,7 @@ import androidx.compose.runtime.setValue
 import dev.catzeyea.thorbro.android.art.ThumbnailLoader
 import dev.catzeyea.thorbro.android.device.FileSystems
 import dev.catzeyea.thorbro.android.device.Storages
+import dev.catzeyea.thorbro.android.files.CopyUndo
 import dev.catzeyea.thorbro.android.files.FileEntry
 import dev.catzeyea.thorbro.android.files.FileMover
 import dev.catzeyea.thorbro.android.files.FileNames
@@ -22,12 +24,16 @@ import dev.catzeyea.thorbro.android.files.Marks
 import dev.catzeyea.thorbro.android.files.MoveLog
 import dev.catzeyea.thorbro.android.files.MoveOutcome
 import dev.catzeyea.thorbro.android.files.Protection
+import dev.catzeyea.thorbro.android.files.Renames
 import dev.catzeyea.thorbro.android.files.ScanPlanner
 import dev.catzeyea.thorbro.android.files.ScanResult
 import dev.catzeyea.thorbro.android.files.SortOrder
 import dev.catzeyea.thorbro.android.files.StorageRoot
 import dev.catzeyea.thorbro.android.files.Transfer
+import dev.catzeyea.thorbro.android.files.Trash
+import dev.catzeyea.thorbro.android.files.TrashItem
 import dev.catzeyea.thorbro.android.files.Undo
+import dev.catzeyea.thorbro.android.ui.navigation.FocusHold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,6 +42,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** A storage or pinned folder in the left column of Files. */
@@ -58,7 +65,8 @@ sealed interface PasteState {
     data class Working(val mode: Transfer.Mode, val done: Int, val total: Int, val current: String, val bytes: Long, val bytesTotal: Long, val stopping: Boolean) : PasteState
     data class Done(val mode: Transfer.Mode, val ok: Int, val total: Int, val problems: List<String>, val stopped: Boolean, val log: MoveLog?) : PasteState
     data object Undoing : PasteState
-    data class Undone(val restored: Int, val problems: List<String>) : PasteState
+    /** [toTrash]: an undone copy (the copies went to the Trash). */
+    data class Undone(val restored: Int, val problems: List<String>, val toTrash: Boolean = false) : PasteState
 }
 
 /** Properties of the selection: [totals] is null while the folder sizes are still counted. */
@@ -145,8 +153,7 @@ class FilesController(private val context: Context, private val scope: Coroutine
         const val KEY_SCAN_INFO_HIDDEN = "scan_info_hidden"
         const val KEY_SORT_DESCENDING = "sort_descending"
         const val KEY_GRID = "view_grid"
-        /** Per-storage Trash folder (filled from a later step on; only counted here). */
-        const val TRASH_FILES = "ThorBro/trash/files"
+        const val TAG = "ThorBroFiles"
     }
 
     private val settings = context.getSharedPreferences("files", Context.MODE_PRIVATE)
@@ -179,6 +186,17 @@ class FilesController(private val context: Context, private val scope: Coroutine
     }
 
     private val focusMemory = mutableMapOf<String, Int>()
+    private val focusHold = FocusHold()
+
+    /** A row of the list or grid got focus. False if it is ignored ([FocusHold]: a new list is placing focus). */
+    fun entryFocused(index: Int): Boolean {
+        if (!focusHold.accept(index)) return false
+        focusIndex = index
+        return true
+    }
+
+    /** The list or grid has placed focus after a new listing, or the user moved it: focus events count again. */
+    fun focusPlaced() = focusHold.release()
     private val stop = AtomicBoolean(false)
     private var started = false
     private var countJob: Job? = null
@@ -200,7 +218,7 @@ class FilesController(private val context: Context, private val scope: Coroutine
             val found = withContext(Dispatchers.IO) { Storages.list(context) }
             storages = found
             places = withContext(Dispatchers.IO) { buildPlaces(found, prefs) }
-            trashCount = withContext(Dispatchers.IO) { found.sumOf { File(it.root, TRASH_FILES).list()?.size ?: 0 } }
+            refreshTrashCount()
         }
     }
 
@@ -231,6 +249,7 @@ class FilesController(private val context: Context, private val scope: Coroutine
 
     /** Opens [folder]. [focusName]: the entry that gets focus (the folder we came from). */
     fun open(folder: File, focusName: String? = null) {
+        if (trashOpen) closeTrash()
         dir?.let { focusMemory[it.path] = focusIndex }
         val sameFolder = dir == folder
         dir = folder
@@ -256,6 +275,7 @@ class FilesController(private val context: Context, private val scope: Coroutine
             val list = shown
             val byName = focusName?.let { name -> list.indexOfFirst { it.name == name } }?.takeIf { it >= 0 }
             focusIndex = (byName ?: focusMemory[folder.path] ?: 0).coerceIn(0, (list.size - 1).coerceAtLeast(0))
+            focusHold.hold(focusIndex)
             listToken++
             if (listed != null && listed.any { it.isDir }) countChildren(folder, listed)
         }
@@ -333,10 +353,11 @@ class FilesController(private val context: Context, private val scope: Coroutine
     var newFolderOpen by mutableStateOf(false)
         private set
 
-    private val roots: List<File> get() = storages.map { it.root }
+    val roots: List<File> get() = storages.map { it.root }
 
     /** A menu or panel is over the list: it keeps the focus (a re-read list must not take it). */
-    val overlayOpen: Boolean get() = actions != null || properties != null || paste != PasteState.Idle || newFolderOpen
+    val overlayOpen: Boolean get() = actions != null || properties != null || paste != PasteState.Idle || newFolderOpen || renaming != null ||
+        trashMenu != null || emptyConfirm != null
 
     /** Copy: [items] go to the clipboard; the marks are cleared. */
     fun copy(items: List<File>) {
@@ -467,15 +488,36 @@ class FilesController(private val context: Context, private val scope: Coroutine
         (paste as? PasteState.Working)?.let { paste = it.copy(stopping = true) }
     }
 
-    /** Undo of a finished cut-paste: everything goes back, nothing is overwritten. Copies are not undone. */
+    /**
+     * Undo of a finished paste. A cut: everything goes back, nothing is overwritten. A copy: the
+     * copies the log proves this batch created go to the Trash (nothing is deleted).
+     */
     fun undoPaste() {
         val done = paste as? PasteState.Done ?: return
+        if (done.mode == Transfer.Mode.Copy) return undoCopy(done)
         val log = done.log?.takeIf { it.isUndoable } ?: return
         paste = PasteState.Undoing
         pasteStop.set(false)
         scope.launch {
             val result = withContext(Dispatchers.IO) { Undo.run(log, FileMover(cancelled = pasteStop::get, sameStorage = FileSystems::same)) }
             paste = PasteState.Undone(result.restored, result.problems)
+            refresh()
+            refreshPlaces()
+        }
+    }
+
+    private fun undoCopy(done: PasteState.Done) {
+        val log = done.log?.takeIf { it.isCopyUndoable } ?: return
+        paste = PasteState.Undoing
+        val roots = roots
+        scope.launch {
+            val (restored, problems) = withContext(Dispatchers.IO) {
+                val results = CopyUndo.created(log).filter { java.nio.file.Files.exists(it.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) }
+                    .map { trash.moveIn(it, roots, createdByBatch = true) }
+                log.undone(System.currentTimeMillis())
+                results.count { it is Trash.Result.Trashed } to results.mapNotNull { trashProblem(it) }
+            }
+            paste = PasteState.Undone(restored, problems, toTrash = true)
             refresh()
             refreshPlaces()
         }
@@ -515,6 +557,245 @@ class FilesController(private val context: Context, private val scope: Coroutine
             created.onSuccess { open(open, focusName = it.name) }
                 .onFailure { notify("Could not create the folder: ${it.message}", true) }
         }
+    }
+
+    // --- Rename, Move to Trash ----------------------------------------------------------------------
+
+    private val trash = Trash(FileSystems::same, log = { _, message -> trashLog(message) })
+
+    /** The entry the Rename panel is open for, or null. */
+    var renaming by mutableStateOf<File?>(null)
+        private set
+
+    /** Trash cleanups (a json without its item, leftover tmp files) go to logcat and `ThorBro/logs/trash.log`. */
+    private fun trashLog(message: String) {
+        Log.i(TAG, message)
+        runCatching {
+            logDir.mkdirs()
+            File(logDir, "trash.log").appendText("${java.time.Instant.now()} $message\n")
+        }
+    }
+
+    /** Recounts the Trash of every mounted storage (cleans up on the way, see [Trash.list]). */
+    private suspend fun refreshTrashCount() {
+        val roots = storages.map { it.root }
+        trashCount = withContext(Dispatchers.IO) { trash.list(roots).size }
+    }
+
+    fun openRename(file: File) {
+        Protection.renameRefusal(file, roots)?.let {
+            notify("Can't rename ${file.name}. $it.", true)
+            return
+        }
+        renaming = file
+    }
+
+    fun closeRename() {
+        renaming = null
+    }
+
+    /** Renames [file] to the FAT-safe form of [typed]. Refused if the name is taken; never overwrites. */
+    fun rename(file: File, typed: String) {
+        val check = Renames.check(typed)
+        if (check is Renames.Check.Invalid) {
+            notify("${check.reason}.", true)
+            return
+        }
+        val name = (check as Renames.Check.Ok).name
+        renaming = null
+        if (name == file.name) return
+        val parent = file.parentFile ?: return
+        val roots = roots
+        scope.launch {
+            val result: Result<File> = withContext(Dispatchers.IO) {
+                val refusal = Protection.renameRefusal(file, roots)
+                when {
+                    refusal != null -> Result.failure(IOException(refusal))
+                    !file.exists() -> Result.failure(IOException("${file.name} is no longer there"))
+                    Renames.clashes(file.name, name) { File(parent, it).exists() } -> Result.failure(IOException("$name already exists"))
+                    else -> try {
+                        Result.success(FileMover(sameStorage = { _, _ -> true }).rename(file, name))
+                    } catch (e: java.nio.file.FileAlreadyExistsException) {
+                        Result.failure(IOException("$name already exists"))
+                    } catch (e: IOException) {
+                        Result.failure(e)
+                    }
+                }
+            }
+            result.onSuccess { renamed ->
+                if (dir == parent) open(parent, focusName = renamed.name)
+                notify("Renamed to ${renamed.name}.", false)
+            }.onFailure { notify("Can't rename. ${it.message}.", true) }
+        }
+    }
+
+    /** Moves [items] to the Trash of their storage. Refused as a whole if one item is protected. */
+    fun moveToTrash(items: List<File>) {
+        if (items.isEmpty()) return
+        items.firstNotNullOfOrNull { item -> Protection.trashRefusal(item, roots)?.let { "${item.name}: $it" } }?.let {
+            notify("Can't move to the Trash. $it.", true)
+            return
+        }
+        val roots = roots
+        scope.launch {
+            val results = withContext(Dispatchers.IO) { items.map { trash.moveIn(it, roots) } }
+            val ok = results.count { it is Trash.Result.Trashed }
+            val problems = results.mapNotNull { trashProblem(it) }
+            marked = emptySet()
+            val what = if (items.size == 1) items.single().name else "$ok of ${items.size} items"
+            if (problems.isEmpty()) notify("Moved $what to the Trash.", false)
+            else notify("Moved $what to the Trash. ${problems.first()}${if (problems.size > 1) " (+${problems.size - 1} more)" else ""}.", true)
+            refresh()
+            refreshTrashCount()
+        }
+    }
+
+    // --- Trash view, Restore, Empty -----------------------------------------------------------------
+
+    /** The Trash view is shown in place of the open folder. */
+    var trashOpen by mutableStateOf(false)
+        private set
+    /** Items of every mounted storage (null while loading). */
+    var trashItems by mutableStateOf<List<TrashItem>?>(null)
+        private set
+    /** Row of the Trash view that gets focus. */
+    var trashFocus by mutableStateOf(0)
+    /** The menu (A or Select) of one Trash item. */
+    var trashMenu by mutableStateOf<TrashItem?>(null)
+        private set
+    /** Empty trash asks first: exactly these items get deleted. */
+    var emptyConfirm by mutableStateOf<List<TrashItem>?>(null)
+        private set
+    /** Restore could not use the saved place: the item waits for "Restore here" in a folder. */
+    var restoreWaiting by mutableStateOf<TrashItem?>(null)
+        private set
+    private var trashBusy = false
+
+    fun openTrash() {
+        trashOpen = true
+        trashFocus = 0
+        reloadTrash()
+    }
+
+    fun closeTrash() {
+        trashOpen = false
+        trashMenu = null
+        emptyConfirm = null
+        trashItems = null
+    }
+
+    private fun reloadTrash() {
+        val roots = roots
+        scope.launch {
+            val items = withContext(Dispatchers.IO) { trash.list(roots) }
+            trashCount = items.size
+            if (!trashOpen) return@launch
+            trashItems = items
+            trashFocus = trashFocus.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+        }
+    }
+
+    fun openTrashMenu(item: TrashItem) {
+        trashMenu = item
+    }
+
+    fun closeTrashMenu() {
+        trashMenu = null
+    }
+
+    /** Puts [item] back where it came from; if that place can't be used, the item waits for a folder. */
+    fun restore(item: TrashItem) {
+        trashMenu = null
+        if (trashBusy) return
+        trashBusy = true
+        val roots = roots
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { trash.restore(item, roots) }
+            trashBusy = false
+            val name = item.info?.name ?: item.file.name
+            when (result) {
+                is Trash.Result.Restored -> notify("Restored ${result.to.name} to ${result.to.parentFile?.let(::breadcrumb) ?: ""}.", false)
+                is Trash.Result.NeedsLocation -> {
+                    restoreWaiting = item
+                    closeTrash()
+                    notify("Can't put $name back: ${result.reason}. Open a folder, then Select › Restore here.", true)
+                }
+                else -> notify(trashProblem(result) ?: "Can't restore $name.", true)
+            }
+            reloadTrash()
+            if (!trashOpen) refresh()
+        }
+    }
+
+    /** "Restore here": the waiting item goes into [folder] (same storage only). */
+    fun restoreInto(folder: File) {
+        val item = restoreWaiting ?: return
+        if (trashBusy) return
+        trashBusy = true
+        val roots = roots
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { trash.restoreTo(item, folder, roots) }
+            trashBusy = false
+            when (result) {
+                is Trash.Result.Restored -> {
+                    restoreWaiting = null
+                    open(folder, focusName = result.to.name)
+                    notify("Restored ${result.to.name}.", false)
+                }
+                else -> notify(trashProblem(result) ?: "Can't restore here.", true)
+            }
+            refreshTrashCount()
+        }
+    }
+
+    fun cancelRestore() {
+        restoreWaiting = null
+    }
+
+    /** Empty trash, step 1: lists again and asks; only the listed items will be deleted. */
+    fun askEmpty() {
+        trashMenu = null
+        val roots = roots
+        scope.launch {
+            val items = withContext(Dispatchers.IO) { trash.list(roots) }
+            trashItems = items.takeIf { trashOpen } ?: trashItems
+            trashCount = items.size
+            if (items.isEmpty()) notify("The Trash is empty.", false) else emptyConfirm = items
+        }
+    }
+
+    fun cancelEmpty() {
+        emptyConfirm = null
+    }
+
+    /** Empty trash, step 2: deletes exactly the confirmed items (see [Trash.empty]). */
+    fun confirmEmpty() {
+        val items = emptyConfirm ?: return
+        emptyConfirm = null
+        if (trashBusy) return
+        trashBusy = true
+        val roots = roots
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { trash.empty(items, roots) }
+            trashBusy = false
+            if (result.problems.isEmpty()) notify("Deleted ${result.deleted} item${if (result.deleted == 1) "" else "s"} for good.", false)
+            else notify("Deleted ${result.deleted} of ${items.size}. ${result.problems.first()}${if (result.problems.size > 1) " (+${result.problems.size - 1} more)" else ""}.", true)
+            reloadTrash()
+            refreshPlaces()
+        }
+    }
+
+    /** Storage label of a Trash item ("Internal storage", "SD card"). */
+    fun storageLabel(item: TrashItem): String = storages.firstOrNull { it.root == item.storageRoot }?.label ?: item.storageRoot.path
+
+    /** "Internal storage / Download" for the folder an item came from, or null if unknown. */
+    fun originText(item: TrashItem): String? = item.info?.origin?.let { File(it).parentFile }?.let(::breadcrumb)
+
+    private fun trashProblem(result: Trash.Result): String? = when (result) {
+        is Trash.Result.Refused -> "${result.file.name}: ${result.reason}"
+        is Trash.Result.Failed -> "${result.file.name}: ${result.reason}"
+        is Trash.Result.NeedsLocation -> "${result.item.file.name}: ${result.reason}"
+        else -> null
     }
 
     // --- Marks (X) ----------------------------------------------------------------------------------

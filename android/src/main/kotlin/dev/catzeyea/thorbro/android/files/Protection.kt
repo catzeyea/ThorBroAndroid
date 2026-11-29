@@ -10,15 +10,18 @@ import java.io.File
  * - the library: `ROMs` itself, its direct sub folders (systems) and loose files directly in it.
  *   Games deeper down (`ROMs/switch/x.nsp`) can be cut.
  * Paste and New folder are refused inside `Android/` and `ThorBro/`. Copying from anywhere is fine.
- * Stage 4 (rename, Trash) uses the same list.
+ * Move to Trash and Rename use the Cut list; Restore uses the Paste list for its target.
  */
 object Protection {
     const val ANDROID = "Android"
     const val THORBRO = "ThorBro"
 
+    /** The storage root [file] is on (the longest matching one), or null. */
+    fun rootOf(file: File, roots: List<File>): File? = roots.filter { FileNames.isInside(it, file) }.maxByOrNull { it.path.length }
+
     /** The parts of [file] below its storage root, or null if it is on no known storage. */
     private fun partsOf(file: File, roots: List<File>): List<String>? {
-        val root = roots.filter { FileNames.isInside(it, file) }.maxByOrNull { it.path.length } ?: return null
+        val root = rootOf(file, roots) ?: return null
         return file.absoluteFile.normalize().relativeTo(root.absoluteFile.normalize()).path.split('/').filter { it.isNotEmpty() }
     }
 
@@ -44,5 +47,34 @@ object Protection {
             top.equals(THORBRO, ignoreCase = true) -> "Nothing can be put into ThorBro/"
             else -> null
         }
+    }
+
+    /**
+     * Why [file] can't go to the Trash, or null. Same list as Cut. [createdByBatch]: the move log
+     * proves the app created exactly this path (undo of a copy), so it may sit directly in `ROMs/`;
+     * storage roots, `ROMs` itself, `Android/` and `ThorBro/` stay protected.
+     */
+    fun trashRefusal(file: File, roots: List<File>, createdByBatch: Boolean = false): String? {
+        val refusal = cutRefusal(file, roots) ?: return null
+        val parts = partsOf(file, roots) ?: return refusal
+        val directlyInRoms = parts.size == 2 && parts[0].equals(Libraries.ROMS, ignoreCase = true)
+        return if (createdByBatch && directlyInRoms) null else refusal
+    }
+
+    /** Why [file] can't be renamed, or null. Same list as Cut. */
+    fun renameRefusal(file: File, roots: List<File>): String? = cutRefusal(file, roots)
+
+    /**
+     * Why an item can't be restored to the saved [origin] (an absolute path from the Trash json), or
+     * null: no `.` or `..` steps, on [storageRoot] (the storage of its Trash), not a storage root, and
+     * not into `Android/` or `ThorBro/`.
+     */
+    fun restoreRefusal(origin: String, storageRoot: File, roots: List<File>): String? {
+        val file = File(origin)
+        if (!file.isAbsolute || origin.split('/').any { it == "." || it == ".." }) return "The saved place is not valid"
+        if (rootOf(file, roots) != storageRoot) return "It came from another storage"
+        val parent = file.parentFile ?: return "The saved place is not valid"
+        if (file.absoluteFile.normalize() == storageRoot.absoluteFile.normalize()) return "The saved place is not valid"
+        return pasteRefusal(parent, roots)
     }
 }
