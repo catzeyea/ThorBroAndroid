@@ -25,6 +25,12 @@ class ListNavigationTest {
     }
 
     @Test
+    fun `right on a row stays, left may leave to the left bar`() {
+        assertEquals(Step.Stay, ListNavigation.sideStep(right = true))
+        assertEquals(Step.LeaveLeft, ListNavigation.sideStep(right = false))
+    }
+
+    @Test
     fun `an index out of range is treated as the nearest row`() {
         assertEquals(Step.Stay, ListNavigation.step(focused = 99, count = 40, down = true))
         assertEquals(Step.To(38), ListNavigation.step(focused = 99, count = 40, down = false))

@@ -46,7 +46,7 @@ fun SubScreenContent(subScreen: SubScreen, state: AppUiState, entry: FocusReques
         is SubScreen.FontLicense -> FontLicenseScreen(subScreen.text, entry, actions.onCloseSubScreen)
         SubScreen.Setup -> {
             OnControllerKeys { false }
-            SetupScreen(entry)
+            SetupScreen(entry, controllers.settings)
         }
         SubScreen.About -> {
             OnControllerKeys { false }

@@ -15,6 +15,7 @@ class ControllerNavigationTest {
     private val a = 96 // KEYCODE_BUTTON_A
     private val b = 97 // KEYCODE_BUTTON_B
     private val x = 99 // KEYCODE_BUTTON_X
+    private val start = 108 // KEYCODE_BUTTON_START
     private val y = 100 // KEYCODE_BUTTON_Y
     private val select = 109 // KEYCODE_BUTTON_SELECT
     private val dpadDown = 20 // KEYCODE_DPAD_DOWN
@@ -106,7 +107,13 @@ class ControllerNavigationTest {
         assertEquals(ControllerButton.X, ControllerKeys.buttonFor(x))
         assertEquals(ControllerButton.Y, ControllerKeys.buttonFor(y))
         assertEquals(ControllerButton.Select, ControllerKeys.buttonFor(select))
+        assertEquals(ControllerButton.Start, ControllerKeys.buttonFor(start))
         assertNull(ControllerKeys.buttonFor(dpadDown))
+    }
+
+    @Test
+    fun `Start goes to the current screen (Files switches List and Grid)`() {
+        assertEquals(NavCommand.ScreenKey(ControllerButton.Start), cmd(start, AppTab.Files))
     }
 
     @Test

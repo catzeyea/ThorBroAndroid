@@ -149,7 +149,7 @@ fun HelpScreen(entry: FocusRequester) {
         HelpCard(
             "Files",
             HelpTexts.FILES,
-            listOf("A" to "open", "Select" to "actions"),
+            listOf("A" to "open", "Select" to "actions", "Start" to "list / grid"),
             Modifier.weight(1.15f).fillMaxHeight().focusRequester(entry).focusableCard(ThorShapes.PcCard.shape(), interaction),
         ) {
             Text("What does Scan do?", style = ThorType.style(17, FontWeight.Bold, ThorColors.Orange))

@@ -104,7 +104,7 @@ class AppActions(
 )
 
 /** The state holders of the tabs. */
-class Controllers(val health: HealthController, val files: FilesController, val saves: SavesController)
+class Controllers(val health: HealthController, val files: FilesController, val saves: SavesController, val settings: AppSettings)
 
 private const val NOTICE_MILLIS = 4_000L
 
@@ -194,7 +194,7 @@ fun ThorBroApp(
                                 covering != null -> SubScreenContent(covering, state, contentEntry, actions, controllers)
                                 else -> when (selectedTab) {
                                     AppTab.Start -> StartScreen(state, controllers.health)
-                                    AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions)
+                                    AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, controllers.settings.animations)
                                     AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
                                     AppTab.Stream -> StreamScreen(state, contentEntry, actions)
                                 }
@@ -216,14 +216,21 @@ private val B = listOf("B")
 private val X = listOf("X")
 private val Y = listOf("Y")
 private val SELECT = listOf("Select")
+private val START = listOf("Start")
 private val SHOULDERS = listOf("L1", "R1")
 
 /** Files tab: the actions menu, the search field, a filter, or the plain list. */
 private fun filesHints(files: FilesController, switchTab: Hint): List<Hint> = when {
+    files.paste is PasteState.Working -> listOf(Hint(B, "Stop"))
+    files.paste is PasteState.Undoing -> emptyList()
+    files.paste != PasteState.Idle -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
+    files.newFolderOpen -> listOf(Hint(A, "Choose"), Hint(B, "Cancel"))
+    files.properties != null -> listOf(Hint(A, "Close"), Hint(B, "Close"))
     files.actions != null -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
+    files.marked.isNotEmpty() -> listOf(Hint(A, "Open"), Hint(B, "Clear selection"), Hint(X, "Mark"), Hint(SELECT, "Actions"), switchTab)
     files.searchOpen -> listOf(Hint(B, "Clear search"), switchTab)
     files.query.isNotEmpty() -> listOf(Hint(A, "Open"), Hint(B, "Clear filter"), Hint(SELECT, "Actions"), switchTab)
-    else -> listOf(Hint(A, "Open"), Hint(B, "Up"), Hint(SELECT, "Actions"), switchTab)
+    else -> listOf(Hint(A, "Open"), Hint(B, "Up"), Hint(X, "Mark"), Hint(SELECT, "Actions"), Hint(START, if (files.grid) "List" else "Grid"), switchTab)
 }
 
 private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controllers): List<Hint> {
@@ -246,7 +253,7 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
                     else -> listOf(Hint(A, "Close"), Hint(B, "Close"))
                 }
             }
-            is ScanState.Moving -> listOf(Hint(B, "Stop after this file"))
+            is ScanState.Moving -> listOf(Hint(B, "Stop"))
             is ScanState.Done -> listOf(Hint(A, "Select"), Hint(B, "Close"))
             else -> listOf(Hint(B, "Close"))
         }

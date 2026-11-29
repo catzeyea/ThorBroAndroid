@@ -1,20 +1,7 @@
 package dev.catzeyea.thorbro.android.ui
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import dev.catzeyea.thorbro.android.files.ScanResult
-import dev.catzeyea.thorbro.android.ui.components.controllerClickable
-import dev.catzeyea.thorbro.android.ui.components.focusFill
-import dev.catzeyea.thorbro.android.ui.components.focusRing
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -26,17 +13,20 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
@@ -45,6 +35,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -57,9 +54,13 @@ import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.files.ScanGroup
 import dev.catzeyea.thorbro.android.files.ScanItem
+import dev.catzeyea.thorbro.android.files.ScanResult
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
+import dev.catzeyea.thorbro.android.ui.components.controllerClickable
+import dev.catzeyea.thorbro.android.ui.components.focusFill
+import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.focusableCard
 import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
@@ -330,12 +331,12 @@ private fun PreviewFileRow(item: ScanItem, checked: Boolean?, onToggle: () -> Un
 
 /** A small checkbox, drawn (no Material checkbox, it has its own focus handling). */
 @Composable
-fun CheckBox(checked: Boolean) {
+fun CheckBox(checked: Boolean, fill: Color = ThorColors.Sage) {
     Canvas(Modifier.size(22.du)) {
         val stroke = ThorDimens.Outline.toPx()
         val radius = CornerRadius(4.dp.toPx())
         if (checked) {
-            drawRoundRect(ThorColors.Sage, cornerRadius = radius)
+            drawRoundRect(fill, cornerRadius = radius)
             val check = Path().apply {
                 moveTo(size.width * 0.22f, size.height * 0.52f)
                 lineTo(size.width * 0.42f, size.height * 0.72f)
@@ -356,7 +357,7 @@ private fun MovingPanel(scan: ScanState.Moving) {
     val detail = buildString {
         append(scan.current)
         if (scan.copying && scan.bytesTotal > 0) append("\ncopying ${FileNames.human(scan.bytes)} of ${FileNames.human(scan.bytesTotal)}")
-        append(if (scan.stopping) "\nStopping after this file …" else "\nPress B to stop after this file.")
+        append(if (scan.stopping) "\nStopping …" else "\nPress B to stop. A file being copied is rolled back.")
     }
     MessagePanel("moving", "Moving ${scan.done + 1} of ${scan.total}", detail)
 }

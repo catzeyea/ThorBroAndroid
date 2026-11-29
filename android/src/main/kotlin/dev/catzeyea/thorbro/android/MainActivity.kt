@@ -33,6 +33,7 @@ import dev.catzeyea.thorbro.android.launch.MoonlightLauncher
 import dev.catzeyea.thorbro.android.profile.ParseResult
 import dev.catzeyea.thorbro.android.profile.ProfileStore
 import dev.catzeyea.thorbro.android.ui.AppActions
+import dev.catzeyea.thorbro.android.ui.AppSettings
 import dev.catzeyea.thorbro.android.ui.AppUiState
 import dev.catzeyea.thorbro.android.ui.ConnectAction
 import dev.catzeyea.thorbro.android.ui.Controllers
@@ -114,6 +115,7 @@ class MainActivity : ComponentActivity() {
             health = HealthController(applicationContext),
             files = FilesController(applicationContext, lifecycleScope, ::showNotice),
             saves = SavesController(applicationContext, lifecycleScope, ::showNotice),
+            settings = AppSettings(applicationContext),
         )
 
         // "PC connected" = USB data connection to a computer (see PcConnection).

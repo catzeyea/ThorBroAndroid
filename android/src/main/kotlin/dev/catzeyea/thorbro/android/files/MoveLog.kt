@@ -8,30 +8,46 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.io.File
+import java.nio.file.Files
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * The undo log: one JSON-lines file per move batch in `ThorBro/logs` on internal storage, so it is
- * visible and can be read by hand. Every move is appended right after it happened, so even an
+ * The undo log: one JSON-lines file per batch in `ThorBro/logs` on internal storage, so it is
+ * visible and can be read by hand. Every step is appended right after it happened, so even an
  * interrupted batch is fully recorded.
  *
- * Lines: `{"type":"batch",...}`, then `{"type":"move","from":..,"to":..,"size":..,"copied":..}` per
- * file, and `{"type":"undo","time":..}` once the batch was undone.
+ * Lines: `{"type":"batch","op":"move"|"copy",...}`, then one line per step:
+ * `{"type":"move"|"copy"|"mkdir"|"rmdir","from":..,"to":..,"size":..,"copied":..}`, and
+ * `{"type":"undo","time":..}` once the batch was undone. Old logs (no "op", only "move") still read.
+ * - move: a file (or a whole folder, by rename) went from `from` to `to`.
+ * - copy: `to` is a new copy of `from` (not undone: that would be a delete, Stage 4).
+ * - mkdir: the batch created folder `to` (as the copy of folder `from`).
+ * - rmdir: the batch removed the emptied source folder `from` after moving its contents to `to`.
  */
 class MoveLog(val file: File) {
 
-    data class Entry(val from: File, val to: File, val size: Long, val copied: Boolean)
+    enum class Kind(val type: String) { Move("move"), Copy("copy"), Mkdir("mkdir"), Rmdir("rmdir") }
 
-    fun begin(folder: File, time: Long) = append(
-        JsonObject(mapOf("type" to JsonPrimitive("batch"), "time" to JsonPrimitive(time), "folder" to JsonPrimitive(folder.path))),
+    data class Entry(val from: File, val to: File, val size: Long, val copied: Boolean, val kind: Kind = Kind.Move)
+
+    fun begin(folder: File, time: Long, op: String = "move", target: File? = null) = append(
+        JsonObject(
+            buildMap {
+                put("type", JsonPrimitive("batch"))
+                put("op", JsonPrimitive(op))
+                put("time", JsonPrimitive(time))
+                put("folder", JsonPrimitive(folder.path))
+                if (target != null) put("target", JsonPrimitive(target.path))
+            },
+        ),
     )
 
     fun moved(entry: Entry) = append(
         JsonObject(
             mapOf(
-                "type" to JsonPrimitive("move"),
+                "type" to JsonPrimitive(entry.kind.type),
                 "from" to JsonPrimitive(entry.from.path),
                 "to" to JsonPrimitive(entry.to.path),
                 "size" to JsonPrimitive(entry.size),
@@ -50,13 +66,17 @@ class MoveLog(val file: File) {
     private fun lines(): List<JsonObject> =
         if (!file.isFile) emptyList() else file.readLines().filter { it.isNotBlank() }.mapNotNull { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
 
-    fun entries(): List<Entry> = lines().filter { it.str("type") == "move" }.mapNotNull { line ->
+    fun entries(): List<Entry> = lines().mapNotNull { line ->
+        val kind = Kind.entries.firstOrNull { it.type == line.str("type") } ?: return@mapNotNull null
         val from = line.str("from") ?: return@mapNotNull null
         val to = line.str("to") ?: return@mapNotNull null
-        Entry(File(from), File(to), line["size"]?.jsonPrimitive?.longOrNull ?: 0, line["copied"]?.jsonPrimitive?.booleanOrNull ?: false)
+        Entry(File(from), File(to), line["size"]?.jsonPrimitive?.longOrNull ?: 0, line["copied"]?.jsonPrimitive?.booleanOrNull ?: false, kind)
     }
 
     val isUndone: Boolean get() = lines().any { it.str("type") == "undo" }
+
+    /** A batch can be undone if it moved something; copies are never undone here (no delete before Stage 4). */
+    val isUndoable: Boolean get() = !isUndone && entries().any { it.kind == Kind.Move }
 
     private fun JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.content
 
@@ -77,11 +97,15 @@ class MoveLog(val file: File) {
             logDir.listFiles { f -> f.name.startsWith(PREFIX) && f.name.endsWith(SUFFIX) }
                 ?.sortedByDescending { it.name }
                 ?.map(::MoveLog)
-                ?.firstOrNull { !it.isUndone && it.entries().isNotEmpty() }
+                ?.firstOrNull { it.isUndoable }
     }
 }
 
-/** Undoes a batch: every moved file goes back to its original path, newest first, never overwriting. */
+/**
+ * Undoes a move batch, newest step first, never overwriting: moved files and folders go back to
+ * their original paths, removed source folders are created again, and folders the batch created
+ * are removed only if they are empty by then. Copies stay (removing them would be a delete).
+ */
 object Undo {
     data class Result(val restored: Int, val problems: List<String>)
 
@@ -89,10 +113,21 @@ object Undo {
         var restored = 0
         val problems = mutableListOf<String>()
         for (entry in log.entries().asReversed()) {
-            when (val outcome = mover.moveTo(entry.to, entry.from)) {
-                is MoveOutcome.Moved -> restored++
-                is MoveOutcome.Skipped -> problems += "${entry.to.name}: ${outcome.reason}"
-                is MoveOutcome.Failed -> problems += "${entry.to.name}: ${outcome.reason}"
+            when (entry.kind) {
+                MoveLog.Kind.Move -> when (val outcome = mover.moveTo(entry.to, entry.from)) {
+                    is MoveOutcome.Moved -> restored++
+                    is MoveOutcome.Skipped -> problems += "${entry.to.name}: ${outcome.reason}"
+                    is MoveOutcome.Failed -> problems += "${entry.to.name}: ${outcome.reason}"
+                    is MoveOutcome.Cancelled -> problems += "${entry.to.name}: stopped"
+                    is MoveOutcome.Copied -> Unit
+                }
+                MoveLog.Kind.Rmdir -> entry.from.mkdirs()
+                MoveLog.Kind.Mkdir -> {
+                    // Files.delete removes a folder only if it is empty.
+                    if (entry.to.isDirectory) runCatching { Files.delete(entry.to.toPath()) }
+                        .onFailure { problems += "${entry.to.name}: folder kept (not empty)" }
+                }
+                MoveLog.Kind.Copy -> Unit
             }
         }
         log.undone(time)

@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -28,7 +29,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.StepNumber
+import dev.catzeyea.thorbro.android.ui.components.ThorButton
+import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.components.focusableCard
 import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
@@ -64,7 +68,7 @@ private val STEPS = listOf(
  * can reach and scroll to every card if the grid ever does not fit on the screen.
  */
 @Composable
-fun SetupScreen(entry: FocusRequester) {
+fun SetupScreen(entry: FocusRequester, settings: AppSettings) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val bleed = ThorDimens.ScrollBleed
@@ -110,7 +114,27 @@ fun SetupScreen(entry: FocusRequester) {
                     }
                 }
             }
+            AnimationsSetting(settings)
         }
+    }
+}
+
+/** Setup → Animations (plan, Stage 5): small motion such as thumbnails fading in. Default on. */
+@Composable
+private fun AnimationsSetting(settings: AppSettings) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .panel(ThorShapes.PcCard, shadow = ThorShapes.PcCardShadow)
+            .padding(horizontal = 24.du, vertical = 16.du),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.du),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.du)) {
+            Text("Animations", style = ThorType.style(22, FontWeight.Bold))
+            Text("Small motion, for example thumbnails that fade in. Off: everything appears at once.", style = ThorType.style(15, color = ThorColors.Body))
+        }
+        ThorButton(if (settings.animations) "On" else "Off", { settings.updateAnimations(!settings.animations) }, kind = ButtonKind.Secondary, fontSize = 18)
     }
 }
 

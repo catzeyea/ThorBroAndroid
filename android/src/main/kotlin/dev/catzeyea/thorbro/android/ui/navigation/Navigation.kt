@@ -55,8 +55,8 @@ sealed interface SubScreen {
     data class ConfirmRestore(val saveKey: String, val backupPath: String) : SubScreen
 }
 
-/** Game controller buttons the app reacts to. D-pad and stick are handled by Compose's focus system. */
-enum class ControllerButton { L1, R1, A, B, X, Y, Select }
+/** Game controller buttons the app reacts to (D-pad and stick: Compose focus). Start switches List / Grid in Files. */
+enum class ControllerButton { L1, R1, A, B, X, Y, Select, Start }
 
 object ControllerKeys {
 
@@ -68,6 +68,7 @@ object ControllerKeys {
         KeyEvent.KEYCODE_BUTTON_X -> ControllerButton.X
         KeyEvent.KEYCODE_BUTTON_Y -> ControllerButton.Y
         KeyEvent.KEYCODE_BUTTON_SELECT -> ControllerButton.Select
+        KeyEvent.KEYCODE_BUTTON_START -> ControllerButton.Start
         else -> null
     }
 
@@ -124,7 +125,7 @@ object ControllerNavigation {
                 SubScreen.Menu -> NavCommand.CloseMenu
                 else -> NavCommand.Consume
             }
-            ControllerButton.X, ControllerButton.Select -> NavCommand.ScreenKey(button)
+            ControllerButton.X, ControllerButton.Select, ControllerButton.Start -> NavCommand.ScreenKey(button)
             ControllerButton.A -> null
         }
     }

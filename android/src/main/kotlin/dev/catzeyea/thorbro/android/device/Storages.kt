@@ -23,11 +23,4 @@ object Storages {
     /** The storage [file] is on, or null. */
     fun rootOf(file: File, storages: List<StorageRoot>): StorageRoot? =
         storages.filter { FileNames.isInside(it.root, file) }.maxByOrNull { it.root.path.length }
-
-    /** True if both paths are on the same storage (a rename instead of a copy). */
-    fun sameStorage(a: File, b: File, storages: List<StorageRoot>): Boolean {
-        val ra = rootOf(a, storages) ?: return false
-        val rb = rootOf(b, storages) ?: return false
-        return ra.root == rb.root
-    }
 }
