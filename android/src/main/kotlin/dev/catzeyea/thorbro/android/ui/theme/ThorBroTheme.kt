@@ -54,8 +54,10 @@ object ThorColors {
     val Shadow = Color(0xFF0C0F0F)
     /** Text on sage or orange fills. */
     val OnAccent = Color(0xFF1A1E1F)
-    /** The focus ring. */
+    /** The focus outline. */
     val Focus = Ink
+    /** The light fill of a focused element (design "Variant A": about 12 % cream, measured on the board). */
+    val FocusFill = Ink.copy(alpha = 0.12f)
 }
 
 /**
@@ -93,10 +95,13 @@ object ThorDimens {
     /** Minimum height of the main action buttons (Connect to PC, Play on Thor). */
     val MinMainAction = 64.dp
     val Outline = 2.dp
-    val FocusRingWidth = 4.dp
-    val FocusRingOffset = 4.dp
-    /** Room that scrolling containers keep around their content, so focus rings and shadows are not cut off. */
-    val ScrollBleed = FocusRingWidth + FocusRingOffset + 4.dp
+    /** The focus outline lies on the element's edge, as wide as [Outline]. */
+    val FocusRingWidth = Outline
+    /**
+     * Room that scrolling containers keep around their content, so hard shadows are not cut off.
+     * Kept at its old size (it also made room for the old outer focus ring), so layouts don't move.
+     */
+    val ScrollBleed = 12.dp
 }
 
 /**

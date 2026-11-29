@@ -1034,6 +1034,9 @@ class FilesController(private val context: Context, private val scope: Coroutine
     /** Focus is on a file row of the preview (A switches it), not on the Move button. For the hint bar. */
     var previewFocusOnRow by mutableStateOf(false)
 
+    /** Focus is in the options bar of the Files tab (B goes back to the list). For the hint bar. */
+    var optionsFocused by mutableStateOf(false)
+
     /** B while moving: stops now; a file being copied is rolled back (its source stays). */
     fun stopMove() {
         stop.set(true)

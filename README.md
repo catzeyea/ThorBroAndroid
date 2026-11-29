@@ -59,7 +59,7 @@ If Android rejects an update because of its signature, uninstall the old app fir
 | **Select** | Files: actions menu (in the Trash: restore or empty). Scan info card: "Don't show this again". |
 | **Start** | Files: switch between list and grid. |
 
-Touch works too: tap to open, long-press to mark a file, and use **Up** and **Actions** in the Files toolbar.
+Touch works too: tap to open, long-press to mark a file, and use **Up** and **Actions** in the options bar on the right of the Files tab.
 
 ## Safety and privacy
 

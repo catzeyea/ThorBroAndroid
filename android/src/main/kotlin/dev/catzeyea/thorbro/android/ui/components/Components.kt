@@ -22,7 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -61,30 +61,37 @@ import dev.catzeyea.thorbro.android.ui.theme.du
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Draws the focus ring: a cream outline of [shape], [ThorDimens.FocusRingOffset] outside the element,
- * while the focusable element further down the modifier chain has focus. Put it early in the chain
- * (before `focusable` / [controllerClickable]) so the ring is drawn on top of the element.
+ * Draws the focus look (design "Variant A") while the focusable element further down the modifier
+ * chain has focus: a light cream fill over the element and a 2 dp cream outline of [shape] that lies
+ * exactly on the element's edge, inside its bounds like `Modifier.border`. Nothing sticks out and
+ * the element keeps its size. Put it early in the chain (before `focusable` / [controllerClickable])
+ * so it is drawn on top of the element, its background and its own border.
+ *
+ * [outside]: the outline lies directly outside the edge instead (no gap, the element keeps its size).
+ * For the light file tiles of the Files grid, whose own cream border would hide an outline on the edge.
  *
  * The focus state is written by `onFocusChanged` (called right when focus moves) and only read while
- * drawing. So a focus change only redraws, without a recomposition, and the ring appears in the same
- * frame as the focus change. (Going through `collectIsFocusedAsState` cost one extra frame.)
+ * drawing. So a focus change only redraws, without a recomposition, and the outline appears in the
+ * same frame as the focus change. (Going through `collectIsFocusedAsState` cost one extra frame.)
  */
 @Composable
-fun Modifier.focusRing(shape: Shape): Modifier {
+fun Modifier.focusRing(shape: Shape, outside: Boolean = false): Modifier {
     val focused = remember { mutableStateOf(false) }
     return this
-        .drawWithContent {
-            drawContent()
-            if (focused.value) {
-                val width = ThorDimens.FocusRingWidth.toPx()
-                // The stroke is centered on the outline, so grow by offset + half the stroke width.
-                val grow = ThorDimens.FocusRingOffset.toPx() + width / 2
-                val outline = shape.createOutline(
-                    Size(size.width + 2 * grow, size.height + 2 * grow),
-                    layoutDirection,
-                    this,
-                )
-                translate(-grow, -grow) { drawOutline(outline, ThorColors.Focus, style = Stroke(width)) }
+        .drawWithCache {
+            val width = ThorDimens.FocusRingWidth.toPx()
+            val fill = shape.createOutline(size, layoutDirection, this)
+            // The stroke is centered on the path: move it half its width inwards (on the edge) or
+            // outwards (outside the edge).
+            val grow = if (outside) width else -width
+            val line = shape.createOutline(Size(size.width + grow, size.height + grow), layoutDirection, this)
+            val stroke = Stroke(width)
+            onDrawWithContent {
+                drawContent()
+                if (focused.value) {
+                    drawOutline(fill, ThorColors.FocusFill)
+                    translate(-grow / 2, -grow / 2) { drawOutline(line, ThorColors.Focus, style = stroke) }
+                }
             }
         }
         .onFocusChanged { focused.value = it.isFocused }
@@ -368,7 +375,8 @@ fun HintBar(hints: List<Hint>, notice: Notice?, modifier: Modifier = Modifier) {
         hints.forEach { hint ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.du)) {
                 hint.keys.forEachIndexed { index, key ->
-                    if (key.length == 1) {
+                    // Face buttons (A, B, X, Y) are round; everything else ("Select", "L1", "▶") is a chip.
+                    if (key.length == 1 && key[0].isLetter()) {
                         ButtonGlyph(key, diameter = 28.du, fontSize = 14)
                     } else {
                         KeyChip(

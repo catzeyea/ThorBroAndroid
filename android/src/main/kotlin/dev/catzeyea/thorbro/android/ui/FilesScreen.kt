@@ -26,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
@@ -59,7 +58,6 @@ import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
-import dev.catzeyea.thorbro.android.ui.components.focusFill
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.focusableCard
 import dev.catzeyea.thorbro.android.ui.components.panel
@@ -296,19 +294,12 @@ private fun PreviewHeading(line: PreviewLine.Heading) {
 @Composable
 private fun PreviewFileRow(item: ScanItem, checked: Boolean?, onToggle: () -> Unit, onFocused: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
-    val focused = remember { mutableStateOf(false) }
     val shape = ThorShapes.GameRow.shape()
-    val ink = { if (focused.value) ThorColors.OnAccent else ThorColors.Ink }
-    val soft = { if (focused.value) ThorColors.OnAccent else ThorColors.Mute }
     Row(
         Modifier
             .fillMaxWidth()
             .focusRing(shape)
-            .focusFill(shape, focused, selected = false)
-            .onFocusChanged {
-                focused.value = it.isFocused
-                if (it.isFocused) onFocused()
-            }
+            .onFocusChanged { if (it.isFocused) onFocused() }
             .controllerClickable(interaction, onActivate = { if (checked != null) onToggle() })
             .padding(horizontal = 10.du, vertical = 5.du),
         verticalAlignment = Alignment.CenterVertically,
@@ -316,16 +307,15 @@ private fun PreviewFileRow(item: ScanItem, checked: Boolean?, onToggle: () -> Un
     ) {
         if (checked != null) CheckBox(checked) else Spacer(Modifier.width(22.du))
         Column(Modifier.weight(1f)) {
-            BasicText(item.file.name, style = ThorType.style(15), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(item.file.name, style = ThorType.style(15, color = ThorColors.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(
                 if (checked == false && !item.onByDefault) "${item.reason} · off: not sure" else item.reason,
-                style = ThorType.style(13),
-                color = soft,
+                style = ThorType.style(13, color = ThorColors.Mute),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (item.size > 0) BasicText(FileNames.human(item.size), style = ThorType.style(15), color = ink)
+        if (item.size > 0) BasicText(FileNames.human(item.size), style = ThorType.style(15, color = ThorColors.Ink))
     }
 }
 
