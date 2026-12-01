@@ -24,6 +24,8 @@ data class Guess(
     val packedOk: Boolean = true,
     /** Extension of the archive we looked into, else empty. */
     val archiveExt: String = "",
+    /** A Switch file without title ID: game, update or DLC can't be told, the user is asked. */
+    val askSwitch: Boolean = false,
 )
 
 /**
@@ -34,6 +36,11 @@ data class Guess(
  * - Title IDs are also accepted between underscores (`_01007EF00011E800_`).
  * - Only `.zip` archives are looked into (java.util.zip). `.7z` and `.rar` are not classified here,
  *   the scan sends them to Review.
+ * - A 3DS `.cia` (also inside a .zip) never gets a system: it is installed in the emulator, not
+ *   loaded from the ROMs folder, and updates and DLC are .cia files too (EmuDeck Azahar guide).
+ * - A `CISO` header does not decide the system: PS2 and PSP both use .cso, so the extension does.
+ * - A Switch file (.nsp .xci .nsz .xcz, or a Switch header) without a title ID in its name is not
+ *   taken for a game: game, update or DLC can't be told from it, so the scan asks ([Guess.askSwitch]).
  */
 object Classifier {
 
@@ -69,12 +76,28 @@ object Classifier {
     private const val ISO_PVD_SIZE = 0x40
     private const val PS2_MIN_ISO_SIZE = 800L * 1024 * 1024
     private const val MAX_UNSURE_CANDIDATES = 5
+    private const val CIA = ".cia"
 
-    /** `0100` + 12 hex digits in `[...]`, `(...)` or `_..._`. The PC app only accepts brackets. */
-    private val TITLE_ID = Regex("""[\[(_](0100[0-9A-Fa-f]{12})[\])_]""")
+    /**
+     * 16 hex digits starting with `01` in `[...]`, `(...)` or `_..._`; see [APPLICATION_ID_START].
+     * The PC app only accepts brackets and `0100`.
+     */
+    private val TITLE_ID = Regex("""[\[(_](01[0-9A-Fa-f]{14})[\])_]""")
 
-    /** Switch title ID from a file name, uppercase. */
-    fun switchId(name: String): String? = TITLE_ID.find(name)?.groupValues?.get(1)?.uppercase()
+    /**
+     * Application title IDs run from 0x0100000000010000 to 0x01FFFFFFFFFFFFFF (Atmosphère,
+     * ncm_content_meta_id.hpp, ApplicationId::Start / End). Updates and DLC of an application lie in
+     * that range too; lower IDs are system titles.
+     */
+    private const val APPLICATION_ID_START = 0x0100000000010000L
+
+    /** Reason of a Switch file without title ID (the scan asks game, update or DLC). */
+    const val ASK_REASON = "Switch file without title ID: game, update or DLC?"
+
+    /** Switch title ID from a file name, uppercase; only IDs in the application range count. */
+    fun switchId(name: String): String? = TITLE_ID.findAll(name)
+        .map { it.groupValues[1].uppercase() }
+        .firstOrNull { it.toLong(16) >= APPLICATION_ID_START }
 
     /**
      * Game, update or DLC by the title ID. A file tagged `[BASE]` in [name] is a base game even
@@ -95,9 +118,12 @@ object Classifier {
 
     fun classify(file: File, lib: GameLibrary): Guess {
         val probe = probeFor(file)
+        if (probe.ext == CIA) return Guess(reason = "3DS install file (.cia): install it in the emulator${probe.via}")
         val candidates = lib.systems.filter { probe.ext.isNotEmpty() && probe.ext in it.value.exts }.keys.toList()
+        val noTitleId = switchId(file.name) == null && switchId(probe.name) == null
         val guess = guessSwitch(lib, file.name, probe, candidates)
-            ?: guessByHeader(lib, probe, candidates)
+            ?: (if (noTitleId && probe.ext in SWITCH_EXTS) askSwitch(lib, probe) else null)
+            ?: guessByHeader(lib, probe, candidates, noTitleId)
             ?: guessByExtension(lib, probe, candidates)
         // An archive may stay packed if the chosen system lists the archive extension itself and it
         // isn't a Switch update (PC rule). Otherwise it would have to be extracted first.
@@ -147,9 +173,16 @@ object Classifier {
         }
     }
 
-    private fun guessByHeader(lib: GameLibrary, probe: Probe, candidates: List<String>): Guess? {
+    /** A Switch file without title ID: target system switch, but the scan asks what it is. Null without a switch folder. */
+    private fun askSwitch(lib: GameLibrary, probe: Probe): Guess? {
+        val switch = lib.folderFor("switch") ?: return null
+        return Guess(switch, "", ASK_REASON + probe.via, listOf(switch), sure = false, askSwitch = true)
+    }
+
+    private fun guessByHeader(lib: GameLibrary, probe: Probe, candidates: List<String>, noTitleId: Boolean): Guess? {
         if (probe.archiveExt.isNotEmpty() || !probe.file.isFile) return null
         val (systemId, why) = sniff(probe.file) ?: return null
+        if (systemId == "switch" && noTitleId) askSwitch(lib, probe)?.let { return it }
         val system = lib.folderFor(systemId) ?: return null
         return Guess(system, "", why + probe.via, rank(lib, candidates + system), true)
     }
@@ -230,7 +263,6 @@ object Classifier {
         }
         if (h.at(0x1C, 4).isBytes(0xC2, 0x33, 0x9F, 0x3D)) return "gc" to "GameCube header"
         if (h.at(0x18, 4).isBytes(0x5D, 0x1C, 0x9E, 0xA3) || h.at(0, 4).isText("WBFS")) return "wii" to "Wii header"
-        if (h.at(0, 4).isText("CISO")) return "psp" to "CSO image (usually PSP)"
         return null
     }
 

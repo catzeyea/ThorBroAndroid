@@ -270,7 +270,8 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
                 val scan = controllers.files.scan as ScanState.Preview
                 when {
                     // "A Move" only when something can move.
-                    controllers.files.previewFocusOnRow -> listOf(Hint(A, "Switch file on/off"), Hint(B, "Cancel"))
+                    controllers.files.previewFocus == PreviewFocus.Row -> listOf(Hint(A, "Switch file on/off"), Hint(B, "Cancel"))
+                    controllers.files.previewFocus == PreviewFocus.Question -> listOf(Hint(A, "Choose"), Hint(B, "Cancel"))
                     scan.selected.isNotEmpty() -> listOf(Hint(A, "Move"), Hint(B, "Cancel"))
                     else -> listOf(Hint(A, "Close"), Hint(B, "Close"))
                 }

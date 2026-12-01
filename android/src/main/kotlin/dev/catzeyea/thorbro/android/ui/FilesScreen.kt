@@ -1,6 +1,7 @@
 package dev.catzeyea.thorbro.android.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -53,7 +55,9 @@ import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.files.ScanGroup
 import dev.catzeyea.thorbro.android.files.ScanItem
+import dev.catzeyea.thorbro.android.files.ScanPlanner
 import dev.catzeyea.thorbro.android.files.ScanResult
+import dev.catzeyea.thorbro.android.files.SwitchKind
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
@@ -154,6 +158,7 @@ private fun PreviewScreen(scan: ScanState.Preview, files: FilesController, entry
     val result = scan.result
     val selected = scan.selectedItems
     val inPlace = result.group(ScanGroup.InPlace).size
+    val questions = result.group(ScanGroup.Ask).mapNotNull { it.askGroup }.distinct().size
     Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(24.du)) {
         PreviewList(scan, files, Modifier.weight(1f).fillMaxHeight())
         Column(
@@ -166,6 +171,16 @@ private fun PreviewScreen(scan: ScanState.Preview, files: FilesController, entry
         ) {
             Text("nothing has moved yet", style = ThorType.label())
             when {
+                result.toMove.isEmpty() && questions > 0 -> {
+                    Text(if (questions == 1) "One question" else "$questions questions", style = ThorType.style(28, FontWeight.Bold))
+                    Text(
+                        "Some Switch files have no title ID in their name. Answer game, update or DLC in the list; " +
+                            "files you don't answer stay where they are.",
+                        style = ThorType.body(),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    ThorButton("Close", actions.onCloseSubScreen, Modifier.focusEntryButton(entry, files), kind = ButtonKind.Secondary)
+                }
                 result.toMove.isEmpty() -> {
                     Text("Nothing to move", style = ThorType.style(28, FontWeight.Bold))
                     Text(
@@ -206,36 +221,68 @@ private fun PreviewScreen(scan: ScanState.Preview, files: FilesController, entry
                         kind = ButtonKind.Main,
                         fontSize = 22,
                     )
-                    ThorButton("Cancel", actions.onCloseSubScreen, Modifier.onFocusChanged { if (it.isFocused) files.previewFocusOnRow = false }, kind = ButtonKind.Secondary, fontSize = 18)
+                    ThorButton("Cancel", actions.onCloseSubScreen, Modifier.onFocusChanged { if (it.isFocused) files.previewFocus = PreviewFocus.Button }, kind = ButtonKind.Secondary, fontSize = 18)
                 }
             }
         }
     }
 }
 
-/** The first button of the preview: gets focus when the preview opens, and tells the hint bar where focus is. */
+/**
+ * The first button of the preview, and tells the hint bar where focus is. The scan screen asks for
+ * focus while it still shows "Scanning" (no button yet); [focusEntry] gives the button that focus as
+ * soon as it is placed, so the focus ring is there in the first frame of the preview.
+ */
+@Composable
 private fun Modifier.focusEntryButton(entry: FocusRequester, files: FilesController) =
-    focusRequester(entry).onFocusChanged { if (it.isFocused) files.previewFocusOnRow = false }
+    focusEntry(entry).onFocusChanged { if (it.isFocused) files.previewFocus = PreviewFocus.Button }
 
-/** One line of the preview list: a group heading or a file. */
+/** One line of the preview list: a group heading, a file, a question or the Eden hint. */
 private sealed interface PreviewLine {
     data class Heading(val group: ScanGroup, val count: Int, val target: String) : PreviewLine
     data class FileLine(val item: ScanItem) : PreviewLine
+
+    /** One game without title ID: all its files and the current answer (null = "Don't know"). */
+    data class Question(val key: String, val title: String, val items: List<ScanItem>, val answer: SwitchKind?) : PreviewLine
+    data object EdenHint : PreviewLine
+}
+
+/** The answer a question group has now, read from where its files are listed. */
+private fun answerOf(items: List<ScanItem>): SwitchKind? = when (items.first().group) {
+    ScanGroup.Games, ScanGroup.InPlace -> SwitchKind.Game
+    ScanGroup.Updates -> SwitchKind.Update
+    ScanGroup.Dlc -> SwitchKind.Dlc
+    else -> null
 }
 
 private fun previewLines(result: ScanResult): List<PreviewLine> {
     val library = result.library
     val lines = mutableListOf<PreviewLine>()
+    var hintShown = false
     for (group in ScanGroup.entries) {
+        // The questions stay visible after an answer (the answer can be changed until Move); answered
+        // files are listed in their group as well.
+        if (group == ScanGroup.Ask) {
+            val asked = result.items.filter { it.askGroup != null }.groupBy { it.askGroup!! }
+            if (asked.isEmpty()) continue
+            lines += PreviewLine.Heading(group, asked.values.sumOf { it.size }, "one answer per game, unanswered files stay")
+            asked.forEach { (key, items) -> lines += PreviewLine.Question(key, ScanPlanner.askTitle(items.map { it.file.name }), items, answerOf(items)) }
+            continue
+        }
         val items = result.group(group)
         if (items.isEmpty()) continue
         val target = when (group) {
             ScanGroup.Review -> "stays in ${result.folder.name} (Review)"
+            ScanGroup.Mods -> "stays in ${result.folder.name} (not moved)"
             ScanGroup.Skipped -> "ignored this time"
             ScanGroup.InPlace -> "nothing to do"
             else -> items.mapNotNull { it.target }.distinct().joinToString(", ") { t -> library?.let { relativeTarget(it.path, t) } ?: t.path }
         }
         lines += PreviewLine.Heading(group, items.size, target)
+        if ((group == ScanGroup.Updates || group == ScanGroup.Dlc) && !hintShown && result.showsEdenHint) {
+            lines += PreviewLine.EdenHint
+            hintShown = true
+        }
         items.forEach { lines += PreviewLine.FileLine(it) }
     }
     return lines
@@ -260,16 +307,32 @@ private fun PreviewList(scan: ScanState.Preview, files: FilesController, modifie
             contentPadding = androidx.compose.foundation.layout.PaddingValues(ThorDimens.ScrollBleed),
             verticalArrangement = Arrangement.spacedBy(2.du),
         ) {
-            itemsIndexed(lines, key = { index, line -> if (line is PreviewLine.FileLine) line.item.file.path else "h$index" }) { _, line ->
+            itemsIndexed(lines, key = { index, line ->
+                when (line) {
+                    is PreviewLine.FileLine -> line.item.file.path
+                    is PreviewLine.Question -> "q:${line.key}"
+                    else -> "h$index"
+                }
+            }) { _, line ->
                 when (line) {
                     is PreviewLine.Heading -> PreviewHeading(line)
+                    is PreviewLine.Question -> PreviewQuestion(
+                        line,
+                        onAnswer = { files.answer(line.key, it) },
+                        onFocused = { files.previewFocus = PreviewFocus.Question },
+                    )
+                    PreviewLine.EdenHint -> Text(
+                        HelpTexts.EDEN_UPDATES,
+                        style = ThorType.style(14, color = ThorColors.Body, lineHeight = 1.4f),
+                        modifier = Modifier.padding(start = 8.du, end = 8.du, bottom = 4.du),
+                    )
                     is PreviewLine.FileLine -> {
                         val movable = line.item.target != null
                         PreviewFileRow(
                             line.item,
                             checked = if (movable) line.item.file in scan.selected else null,
                             onToggle = { files.toggle(line.item.file) },
-                            onFocused = { files.previewFocusOnRow = true },
+                            onFocused = { files.previewFocus = PreviewFocus.Row },
                         )
                     }
                 }
@@ -281,12 +344,57 @@ private fun PreviewList(scan: ScanState.Preview, files: FilesController, modifie
 @Composable
 private fun PreviewHeading(line: PreviewLine.Heading) {
     val color = when (line.group) {
-        ScanGroup.Review, ScanGroup.Skipped -> ThorColors.Orange
+        ScanGroup.Review, ScanGroup.Skipped, ScanGroup.Mods, ScanGroup.Ask -> ThorColors.Orange
         else -> ThorColors.Sage
     }
     Row(Modifier.padding(top = 12.du, start = 8.du, bottom = 2.du), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.du)) {
         Text("${line.group.title} · ${line.count}", style = ThorType.style(20, FontWeight.Bold, if (line.group == ScanGroup.InPlace) ThorColors.Sage else ThorColors.Ink))
         Text("→ ${line.target}", style = ThorType.style(15, color = color), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * One question of the preview: the game, all its files, and four answers in a row (Left / Right
+ * between them, A chooses). The chosen answer is orange, like List / Grid in the options bar.
+ */
+@Composable
+private fun PreviewQuestion(line: PreviewLine.Question, onAnswer: (SwitchKind?) -> Unit, onFocused: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 10.du, vertical = 6.du), verticalArrangement = Arrangement.spacedBy(4.du)) {
+        val count = line.items.size
+        Text("${line.title} · $count ${if (count == 1) "file" else "files"}", style = ThorType.style(17, FontWeight.SemiBold))
+        line.items.forEach {
+            BasicText(it.file.name, style = ThorType.style(13, color = ThorColors.Mute), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Row(Modifier.padding(top = 4.du), horizontalArrangement = Arrangement.spacedBy(10.du)) {
+            AnswerChip("Game", line.answer == SwitchKind.Game, { onAnswer(SwitchKind.Game) }, onFocused)
+            AnswerChip("Update", line.answer == SwitchKind.Update, { onAnswer(SwitchKind.Update) }, onFocused)
+            AnswerChip("DLC", line.answer == SwitchKind.Dlc, { onAnswer(SwitchKind.Dlc) }, onFocused)
+            AnswerChip("Don't know", line.answer == null, { onAnswer(null) }, onFocused, isLast = true)
+        }
+    }
+}
+
+/**
+ * One answer of a question: outlined, orange when chosen. Focus: outline and light fill on top.
+ * [isLast]: Right stays on this answer instead of jumping out of the list.
+ */
+@Composable
+private fun AnswerChip(label: String, chosen: Boolean, onChoose: () -> Unit, onFocused: () -> Unit, isLast: Boolean = false) {
+    val interaction = remember { MutableInteractionSource() }
+    val shape = ThorShapes.ButtonSecondary.shape()
+    Box(
+        Modifier
+            .focusRing(shape)
+            .then(if (chosen) Modifier.background(ThorColors.Orange, shape) else Modifier)
+            .border(ThorDimens.Outline, ThorColors.InkLine, shape)
+            .onFocusChanged { if (it.isFocused) onFocused() }
+            // Before controllerClickable: focus properties only reach the focus target after them.
+            .then(if (isLast) Modifier.focusProperties { right = FocusRequester.Cancel } else Modifier)
+            .controllerClickable(interaction, onChoose)
+            .padding(horizontal = 16.du, vertical = 8.du),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(label, style = ThorType.style(15, FontWeight.SemiBold, if (chosen) ThorColors.OnAccent else ThorColors.Ink), maxLines = 1)
     }
 }
 

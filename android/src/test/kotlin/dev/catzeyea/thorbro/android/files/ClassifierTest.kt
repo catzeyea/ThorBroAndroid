@@ -80,11 +80,12 @@ class ClassifierTest {
     }
 
     @Test
-    fun `switch header without title ID`() {
+    fun `switch header without title ID is asked`() {
         val guess = Classifier.classify(TestFiles.file(dl, "Some Game.nsp", TestFiles.nspBytes()), lib())
         assertEquals("switch", guess.system)
-        assertEquals("Switch header", guess.reason)
-        assertTrue(guess.sure)
+        assertTrue(guess.askSwitch)
+        assertFalse(guess.sure)
+        assertEquals(Classifier.ASK_REASON, guess.reason)
     }
 
     @Test

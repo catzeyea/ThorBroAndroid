@@ -26,13 +26,14 @@ class HelpTextsTest {
             "game.nsp.part", "game.nsp.crdownload", // unfinished downloads
             "Tailscale.apk", "helper.jar", // apps
             "Hollow Knight.sav", "my saves.zip", // saves
-            "botw-cheats.zip", "main.pchtxt", // cheats
+            "botw-cheats.zip", // cheats
+            "main.pchtxt", // mods
             "Firmware.23.0.1.zip", // firmware
         ).forEach { TestFiles.file(dl, it) }
         val result = ScanPlanner.plan(dl, lib, now = System.currentTimeMillis() + 10 * ScanPlanner.RECENT_MILLIS) { _, _, _ -> false }
         assertEquals(10, result.items.size)
         assertTrue(result.toMove.isEmpty())
-        assertTrue(result.items.all { it.group == ScanGroup.Review || it.group == ScanGroup.Skipped })
+        assertTrue(result.items.all { it.group == ScanGroup.Review || it.group == ScanGroup.Skipped || it.group == ScanGroup.Mods })
     }
 
     @Test
