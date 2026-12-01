@@ -2,6 +2,7 @@ package dev.catzeyea.thorbro.android.files
 
 import java.io.File
 import java.io.RandomAccessFile
+import java.util.Locale
 import java.util.zip.ZipFile
 
 /** What a Switch title ID says about a file. */
@@ -94,10 +95,38 @@ object Classifier {
     /** Reason of a Switch file without title ID (the scan asks game, update or DLC). */
     const val ASK_REASON = "Switch file without title ID: game, update or DLC?"
 
+    /** A bare title ID (a save folder name): 16 hex digits starting with `01`. */
+    private val BARE_TITLE_ID = Regex("^01[0-9A-Fa-f]{14}$")
+
+    /** True if [id] is a title ID in the application range (games, their updates and DLC); see [APPLICATION_ID_START]. */
+    fun isApplicationId(id: String): Boolean = BARE_TITLE_ID.matches(id) && id.toLong(16) >= APPLICATION_ID_START
+
+    /** A title ID found in a file name: the ID (uppercase) and where its bracket starts in the name. */
+    data class TitleIdMatch(val id: String, val start: Int)
+
+    /** The first application title ID in [name] (in `[...]`, `(...)` or `_..._`), or null. */
+    fun titleIdIn(name: String): TitleIdMatch? = TITLE_ID.findAll(name)
+        .map { TitleIdMatch(it.groupValues[1].uppercase(), it.range.first) }
+        .firstOrNull { isApplicationId(it.id) }
+
     /** Switch title ID from a file name, uppercase; only IDs in the application range count. */
-    fun switchId(name: String): String? = TITLE_ID.findAll(name)
-        .map { it.groupValues[1].uppercase() }
-        .firstOrNull { it.toLong(16) >= APPLICATION_ID_START }
+    fun switchId(name: String): String? = titleIdIn(name)?.id
+
+    /**
+     * The base game's title ID for [id] and what [id] is (0 = game, 1 = update, 2 = DLC), by
+     * [switchKind]: an update is the game ID with `800` instead of `000`; a DLC's base is the DLC ID
+     * without its low 12 bits, minus 0x1000; a `[BASE]`-tagged file is a game whose ID loses its low
+     * 12 bits. Null if [id] is not an application title ID.
+     */
+    fun baseTitleId(id: String, name: String = ""): Pair<String, Int>? {
+        if (!isApplicationId(id)) return null
+        val value = id.toLong(16)
+        return when (switchKind(id, name)) {
+            SwitchKind.Game -> (if (id.endsWith("000")) id else String.format(Locale.ROOT, "%016X", value and 0xFFFL.inv())) to 0
+            SwitchKind.Update -> id.dropLast(3) + "000" to 1
+            SwitchKind.Dlc -> String.format(Locale.ROOT, "%016X", (value and 0xFFFL.inv()) - 0x1000L) to 2
+        }
+    }
 
     /**
      * Game, update or DLC by the title ID. A file tagged `[BASE]` in [name] is a base game even

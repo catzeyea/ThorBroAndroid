@@ -66,9 +66,13 @@ Nothing is overwritten. Within a storage a file is moved; to another storage it 
 
 ## Saves
 
-Switch saves grouped by emulator (Eden, Eden Duo, Citron, Sudachi, yuzu and Peanuts), each group showing "x of y backed up". Only installed emulators appear. For the yuzu-based ones, only the current user's saves are listed; if the user can't be determined, all are shown with a note.
+Saves grouped by emulator, each group showing "x of y backed up". Only installed emulators appear.
 
-Covers come from the art the iiSU launcher keeps on your storage; without art a tile shows the game's initials. Game names come from that art and your Switch ROM file names; otherwise the title ID is shown.
+- **Switch:** Eden, Eden Duo, Citron, Sudachi, yuzu and Peanuts. For the yuzu-based ones, only the current user's saves are listed; if the user can't be determined, all are shown with a note.
+- **PS Vita:** Vita3K, the saves of user `00`.
+- **Nintendo DS:** melonDS. A save is the `.sav` file next to the ROM in your library's `nds` folder (SD card first, then internal storage), or in `Android/data/me.magnum.melonds/files/saves`. **Choose folder** at the melonDS section adds another folder to look in (the known ones stay): **A** opens a folder, **X** uses it, **B** goes up and closes at the top. ThorBro only reads that folder and checks it from then on. If none of the folders exists, the section says "save location not found".
+
+Covers come from the art the iiSU launcher keeps on your storage; without art a tile shows the game's initials. Game names come from that art and your ROM file names (Switch: the title ID in the name, Vita: the ID in square brackets, DS: the ROM next to the save, up to the first bracket); otherwise the ID is shown (for DS the save's file name without `.sav`).
 
 - **A** on a game opens it, with its backups, newest first.
 - **Back up now** copies the save to `ThorBro/SaveBackups/<game>/<time>`.

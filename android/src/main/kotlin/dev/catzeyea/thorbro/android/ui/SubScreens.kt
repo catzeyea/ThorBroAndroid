@@ -56,6 +56,7 @@ fun SubScreenContent(subScreen: SubScreen, state: AppUiState, entry: FocusReques
         SubScreen.Scan -> ScanScreen(controllers.files, entry, actions)
         is SubScreen.SaveGame -> SaveGameScreen(subScreen.saveKey, controllers.saves, entry, actions)
         is SubScreen.ConfirmRestore -> ConfirmRestoreScreen(subScreen.saveKey, subScreen.backupPath, controllers.saves, entry, actions)
+        is SubScreen.ChooseSaveFolder -> ChooseSaveFolderScreen(subScreen.packageName, controllers.saves, entry, actions)
         SubScreen.Help -> HelpScreen(entry)
         is SubScreen.ScanInfo -> ScanInfoScreen(subScreen.folderPath, controllers.files, entry, actions)
         // Drawn as an overlay by ThorBroApp, never as a full screen.

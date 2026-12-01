@@ -1,5 +1,6 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.files.Classifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,6 +18,15 @@ class SwitchSavesTest {
 
     private val androidData get() = File(tmp.root, "Android/data")
     private val backups get() = File(tmp.root, "ThorBro/SaveBackups")
+
+    /** The engine with the calls of the old SwitchSaves class, so the checks below stay as they were. */
+    private class Engine(root: File) {
+        private val store = SaveBackups(root)
+        fun find(androidData: File, names: Map<String, String>) = SaveFinder(store).find(androidData, names)
+        fun backUp(save: SaveEntry, time: Long) = store.backUp(save, time)
+        fun restore(save: SaveEntry, backup: Backup, time: Long = System.currentTimeMillis()) = store.restore(save, backup, time)
+        fun backupIndex() = store.backupIndex()
+    }
 
     /** The user UUID as stored in profiles.dat; the save folder name is its bytes reversed. */
     private val uuid = byteArrayOf(0x20, 0xC1.toByte(), 0x43, 0x2B, 0xBC.toByte(), 0x48, 0x9E.toByte(), 0xAA.toByte(), 0x1D, 0x58, 0x9A.toByte(), 0x08, 0xDA.toByte(), 0x4C, 0x1B, 0x5D)
@@ -44,12 +54,12 @@ class SwitchSavesTest {
 
     @Test
     fun `user folder from profiles dat, bytes reversed`() {
-        assertEquals(user, SwitchSaves.userFolder(profilesDat(), 0))
-        assertEquals(user, SwitchSaves.userFolder(profilesDat(slot = 2), 0)) // empty slot 0: first user
-        assertNull(SwitchSaves.userFolder(ByteArray(0x200), 0))
-        assertEquals("/x/nand", SwitchSaves.iniValue("[Data%20Storage]\nnand_directory=/x/nand\nnand_directory\\default=true", "Data%20Storage", "nand_directory"))
-        assertNull(SwitchSaves.iniValue("[Other]\nnand_directory=/x", "Data%20Storage", "nand_directory"))
-        assertNull(SwitchSaves.iniValue("[Data%20Storage]\nnand_directory=", "Data%20Storage", "nand_directory"))
+        assertEquals(user, YuzuNand.userFolder(profilesDat(), 0))
+        assertEquals(user, YuzuNand.userFolder(profilesDat(slot = 2), 0)) // empty slot 0: first user
+        assertNull(YuzuNand.userFolder(ByteArray(0x200), 0))
+        assertEquals("/x/nand", YuzuNand.iniValue("[Data%20Storage]\nnand_directory=/x/nand\nnand_directory\\default=true", "Data%20Storage", "nand_directory"))
+        assertNull(YuzuNand.iniValue("[Other]\nnand_directory=/x", "Data%20Storage", "nand_directory"))
+        assertNull(YuzuNand.iniValue("[Data%20Storage]\nnand_directory=", "Data%20Storage", "nand_directory"))
     }
 
     @Test
@@ -58,7 +68,7 @@ class SwitchSavesTest {
         save(nand, user, "0100646009FBE000", "dc")
         save(nand, "1DAA9E48BC2B43C12000000000000000", "01006A800016E000", "orphan") // real orphan name from the Thor
         File(nand, "user/save/0000000000000000/$user/8000000000000010").mkdirs() // system save
-        val scan = SwitchSaves(backups).find(androidData, mapOf("0100646009FBE000" to "Dead Cells"))
+        val scan = Engine(backups).find(androidData, mapOf("0100646009FBE000" to "Dead Cells"))
         assertEquals(listOf("Dead Cells"), scan.saves.map { it.name })
         assertTrue(scan.notes.isEmpty())
     }
@@ -68,7 +78,7 @@ class SwitchSavesTest {
         val nand = yuzuApp("dev.eden.eden_emulator", withProfiles = false)
         save(nand, user, "0100646009FBE000", "a")
         save(nand, "1DAA9E48BC2B43C12000000000000000", "01006A800016E000", "b")
-        val scan = SwitchSaves(backups).find(androidData, emptyMap())
+        val scan = Engine(backups).find(androidData, emptyMap())
         assertEquals(2, scan.saves.size)
         assertEquals(1, scan.notes.size)
         assertTrue(scan.notes.single().contains("profiles.dat"))
@@ -80,7 +90,7 @@ class SwitchSavesTest {
         File(saves, "01007EF00011E000").apply { mkdirs() }.resolve("game.sav").writeText("botw")
         File(saves, "01007EF00011E000.work").apply { mkdirs() }.resolve("game.sav").writeText("botw")
         File(saves, "01007EF00011E000.lock").writeText("")
-        val switchSaves = SwitchSaves(backups)
+        val switchSaves = Engine(backups)
         val save = switchSaves.find(androidData, mapOf("01007EF00011E000" to "Zelda")).saves.single()
         assertEquals("Peanuts", save.emulator.label)
         assertFalse(save.emulator.canRestore)
@@ -93,7 +103,7 @@ class SwitchSavesTest {
 
     @Test
     fun `game names come from title IDs in ROM file names`() {
-        val names = SwitchSaves.namesFromFileNames(
+        val names = GameNames.namesFromFileNames(
             listOf(
                 "Dead Cells [0100646009FBE000][v0].xci",
                 "Dead Cells [0100646009FBE800][v3014656][US].nsp",
@@ -110,7 +120,7 @@ class SwitchSavesTest {
 
     @Test
     fun `BASE files and DLC give names too`() {
-        val names = SwitchSaves.namesFromFileNames(
+        val names = GameNames.namesFromFileNames(
             listOf(
                 "The Legend of Zelda Breath of the Wild [01007EF00011E800][BASE][v1.5.0].xci",
                 "Dead Cells [DLC Fatal Falls][0100646009FBF003][v0].nsp",
@@ -118,15 +128,15 @@ class SwitchSavesTest {
         )
         assertEquals("The Legend of Zelda Breath of the Wild", names["01007EF00011E000"])
         assertEquals("Dead Cells", names["0100646009FBE000"])
-        assertEquals("0100646009FBE000" to 2, SwitchSaves.baseTitleId("0100646009FBF001"))
-        assertEquals("01007EF00011E000" to 0, SwitchSaves.baseTitleId("01007EF00011E800", "x [BASE]"))
+        assertEquals("0100646009FBE000" to 2, Classifier.baseTitleId("0100646009FBF001"))
+        assertEquals("01007EF00011E000" to 0, Classifier.baseTitleId("01007EF00011E800", "x [BASE]"))
     }
 
     @Test
     fun `backups are found in one pass and sorted newest first`() {
         val nand = yuzuApp("dev.eden.eden_emulator")
         save(nand, user, "0100646009FBE000", "v1")
-        val switchSaves = SwitchSaves(backups)
+        val switchSaves = Engine(backups)
         val save = switchSaves.find(androidData, mapOf("0100646009FBE000" to "Dead Cells")).saves.single()
         switchSaves.backUp(save, time = 1_000)
         switchSaves.backUp(save, time = 5_000)
@@ -143,7 +153,7 @@ class SwitchSavesTest {
     fun `restore puts the selected backup back and backs up the current save first`() {
         val nand = yuzuApp("dev.eden.eden_emulator")
         val dir = save(nand, user, "0100646009FBE000", "old")
-        val switchSaves = SwitchSaves(backups)
+        val switchSaves = Engine(backups)
         var save = switchSaves.find(androidData, mapOf("0100646009FBE000" to "Dead Cells")).saves.single()
         switchSaves.backUp(save, time = 1_000) // "old"
         File(dir, "progress.dat").writeText("good")

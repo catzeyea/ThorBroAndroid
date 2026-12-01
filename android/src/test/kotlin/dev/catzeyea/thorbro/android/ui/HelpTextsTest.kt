@@ -47,6 +47,11 @@ class HelpTextsTest {
     }
 
     @Test
+    fun `the Saves card names Vita3K`() {
+        assertTrue(HelpTexts.SAVES.contains("Vita3K"))
+    }
+
+    @Test
     fun `no text promises an undo later`() {
         val all = HelpTexts.SCAN_POINTS.joinToString(" ") { it.text } + HelpTexts.FILES + HelpTexts.SAVES
         assertFalse(all.contains("any time", ignoreCase = true))

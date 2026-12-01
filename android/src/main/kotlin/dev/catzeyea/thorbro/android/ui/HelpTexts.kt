@@ -46,7 +46,7 @@ object HelpTexts {
         "Select opens the actions: copy, cut, paste, new folder, properties, mark all or none, scan a folder, pin it, make it the default scan folder. " +
         "Paste never overwrites: a name that is taken gets a number, like \"name (2).txt\". A cut can be undone right after pasting. " +
         "Android/, ThorBro/ and the top of the ROMs folder are protected."
-    const val SAVES = "Your emulator saves, grouped by emulator. Back up before you try something risky, restore when you " +
-        "need it. Peanuts saves can be backed up, but not restored yet."
+    const val SAVES = "Your saves from the Switch emulators and Vita3K, grouped by emulator. Back up before you try " +
+        "something risky, restore when you need it. Peanuts saves can be backed up, but not restored yet."
     const val STREAM = "Connect to your PC and start your PC games on the Thor. Setup tells you what to do on the PC first."
 }

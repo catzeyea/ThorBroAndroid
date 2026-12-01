@@ -4,7 +4,7 @@
 
 # ThorBro for Android
 
-A companion app for the AYN Thor that works together with [ThorBro](https://github.com/catzeyea/ThorBro) on your PC. It shows how the Thor is doing, manages files, sorts downloaded games into your ES-DE library, backs up Switch saves, and starts PC games through [Moonlight](https://moonlight-stream.org/).
+A companion app for the AYN Thor that works together with [ThorBro](https://github.com/catzeyea/ThorBro) on your PC. It shows how the Thor is doing, manages files, sorts downloaded games into your ES-DE library, backs up emulator saves, and starts PC games through [Moonlight](https://moonlight-stream.org/).
 
 > **Status: alpha.** Expect rough edges. What has and hasn't been checked is listed in [docs/STATUS.md](docs/STATUS.md).
 
@@ -12,7 +12,7 @@ A companion app for the AYN Thor that works together with [ThorBro](https://gith
 
 - **Start:** ThorBro's mood and the Thor's health: battery, storage, CPU load and temperature.
 - **Files:** a file manager for internal storage and the SD card, with Trash, pinned folders, search and a grid with picture thumbnails. **Scan this folder** sorts downloads into your ES-DE library, with a preview first and Undo afterwards.
-- **Saves:** back up and restore Switch saves from Eden, Eden Duo, Citron, Sudachi and yuzu. Peanuts saves can be backed up only.
+- **Saves:** back up and restore Switch saves from Eden, Eden Duo, Citron, Sudachi and yuzu, PS Vita saves from Vita3K and Nintendo DS saves from melonDS. Peanuts saves can be backed up only.
 - **Stream:** start your PC or one of its games in Moonlight, using the stream profile that ThorBro sends from the PC.
 
 ## Requirements
@@ -71,7 +71,7 @@ Touch works too: tap to open, long-press to mark a file, and use **Up** and **Ac
 
 ## Limitations
 
-- Saves live in other apps' folders. The Thor's firmware allows access to them; stock Android would not.
+- Most saves live in other apps' folders. The Thor's firmware allows access to them; stock Android would not. melonDS saves lie next to the ROMs.
 - No save sync with the PC and no save import.
 - Scan does not extract archives, and does not sort saves, cheats, apps or firmware.
 

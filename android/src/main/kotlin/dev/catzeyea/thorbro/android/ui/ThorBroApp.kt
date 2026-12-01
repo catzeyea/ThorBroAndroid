@@ -281,6 +281,12 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
             else -> listOf(Hint(B, "Close"))
         }
         is SubScreen.ConfirmRestore -> listOf(Hint(A, "Select"), Hint(B, "Cancel"))
+        is SubScreen.ChooseSaveFolder ->
+            if (controllers.saves.chooserDir == null) {
+                listOf(Hint(A, "Open"), Hint(B, "Close"))
+            } else {
+                listOf(Hint(A, "Open"), Hint(X, "Use this folder"), Hint(B, "Up"))
+            }
         is SubScreen.SaveGame -> {
             val save = controllers.saves.byKey(subScreen.saveKey)
             if (save != null && save.emulator.canRestore && save.backups.isNotEmpty()) {
