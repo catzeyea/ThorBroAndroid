@@ -162,6 +162,16 @@ object ScanPlanner {
         return part.ifEmpty { base.trim() }
     }
 
+    /**
+     * The game name shown above a question, from the file [names] of its group: the spelling of the
+     * first file whose game name has capital letters (`mario odyssey.nsp`, `Mario Odyssey.nsp` ->
+     * `Mario Odyssey`), else the first file's.
+     */
+    fun askTitle(names: List<String>): String {
+        val all = names.map { askName(it) }
+        return all.firstOrNull { name -> name.any { it.isUpperCase() } } ?: all.first()
+    }
+
     /** Question group of a Switch file without title ID: [askName], ignoring case. */
     fun askKey(name: String): String = askName(name).lowercase()
 

@@ -68,6 +68,18 @@ class UpdateDlcAskTest {
     }
 
     @Test
+    fun `the question takes the spelling of a file with capital letters`() {
+        assertEquals("Mario Odyssey", ScanPlanner.askTitle(listOf("mario odyssey (US).nsp", "Mario Odyssey.nsp")))
+        assertEquals("Mario Odyssey", ScanPlanner.askTitle(listOf("mario odyssey.nsp", "mario odyssey [v0].xci", "Mario Odyssey [v1].nsp")))
+        // The first file with capital letters wins; only the game name, not the brackets.
+        assertEquals("Zelda BOTW", ScanPlanner.askTitle(listOf("zelda botw.nsz", "Zelda BOTW (EU).xcz", "ZELDA BOTW.nsp")))
+        // No file with capital letters: the first name as it is.
+        assertEquals("celeste", ScanPlanner.askTitle(listOf("celeste.nsp", "celeste [v0].nsp")))
+        // A capital letter only inside the brackets does not count.
+        assertEquals("Hades", ScanPlanner.askTitle(listOf("hades [US].nsp", "Hades.nsp")))
+    }
+
+    @Test
     fun `an answer gives the whole group its target, don't know takes it back`() {
         val lib = TestFiles.library(tmp.newFolder("sd"))
         listOf("Mario Odyssey.nsp", "Mario Odyssey [v0].xci", "Zelda.nsz").forEach { TestFiles.file(dl, it) }

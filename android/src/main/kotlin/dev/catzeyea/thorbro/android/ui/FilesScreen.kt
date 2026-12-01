@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -227,9 +228,14 @@ private fun PreviewScreen(scan: ScanState.Preview, files: FilesController, entry
     }
 }
 
-/** The first button of the preview: gets focus when the preview opens, and tells the hint bar where focus is. */
+/**
+ * The first button of the preview, and tells the hint bar where focus is. The scan screen asks for
+ * focus while it still shows "Scanning" (no button yet); [focusEntry] gives the button that focus as
+ * soon as it is placed, so the focus ring is there in the first frame of the preview.
+ */
+@Composable
 private fun Modifier.focusEntryButton(entry: FocusRequester, files: FilesController) =
-    focusRequester(entry).onFocusChanged { if (it.isFocused) files.previewFocus = PreviewFocus.Button }
+    focusEntry(entry).onFocusChanged { if (it.isFocused) files.previewFocus = PreviewFocus.Button }
 
 /** One line of the preview list: a group heading, a file, a question or the Eden hint. */
 private sealed interface PreviewLine {
@@ -260,7 +266,7 @@ private fun previewLines(result: ScanResult): List<PreviewLine> {
             val asked = result.items.filter { it.askGroup != null }.groupBy { it.askGroup!! }
             if (asked.isEmpty()) continue
             lines += PreviewLine.Heading(group, asked.values.sumOf { it.size }, "one answer per game, unanswered files stay")
-            asked.forEach { (key, items) -> lines += PreviewLine.Question(key, ScanPlanner.askName(items.first().file.name), items, answerOf(items)) }
+            asked.forEach { (key, items) -> lines += PreviewLine.Question(key, ScanPlanner.askTitle(items.map { it.file.name }), items, answerOf(items)) }
             continue
         }
         val items = result.group(group)
@@ -363,14 +369,17 @@ private fun PreviewQuestion(line: PreviewLine.Question, onAnswer: (SwitchKind?) 
             AnswerChip("Game", line.answer == SwitchKind.Game, { onAnswer(SwitchKind.Game) }, onFocused)
             AnswerChip("Update", line.answer == SwitchKind.Update, { onAnswer(SwitchKind.Update) }, onFocused)
             AnswerChip("DLC", line.answer == SwitchKind.Dlc, { onAnswer(SwitchKind.Dlc) }, onFocused)
-            AnswerChip("Don't know", line.answer == null, { onAnswer(null) }, onFocused)
+            AnswerChip("Don't know", line.answer == null, { onAnswer(null) }, onFocused, isLast = true)
         }
     }
 }
 
-/** One answer of a question: outlined, orange when chosen. Focus: outline and light fill on top. */
+/**
+ * One answer of a question: outlined, orange when chosen. Focus: outline and light fill on top.
+ * [isLast]: Right stays on this answer instead of jumping out of the list.
+ */
 @Composable
-private fun AnswerChip(label: String, chosen: Boolean, onChoose: () -> Unit, onFocused: () -> Unit) {
+private fun AnswerChip(label: String, chosen: Boolean, onChoose: () -> Unit, onFocused: () -> Unit, isLast: Boolean = false) {
     val interaction = remember { MutableInteractionSource() }
     val shape = ThorShapes.ButtonSecondary.shape()
     Box(
@@ -379,6 +388,8 @@ private fun AnswerChip(label: String, chosen: Boolean, onChoose: () -> Unit, onF
             .then(if (chosen) Modifier.background(ThorColors.Orange, shape) else Modifier)
             .border(ThorDimens.Outline, ThorColors.InkLine, shape)
             .onFocusChanged { if (it.isFocused) onFocused() }
+            // Before controllerClickable: focus properties only reach the focus target after them.
+            .then(if (isLast) Modifier.focusProperties { right = FocusRequester.Cancel } else Modifier)
             .controllerClickable(interaction, onChoose)
             .padding(horizontal = 16.du, vertical = 8.du),
         contentAlignment = Alignment.Center,

@@ -965,6 +965,8 @@ class FilesController(private val context: Context, private val scope: Coroutine
     /** Scans [folder] (the folder the actions menu was opened for). */
     fun startScan(folder: File) {
         scan = ScanState.Scanning(folder)
+        // A new preview starts on its first button; the hint bar must not keep the last scan's focus.
+        previewFocus = PreviewFocus.Button
         scope.launch {
             val preview = withContext(Dispatchers.IO) {
                 val found = Storages.list(context)
