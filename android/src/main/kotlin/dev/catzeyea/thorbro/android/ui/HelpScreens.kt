@@ -153,7 +153,7 @@ fun HelpScreen(entry: FocusRequester) {
             Modifier.weight(1.15f).fillMaxHeight().focusRequester(entry).focusableCard(ThorShapes.PcCard.shape(), interaction),
         ) {
             Text("What does Scan do?", style = ThorType.style(17, FontWeight.Bold, ThorColors.Orange))
-            Text("Scan reads one folder: Select on it, then Scan this folder. Nothing is moved until you say so.", style = ThorType.style(14, color = ThorColors.Body, lineHeight = 1.35f))
+            Text("Scan reads one folder: Select on it, then Scan this folder.", style = ThorType.style(14, color = ThorColors.Body, lineHeight = 1.35f))
             ScanPoints(textSize = 14, gap = 8)
         }
     }

@@ -1579,12 +1579,11 @@ private fun ActionsMenuOverlay(
                 )
             }
         }
-        add(
-            (if (folder == files.dir && !menu.fromPlace) "Scan this folder" else "Scan $name") to {
-                onClose(false)
-                openScan(folder, files, actions)
-            },
-        )
+        val scanLabel = if (folder == files.dir && !menu.fromPlace) "Scan this folder" else "Scan $name"
+        addProtected(scanLabel, Protection.scanRefusal(folder, files.roots)?.let { "Can't scan $name. $it" }) {
+            onClose(false)
+            openScan(folder, files, actions)
+        }
         add(
             (if (pinned) "Unpin $name" else "Pin $name") to {
                 files.togglePin(folder)

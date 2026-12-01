@@ -25,6 +25,7 @@ The menu acts on the marked items, or else the focused one: **Copy**, **Cut**, *
 - **Paste** checks free space (and the file size limit of FAT32 cards) first. A name that is taken gets a number, like `name (2).txt`. Right after pasting, **Undo** moves cut items back, or moves new copies to the Trash. Between storages, files are copied, checked, and only then deleted at the source.
 - **Pins** follow items you rename or move. Moving a pinned folder to the Trash unpins it; if it was the default scan folder, that becomes Download again.
 - **Protected** from cut, rename and Trash: storage roots, `Android/` and `ThorBro/` with everything in them, the `ROMs` folder and everything directly in it. Nothing can be pasted into `Android/` or `ThorBro/`, and no folder can be created there.
+- **Azahar's user folder** in `ROMs/n3ds` (also `3ds` or `nintendo3ds`), or in a folder directly inside it, is detected by its `nand` and `sdmc` folders. `config`, `nand`, `sdmc`, `sysdata`, `shaders`, `log`, `gpu_drivers`, `dump` and `states` are protected like `ThorBro/`: look and copy only. `load` and `cheats` stay where they are, but what is inside them can be changed. If the user folder is a folder of its own, all of it is protected apart from the inside of its `load` and `cheats`. None of these folders is scanned. Games next to them are not affected.
 
 ### Trash
 
