@@ -74,6 +74,7 @@ data class ScanResult(
  * - Games, updates and DLC use [Classifier] (the PC rules). Sure guesses start switched on in the
  *   preview; an unsure guess (several systems fit) gets its best target but starts switched off.
  * - Files that are already in the folder they belong in are listed as "Already in place".
+ * - In Azahar's data ([Protection.scanRefusal]) everything is listed in Review, nothing moves.
  * - .7z and .rar go to Review; a .zip only moves if the target system reads it packed.
  * - Switch files without a title ID are asked: game, update or DLC ([ScanGroup.Ask]). Files whose
  *   name part before the first `[` or `(` is the same (ignoring case) share one question ([answer]).
@@ -109,10 +110,24 @@ object ScanPlanner {
         now: Long = System.currentTimeMillis(),
         stillGrowing: (File, Long, Long) -> Boolean = ::sampleAgain,
     ): ScanResult {
-        val entries = folder.listFiles()?.filter { !it.name.startsWith(".") }?.sortedBy { it.name.lowercase() } ?: emptyList()
-        val items = entries.map { entry -> planOne(entry, library, now, stillGrowing) }
+        val items = entriesOf(folder).map { entry -> planOne(entry, library, now, stillGrowing) }
         return ScanResult(folder, library, items)
     }
+
+    /**
+     * The scan of the app: like the other [plan], but in a protected folder of the storages [roots]
+     * ([Protection.scanRefusal]) the files are only listed, never read or offered to be moved.
+     */
+    fun plan(folder: File, library: GameLibrary?, roots: List<File>): ScanResult {
+        val refusal = Protection.scanRefusal(folder, roots) ?: return plan(folder, library)
+        val items = entriesOf(folder).map { file ->
+            ScanItem(file, if (file.isFile) file.length() else 0L, file.lastModified(), ScanGroup.Review, null, refusal)
+        }
+        return ScanResult(folder, library, items)
+    }
+
+    private fun entriesOf(folder: File): List<File> =
+        folder.listFiles()?.filter { !it.name.startsWith(".") }?.sortedBy { it.name.lowercase() } ?: emptyList()
 
     private fun planOne(file: File, library: GameLibrary?, now: Long, stillGrowing: (File, Long, Long) -> Boolean): ScanItem {
         val size = if (file.isFile) file.length() else 0L

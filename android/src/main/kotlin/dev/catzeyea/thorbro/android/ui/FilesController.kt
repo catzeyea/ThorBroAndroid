@@ -410,6 +410,10 @@ class FilesController(private val context: Context, private val scope: Coroutine
             notify("$it.", true)
             return
         }
+        Protection.pasteSourcesRefusal(clip.items, clip.mode, roots)?.let {
+            notify("Can't paste. $it.", true)
+            return
+        }
         pasting = true
         pasteStop.set(false)
         val mode = clip.mode
@@ -971,7 +975,7 @@ class FilesController(private val context: Context, private val scope: Coroutine
             val preview = withContext(Dispatchers.IO) {
                 val found = Storages.list(context)
                 val library = Libraries.find(found).firstOrNull()
-                val result = ScanPlanner.plan(folder, library)
+                val result = ScanPlanner.plan(folder, library, found.map { it.root })
                 val otherStorage = result.toMove.filter { !FileSystems.same(it.file, it.target!!) }.map { it.file }.toSet()
                 ScanState.Preview(result, result.defaultSelection, otherStorage)
             }
