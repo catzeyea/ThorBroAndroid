@@ -6,6 +6,9 @@ object Emulators {
     const val PEANUTS_NOTE = "Restore isn't available for Peanuts yet: Peanuts keeps a second copy of each save " +
         "(.work), and writing a save back hasn't been tested. Back up works."
 
+    /** Also listed under <queries> in AndroidManifest.xml (see [EmulatorSpec.askPackageManager]). */
+    const val MELONDS_PACKAGE = "me.magnum.melonds"
+
     private val SWITCH_SAVES = UnitRule.FolderPerId(IdRule.SwitchTitleId)
 
     private fun yuzuFork(packageName: String, label: String) =
@@ -27,6 +30,14 @@ object Emulators {
             "org.vita3k.emulator", "Vita3K", "psvita",
             RootRule.AppData("files/vita/ux0/user/00/savedata"),
             UnitRule.FolderPerId(IdRule.VitaTitleId), NameRule.VitaTitleIdInRomName,
+        ),
+        // melonDS: <ROM name>.sav next to the ROM (on the Thor: ROMs/nds on the SD card). Its
+        // Android/data folder may be missing, so Android is asked too (package in <queries>).
+        EmulatorSpec(
+            MELONDS_PACKAGE, "melonDS", "nds",
+            RootRule.NextToRoms(listOf("files/saves")),
+            UnitRule.FilePerSave(".sav", IdRule.FileName), NameRule.RomNextToSave,
+            askPackageManager = true,
         ),
     )
 }

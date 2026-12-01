@@ -1,6 +1,7 @@
 package dev.catzeyea.thorbro.android.saves
 
 import dev.catzeyea.thorbro.android.files.Classifier
+import java.io.File
 
 /** Game names for saves, from ROM file names. */
 object GameNames {
@@ -29,6 +30,21 @@ object GameNames {
     private fun titleBefore(name: String, end: Int): String =
         name.substring(0, end).substringBefore('[').substringBefore('(').trim()
 
+    /** The game title in a ROM file name without bracketed parts: `Game (Europe).zip` -> `Game`. */
+    fun romTitle(fileName: String): String {
+        val stem = fileName.substringBeforeLast('.')
+        return titleBefore(stem, stem.length)
+    }
+
+    /**
+     * The ROM next to a save ([NameRule.RomNextToSave]): among [files] (the save's folder), a file
+     * whose name without its extension is [stem] and that is not a save ([saveExtension]). The first
+     * by name if there are several. Null if there is none.
+     */
+    fun romNextToSave(stem: String, saveExtension: String, files: List<File>): String? = files
+        .filter { '.' in it.name && it.name.substringBeforeLast('.') == stem && !it.name.endsWith(saveExtension, ignoreCase = true) && it.isFile }
+        .minByOrNull { it.name }?.name
+
     /**
      * ROM file names in a system folder by the save ID they belong to, the first one wins. Switch:
      * base game files only (an update or DLC never gives a save its ROM). Vita: the ID in square
@@ -48,6 +64,8 @@ object GameNames {
                 putIfAbsent(id, name)
             }
         }
+        // Found per save by the finder, in the save's own folder.
+        NameRule.RomNextToSave -> emptyMap()
     }
 
     /** Game names by save ID from [romsById]'s files. */
@@ -55,5 +73,6 @@ object GameNames {
         NameRule.SwitchTitleIdInRomName -> namesFromFileNames(roms.values.toList())
         NameRule.VitaTitleIdInRomName ->
             roms.mapValues { titleBefore(it.value, it.value.length) }.filterValues { it.isNotEmpty() }
+        NameRule.RomNextToSave -> emptyMap()
     }
 }

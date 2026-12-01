@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.files.GameLibrary
+import dev.catzeyea.thorbro.android.files.StorageRoot
 import java.io.File
 
 /**
@@ -9,6 +11,11 @@ import java.io.File
  * [system] is the ES-DE system name ("switch"): it says which ROM folder gives the game names and
  * covers. [restoreNote] is set when ThorBro can back up the saves but must not write them back
  * (shown in the UI instead of the Restore button).
+ *
+ * An emulator counts as installed when its `Android/data/<package>` folder exists. With
+ * [askPackageManager], it also counts when Android says the package is installed (for emulators
+ * whose saves are not in Android/data, so the folder may be missing). Such a package must be listed
+ * under `<queries>` in AndroidManifest.xml, or Android always says "not installed".
  */
 data class EmulatorSpec(
     val packageName: String,
@@ -18,6 +25,7 @@ data class EmulatorSpec(
     val unit: UnitRule,
     val names: NameRule,
     val restoreNote: String? = null,
+    val askPackageManager: Boolean = false,
 ) {
     val canRestore: Boolean get() = restoreNote == null
 }
@@ -33,22 +41,43 @@ sealed interface RootRule {
      * folder from `profiles.dat` ([YuzuNand]).
      */
     data object YuzuNand : RootRule
+
+    /**
+     * Saves next to the ROMs, in this order: the [EmulatorSpec.system] folder of every library (on
+     * SD cards first, then internal storage), the fixed [appData] folders below
+     * `Android/data/<package>/`, and the folder the user chose. A folder found twice counts once.
+     * If none of them exists, the save location counts as not found ([SavesScan.missing]).
+     */
+    data class NextToRoms(val appData: List<String>) : RootRule
 }
 
 /** What one save is, inside the root. */
 sealed interface UnitRule {
     /** One folder per game, named by its ID. Other entries next to them (files, other names) are ignored. */
     data class FolderPerId(val id: IdRule) : UnitRule
+
+    /**
+     * One file per game, ending in [extension] (e.g. `Game (Europe).sav`); the ID is the file name
+     * without it. Folders and other files next to them are ignored.
+     */
+    data class FilePerSave(val extension: String, val id: IdRule) : UnitRule
 }
 
-/** What a save's ID looks like. */
+/** What a save's ID looks like. [upperCase]: the ID is stored in upper case (title IDs), else as written. */
 sealed interface IdRule {
+    val upperCase: Boolean get() = true
+
     /** A Switch title ID in the application range ([dev.catzeyea.thorbro.android.files.Classifier.isApplicationId]). */
     data object SwitchTitleId : IdRule
 
     /** A PS Vita title ID: four capital letters and five digits, e.g. `PCSE01505`. */
     data object VitaTitleId : IdRule {
         const val PATTERN = "[A-Z]{4}[0-9]{5}"
+    }
+
+    /** Any file name (melonDS: the ROM's name). Kept as written, also in backup.json. */
+    data object FileName : IdRule {
+        override val upperCase: Boolean get() = false
     }
 }
 
@@ -59,6 +88,13 @@ sealed interface NameRule {
 
     /** The title ID in square brackets in the ROM file names of the psvita folder ([GameNames.romsById]). */
     data object VitaTitleIdInRomName : NameRule
+
+    /**
+     * The ROM next to the save: a file in the same folder with the save's name and another extension
+     * (`Game (Europe).zip` for `Game (Europe).sav`). The name is the text before the first bracket.
+     * Without a ROM, the save shows its file name without the extension (its ID, as in backup.json).
+     */
+    data object RomNextToSave : NameRule
 }
 
 /** One backup of a save. The save itself is in [saveDir]: the save folder's content, or the save file. */
@@ -69,7 +105,9 @@ data class Backup(val dir: File, val time: Long, val note: String) {
 /**
  * One game's save in one emulator, with its backups (newest first). [path] is the save folder, or
  * the save file for emulators that keep one file per game. [titleId] is the save's ID (a Switch
- * title ID for Switch emulators, a Vita title ID for Vita3K); the name is kept for backup.json.
+ * title ID for Switch emulators, a Vita title ID for Vita3K, the file name without `.sav` for
+ * melonDS); the name is kept for backup.json. [rom]: the ROM file name next to the save, if the
+ * finder found it there ([NameRule.RomNextToSave]); used for the cover.
  */
 data class SaveEntry(
     val titleId: String,
@@ -77,10 +115,32 @@ data class SaveEntry(
     val emulator: EmulatorSpec,
     val path: File,
     val backups: List<Backup>,
+    val rom: String? = null,
 ) {
     val lastBackup: Long? get() = backups.firstOrNull()?.time
     val key: String get() = "${emulator.packageName}/$titleId"
 }
 
-/** Result of looking for saves: the saves, plus notes about fallbacks (shown to the user / in the report). */
-data class SavesScan(val saves: List<SaveEntry>, val notes: List<String>)
+/**
+ * Result of looking for saves: the saves, plus notes about fallbacks (shown to the user / in the
+ * report). [folderChoice]: installed emulators the user can add a save folder for ([RootRule.NextToRoms]),
+ * whether their saves were found or not. [missing]: those of them whose save location was not found.
+ */
+data class SavesScan(
+    val saves: List<SaveEntry>,
+    val notes: List<String>,
+    val missing: List<EmulatorSpec> = emptyList(),
+    val folderChoice: List<EmulatorSpec> = emptyList(),
+)
+
+/**
+ * What the finder needs besides Android/data, for [RootRule.NextToRoms]: the storages and game
+ * libraries, the folder the user chose per emulator package, and the packages Android says are
+ * installed (only asked for emulators with [EmulatorSpec.askPackageManager]).
+ */
+data class SavePlaces(
+    val storages: List<StorageRoot> = emptyList(),
+    val libraries: List<GameLibrary> = emptyList(),
+    val chosen: Map<String, File> = emptyMap(),
+    val installed: Set<String> = emptySet(),
+)

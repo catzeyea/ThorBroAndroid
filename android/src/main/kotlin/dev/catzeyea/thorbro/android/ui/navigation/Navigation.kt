@@ -53,6 +53,9 @@ sealed interface SubScreen {
 
     /** "Restore selected" asks first. [backupPath]: the backup folder to put back. */
     data class ConfirmRestore(val saveKey: String, val backupPath: String) : SubScreen
+
+    /** "Choose folder" in the Saves tab: pick the save folder of the emulator [packageName]. Only reads. */
+    data class ChooseSaveFolder(val packageName: String) : SubScreen
 }
 
 /** Game controller buttons the app reacts to (D-pad and stick: Compose focus). Start switches List / Grid in Files. */

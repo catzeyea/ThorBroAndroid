@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.CoverLoader
 import dev.catzeyea.thorbro.android.saves.Backup
+import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
@@ -136,8 +137,8 @@ fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester
     LaunchedEffect(Unit) { saves.refresh() }
     OnControllerKeys { false }
     val groups = saves.groups
-    if (groups.isEmpty()) {
-        if (!saves.loading || saves.problem != null) EmptySaves(state, saves.problem, actions)
+    if (saves.all.isEmpty()) {
+        if (!saves.loading || saves.problem != null) EmptySaves(state, saves.problem, groups, saves, entry, actions)
         return
     }
     val cells = remember(groups) { groups.flatMap { g -> listOf<SavesCell>(SavesCell.Heading(g)) + g.saves.map { SavesCell.Tile(it) } } }
@@ -166,7 +167,7 @@ fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester
                 if (cell is SavesCell.Heading) GridItemSpan(maxLineSpan) else GridItemSpan(1)
             }) { cell ->
                 when (cell) {
-                    is SavesCell.Heading -> EmulatorChip(cell.group)
+                    is SavesCell.Heading -> EmulatorChip(cell.group, saves, actions)
                     is SavesCell.Tile -> SaveTile(
                         cell.save,
                         saves.coverFiles[cell.save.key],
@@ -184,19 +185,53 @@ fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester
 
 private val TILE: Dp @Composable get() = 150.du
 
+/**
+ * Section heading: a chip with "x of y backed up" (not focusable, it has no action). For emulators
+ * whose saves lie next to the ROMs (melonDS) also "Choose folder", which adds a folder to look in.
+ */
 @Composable
-private fun EmulatorChip(group: EmulatorSaves) {
+private fun EmulatorChip(group: EmulatorSaves, saves: SavesController, actions: AppActions) {
     val shape = ThorShapes.StatusChip.shape()
-    Row(Modifier.padding(top = 10.du, bottom = 2.du)) {
+    Row(
+        Modifier.padding(top = 10.du, bottom = 2.du),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.du),
+    ) {
         Row(
             Modifier.border(ThorDimens.Outline, ThorColors.InkLine, shape).padding(horizontal = 16.du, vertical = 6.du),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.du),
         ) {
             Text(group.emulator.label, style = ThorType.style(18, FontWeight.Bold))
-            Text("${group.backedUp} of ${group.saves.size} backed up", style = ThorType.style(13, color = ThorColors.Mute))
+            if (group.saves.isNotEmpty()) Text("${group.backedUp} of ${group.saves.size} backed up", style = ThorType.style(13, color = ThorColors.Mute))
         }
+        FolderStatus(group)
+        if (group.canChooseFolder) ChooseFolderButton(group.emulator, saves, actions)
     }
+}
+
+/** "save location not found" or "no saves found yet" next to a section without saves. */
+@Composable
+private fun FolderStatus(group: EmulatorSaves, withLabel: Boolean = false) {
+    val prefix = if (withLabel) "${group.emulator.label}: " else ""
+    when {
+        group.missing -> Text("${prefix}save location not found", style = ThorType.style(16, FontWeight.SemiBold, ThorColors.Orange))
+        group.saves.isEmpty() -> Text("${prefix}no saves found yet", style = ThorType.style(16, color = ThorColors.Mute))
+    }
+}
+
+/** Opens the folder chooser for [emulator]. The chosen folder is checked in addition to the known ones. */
+@Composable
+private fun ChooseFolderButton(emulator: EmulatorSpec, saves: SavesController, actions: AppActions, modifier: Modifier = Modifier) {
+    ThorButton(
+        "Choose folder",
+        {
+            saves.chooserDir = null
+            actions.onOpenSubScreen(SubScreen.ChooseSaveFolder(emulator.packageName))
+        },
+        modifier,
+        kind = ButtonKind.Small,
+    )
 }
 
 @Composable
@@ -223,8 +258,21 @@ private fun SaveTile(save: SaveEntry, cover: CoverRef?, loader: CoverLoader, onO
     }
 }
 
+/** In the empty tab: "melonDS: save location not found" (or "no saves found yet") with "Choose folder". */
 @Composable
-private fun EmptySaves(state: AppUiState, problem: String?, actions: AppActions) {
+private fun FolderRow(group: EmulatorSaves, saves: SavesController, actions: AppActions, buttonModifier: Modifier) {
+    Row(
+        Modifier.padding(top = 4.du, bottom = 4.du),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.du),
+    ) {
+        FolderStatus(group, withLabel = true)
+        ChooseFolderButton(group.emulator, saves, actions, buttonModifier)
+    }
+}
+
+@Composable
+private fun EmptySaves(state: AppUiState, problem: String?, groups: List<EmulatorSaves>, saves: SavesController, entry: FocusRequester, actions: AppActions) {
     Box(Modifier.fillMaxSize().panel(ThorShapes.PcCard, background = ThorColors.PanelSelected, border = ThorColors.Ink, shadow = ThorShapes.MainCardShadow)) {
         Column(Modifier.fillMaxSize().padding(24.du)) {
             if (!state.allFilesAccess) AccessBanner(actions)
@@ -242,6 +290,11 @@ private fun EmptySaves(state: AppUiState, problem: String?, actions: AppActions)
                         style = ThorType.style(17, color = ThorColors.Body, lineHeight = 1.45f),
                     )
                     Text("Press A on a game to back it up or restore it.", style = ThorType.small())
+                    if (problem == null) {
+                        groups.filter { it.canChooseFolder }.forEachIndexed { index, group ->
+                            FolderRow(group, saves, actions, if (index == 0) Modifier.focusRequester(entry) else Modifier)
+                        }
+                    }
                 }
             }
         }

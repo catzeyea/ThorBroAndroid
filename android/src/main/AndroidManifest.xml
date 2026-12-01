@@ -18,7 +18,7 @@
 
     <!--
       Package visibility (Android 11+): an app only "sees" other installed apps that it declares
-      here. Without these entries, PackageManager would report Moonlight and Tailscale as
+      here. Without these entries, PackageManager would report Moonlight, Tailscale and melonDS as
       "not installed" even when they are. Declaring a package does not grant any access to it.
     -->
     <queries>
@@ -26,6 +26,11 @@
         <package android:name="com.limelight" />
         <!-- Tailscale, package name from https://tailscale.com/download/android (Play Store link). -->
         <package android:name="com.tailscale.ipn" />
+        <!--
+          melonDS (Saves tab): its saves lie next to the ROMs, so its Android/data folder may be
+          missing; ThorBro then asks Android whether it is installed. Package name as on the Thor.
+        -->
+        <package android:name="me.magnum.melonds" />
     </queries>
 
     <application

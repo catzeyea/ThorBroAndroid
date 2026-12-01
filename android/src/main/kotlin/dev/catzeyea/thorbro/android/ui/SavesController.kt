@@ -5,6 +5,7 @@ import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.catzeyea.thorbro.android.apps.checkInstalled
 import dev.catzeyea.thorbro.android.art.ArtIndex
 import dev.catzeyea.thorbro.android.art.CoverLoader
 import dev.catzeyea.thorbro.android.device.Storages
@@ -17,6 +18,8 @@ import dev.catzeyea.thorbro.android.saves.GameNames
 import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
 import dev.catzeyea.thorbro.android.saves.SaveFinder
+import dev.catzeyea.thorbro.android.saves.SavePlaces
+import dev.catzeyea.thorbro.android.saves.SavesScan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,14 +29,41 @@ import java.io.File
 /** A cover file and its cache key (worked out off the main thread: the key reads file times). */
 data class CoverRef(val file: File, val key: String)
 
-/** The saves of one emulator, for one section of the Saves tab. */
-data class EmulatorSaves(val emulator: EmulatorSpec, val saves: List<SaveEntry>) {
+/**
+ * The saves of one emulator, for one section of the Saves tab. [canChooseFolder]: the section has a
+ * "Choose folder" button. [missing]: its save location was not found.
+ */
+data class EmulatorSaves(
+    val emulator: EmulatorSpec,
+    val saves: List<SaveEntry>,
+    val canChooseFolder: Boolean = false,
+    val missing: Boolean = false,
+) {
     /** "x of y backed up": saves with at least one backup. */
     val backedUp: Int get() = saves.count { it.backups.isNotEmpty() }
 }
 
-/** State of the Saves tab: saves grouped by emulator, covers, Back up and Restore. */
-class SavesController(private val context: Context, private val scope: CoroutineScope, private val notify: (String, Boolean) -> Unit) {
+/**
+ * The sections of the Saves tab in [Emulators.ALL] order: one per emulator with saves, plus one for
+ * every emulator the user can add a save folder for ([SavesScan.folderChoice]), even without saves,
+ * so its "Choose folder" button is always there.
+ */
+fun groupSaves(scan: SavesScan): List<EmulatorSaves> {
+    val byEmulator = scan.saves.groupBy { it.emulator }
+    return (byEmulator.keys + scan.folderChoice).distinct()
+        .sortedBy { Emulators.ALL.indexOf(it) }
+        .map { emulator ->
+            EmulatorSaves(emulator, byEmulator[emulator].orEmpty(), emulator in scan.folderChoice, emulator in scan.missing)
+        }
+}
+
+/** State of the Saves tab: saves grouped by emulator, covers, Back up and Restore, chosen save folders. */
+class SavesController(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val settings: AppSettings,
+    private val notify: (String, Boolean) -> Unit,
+) {
 
     private val internal: File = Environment.getExternalStorageDirectory()
     private val androidData = File(internal, "Android/data")
@@ -55,6 +85,8 @@ class SavesController(private val context: Context, private val scope: Coroutine
     /** Cover per save key (missing = no art: initials). */
     var coverFiles by mutableStateOf<Map<String, CoverRef>>(emptyMap())
         private set
+    /** The folder open in "Choose folder" (null = the list of storages). */
+    var chooserDir by mutableStateOf<File?>(null)
     /** The tile that gets focus when the tab is shown (the last one that had it). */
     var focusedKey: String? = null
     /** A backup or restore is running. */
@@ -79,7 +111,12 @@ class SavesController(private val context: Context, private val scope: Coroutine
         }
     }
 
-    private data class Loaded(val groups: List<EmulatorSaves>, val problem: String?, val notes: List<String>, val covers: Map<String, CoverRef>)
+    private data class Loaded(
+        val groups: List<EmulatorSaves>,
+        val problem: String?,
+        val notes: List<String>,
+        val covers: Map<String, CoverRef>,
+    )
 
     private fun load(): Loaded {
         if (androidData.list() == null) return Loaded(emptyList(), "Can't read the emulators' folders (Android/data) on this device.", emptyList(), emptyMap())
@@ -92,10 +129,14 @@ class SavesController(private val context: Context, private val scope: Coroutine
             GameNames.romsById(rule, romFileNames(libraries, system))
         }
         val names = index.namesByTitleId + roms.flatMap { (key, byId) -> GameNames.namesFromRoms(key.second, byId).entries }.associate { it.toPair() }
-        val scan = finder.find(androidData, names)
-        val groups = scan.saves.groupBy { it.emulator }.map { (emulator, list) -> EmulatorSaves(emulator, list) }
+        // Emulators whose Android/data folder may be missing (melonDS): ask Android (package in <queries>).
+        val installed = Emulators.ALL.filter { it.askPackageManager && context.packageManager.checkInstalled(it.packageName).installed }
+            .map { it.packageName }.toSet()
+        val chosen = Emulators.ALL.mapNotNull { emulator -> settings.saveFolder(emulator.packageName)?.let { emulator.packageName to File(it) } }.toMap()
+        val scan = finder.find(androidData, names, SavePlaces(storages, libraries, chosen, installed))
+        val groups = groupSaves(scan)
         val covers = scan.saves.mapNotNull { save ->
-            val rom = roms[save.emulator.system to save.emulator.names]?.get(save.titleId)
+            val rom = save.rom ?: roms[save.emulator.system to save.emulator.names]?.get(save.titleId)
             index.find(listOf(save.emulator.system), rom, save.titleId)?.let { save.key to CoverRef(it, this.covers.key(it)) }
         }.toMap()
         return Loaded(groups, null, scan.notes, covers)
@@ -105,6 +146,13 @@ class SavesController(private val context: Context, private val scope: Coroutine
     private fun romFileNames(libraries: List<GameLibrary>, system: String): List<String> = libraries.flatMap { library ->
         val folder = library.folderFor(system) ?: return@flatMap emptyList()
         File(library.path, folder).list().orEmpty().toList()
+    }
+
+    /** Saves [folder] as [emulator]'s save folder ("Choose folder"); it is checked from now on. Nothing is written into it. */
+    fun chooseFolder(emulator: EmulatorSpec, folder: File) {
+        settings.updateSaveFolder(emulator.packageName, folder.path)
+        notify("${emulator.label}: ThorBro now also looks in ${folder.path}.", false)
+        refresh()
     }
 
     fun backUp(entry: SaveEntry) = runBusy("Backed up ${entry.name}.") { backups.backUp(entry) }

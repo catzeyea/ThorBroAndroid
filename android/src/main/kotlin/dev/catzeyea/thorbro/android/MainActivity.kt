@@ -111,11 +111,12 @@ class MainActivity : ComponentActivity() {
         uiState = uiState.copy(storedProfile = profileStore.load(), appVersion = readAppVersion())
         selectedTab = AppTab.fromName(savedInstanceState?.getString(STATE_TAB))
 
+        val settings = AppSettings(applicationContext)
         controllers = Controllers(
             health = HealthController(applicationContext),
             files = FilesController(applicationContext, lifecycleScope, ::showNotice),
-            saves = SavesController(applicationContext, lifecycleScope, ::showNotice),
-            settings = AppSettings(applicationContext),
+            saves = SavesController(applicationContext, lifecycleScope, settings, ::showNotice),
+            settings = settings,
         )
 
         // "PC connected" = USB data connection to a computer (see PcConnection).
