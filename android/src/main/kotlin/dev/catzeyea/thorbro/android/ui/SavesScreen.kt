@@ -50,8 +50,8 @@ import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.CoverLoader
 import dev.catzeyea.thorbro.android.saves.Backup
+import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
-import dev.catzeyea.thorbro.android.saves.SwitchSaves
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
@@ -272,7 +272,7 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
     }
     // File counts read the backup folders: off the main thread, shown when ready.
     val counts by produceState(emptyMap<String, Int>(), save.backups) {
-        value = withContext(Dispatchers.IO) { save.backups.associate { it.dir.path to SwitchSaves.fileCount(it.saveDir) } }
+        value = withContext(Dispatchers.IO) { save.backups.associate { it.dir.path to SaveBackups.fileCount(it.saveDir) } }
     }
     Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(24.du)) {
         Column(

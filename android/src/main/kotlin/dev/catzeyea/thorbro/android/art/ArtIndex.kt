@@ -1,7 +1,7 @@
 package dev.catzeyea.thorbro.android.art
 
 import dev.catzeyea.thorbro.android.files.Classifier
-import dev.catzeyea.thorbro.android.saves.SwitchSaves
+import dev.catzeyea.thorbro.android.saves.GameNames
 import java.io.File
 
 /**
@@ -86,11 +86,11 @@ class ArtIndex private constructor(
                 byName.putIfAbsent(system to name.lowercase(), icon)
                 if (system == "switch") {
                     val id = Classifier.switchId(name) ?: continue
-                    val (base, rank) = SwitchSaves.baseTitleId(id, name) ?: continue
+                    val (base, rank) = Classifier.baseTitleId(id, name) ?: continue
                     // Only base games (or [BASE]-tagged files) give a game its cover; updates never do.
                     if (rank == 0) {
                         byTitleId.putIfAbsent(base, icon)
-                        SwitchSaves.namesFromFileNames(listOf(name))[base]?.let { names.putIfAbsent(base, it) }
+                        GameNames.namesFromFileNames(listOf(name))[base]?.let { names.putIfAbsent(base, it) }
                     }
                 }
             }

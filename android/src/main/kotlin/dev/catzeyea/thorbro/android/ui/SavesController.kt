@@ -8,13 +8,15 @@ import androidx.compose.runtime.setValue
 import dev.catzeyea.thorbro.android.art.ArtIndex
 import dev.catzeyea.thorbro.android.art.CoverLoader
 import dev.catzeyea.thorbro.android.device.Storages
-import dev.catzeyea.thorbro.android.files.Classifier
+import dev.catzeyea.thorbro.android.files.GameLibrary
 import dev.catzeyea.thorbro.android.files.Libraries
-import dev.catzeyea.thorbro.android.files.StorageRoot
 import dev.catzeyea.thorbro.android.saves.Backup
-import dev.catzeyea.thorbro.android.saves.Emulator
+import dev.catzeyea.thorbro.android.saves.EmulatorSpec
+import dev.catzeyea.thorbro.android.saves.Emulators
+import dev.catzeyea.thorbro.android.saves.GameNames
+import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
-import dev.catzeyea.thorbro.android.saves.SwitchSaves
+import dev.catzeyea.thorbro.android.saves.SaveFinder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,7 +27,7 @@ import java.io.File
 data class CoverRef(val file: File, val key: String)
 
 /** The saves of one emulator, for one section of the Saves tab. */
-data class EmulatorSaves(val emulator: Emulator, val saves: List<SaveEntry>) {
+data class EmulatorSaves(val emulator: EmulatorSpec, val saves: List<SaveEntry>) {
     /** "x of y backed up": saves with at least one backup. */
     val backedUp: Int get() = saves.count { it.backups.isNotEmpty() }
 }
@@ -36,7 +38,8 @@ class SavesController(private val context: Context, private val scope: Coroutine
     private val internal: File = Environment.getExternalStorageDirectory()
     private val androidData = File(internal, "Android/data")
     val backupRoot = File(internal, "ThorBro/SaveBackups")
-    private val saves = SwitchSaves(backupRoot)
+    private val backups = SaveBackups(backupRoot)
+    private val finder = SaveFinder(backups)
     val covers = CoverLoader(context.cacheDir)
 
     var groups by mutableStateOf<List<EmulatorSaves>>(emptyList())
@@ -83,34 +86,31 @@ class SavesController(private val context: Context, private val scope: Coroutine
         val storages = Storages.list(context)
         // iiSU's art: walked once per app start (about 0.5 s on the Thor), then kept.
         val index = art ?: ArtIndex.build(storages.map { it.root }).also { art = it }
-        val romNames = romFileNames(storages)
-        val names = index.namesByTitleId + SwitchSaves.namesFromFileNames(romNames.values.toList())
-        val scan = saves.find(androidData, names)
+        // ROM files per (system, name rule) of the known emulators, by save ID: give names and covers.
+        val libraries = Libraries.find(storages)
+        val roms = Emulators.ALL.map { it.system to it.names }.distinct().associateWith { (system, rule) ->
+            GameNames.romsById(rule, romFileNames(libraries, system))
+        }
+        val names = index.namesByTitleId + roms.flatMap { (key, byId) -> GameNames.namesFromRoms(key.second, byId).entries }.associate { it.toPair() }
+        val scan = finder.find(androidData, names)
         val groups = scan.saves.groupBy { it.emulator }.map { (emulator, list) -> EmulatorSaves(emulator, list) }
         val covers = scan.saves.mapNotNull { save ->
-            index.find(listOf("switch"), romNames[save.titleId], save.titleId)?.let { save.key to CoverRef(it, this.covers.key(it)) }
+            val rom = roms[save.emulator.system to save.emulator.names]?.get(save.titleId)
+            index.find(listOf(save.emulator.system), rom, save.titleId)?.let { save.key to CoverRef(it, this.covers.key(it)) }
         }.toMap()
         return Loaded(groups, null, scan.notes, covers)
     }
 
-    /** ROM file names in the Switch folders of all libraries, by base title ID (base game files only). */
-    private fun romFileNames(storages: List<StorageRoot>): Map<String, String> {
-        val result = mutableMapOf<String, String>()
-        for (library in Libraries.find(storages)) {
-            val folder = library.folderFor("switch") ?: continue
-            for (name in File(library.path, folder).list().orEmpty()) {
-                val id = Classifier.switchId(name) ?: continue
-                val (base, rank) = SwitchSaves.baseTitleId(id, name) ?: continue
-                if (rank == 0) result.putIfAbsent(base, name)
-            }
-        }
-        return result
+    /** File names in the [system] folders of all [libraries], in library order. */
+    private fun romFileNames(libraries: List<GameLibrary>, system: String): List<String> = libraries.flatMap { library ->
+        val folder = library.folderFor(system) ?: return@flatMap emptyList()
+        File(library.path, folder).list().orEmpty().toList()
     }
 
-    fun backUp(entry: SaveEntry) = runBusy("Backed up ${entry.name}.") { saves.backUp(entry) }
+    fun backUp(entry: SaveEntry) = runBusy("Backed up ${entry.name}.") { backups.backUp(entry) }
 
     fun restore(entry: SaveEntry, backup: Backup) =
-        runBusy("Restored ${entry.name}. The save before it is in the backups too.") { saves.restore(entry, backup) }
+        runBusy("Restored ${entry.name}. The save before it is in the backups too.") { backups.restore(entry, backup) }
 
     private fun runBusy(success: String, work: () -> Unit) {
         if (busy) return

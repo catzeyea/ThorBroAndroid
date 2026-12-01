@@ -1,0 +1,148 @@
+package dev.catzeyea.thorbro.android.saves
+
+import dev.catzeyea.thorbro.android.files.FileNames
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Backups of saves: list, back up, restore. No sync with the PC, no import.
+ *
+ * Layout: `ThorBro/SaveBackups/<game>/<yyyy-MM-dd_HH-mm-ss>/` with the save in `save/` and a
+ * `backup.json` that says where it came from. A save folder's content goes into `save/`; a save
+ * that is one file goes in as `save/<file name>`. backup.json has the fields titleId, name,
+ * emulator, source, time and note, in this order (the format of the first Switch-only version).
+ */
+class SaveBackups(private val backupRoot: File) {
+
+    companion object {
+        const val META = "backup.json"
+        const val SAVE_DIR = "save"
+        const val NEW_SUFFIX = ".thorbro-new"
+        const val OLD_SUFFIX = ".thorbro-old"
+
+        fun folderSize(dir: File): Long = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+        fun fileCount(dir: File): Int = dir.walkTopDown().count { it.isFile }
+
+        /**
+         * Key of a save's backups in [backupIndex]: "<package>/<ID>", the ID in upper case (Switch IDs
+         * are hex; file names on the Thor's storage are case-insensitive).
+         */
+        fun indexKey(packageName: String, id: String): String = "$packageName/${id.uppercase()}"
+    }
+
+    /**
+     * All backups by [indexKey], newest first. One pass over the backup folder: every
+     * backup.json is read once, never per save.
+     */
+    fun backupIndex(): Map<String, List<Backup>> {
+        val result = mutableMapOf<String, MutableList<Backup>>()
+        for (game in backupRoot.listFiles().orEmpty()) {
+            for (dir in game.listFiles().orEmpty()) {
+                val meta = runCatching { Json.parseToJsonElement(File(dir, META).readText()).jsonObject }.getOrNull() ?: continue
+                val id = meta["titleId"]?.jsonPrimitive?.content ?: continue
+                val pkg = meta["emulator"]?.jsonPrimitive?.content ?: continue
+                val time = meta["time"]?.jsonPrimitive?.content?.toLongOrNull() ?: continue
+                if (!File(dir, SAVE_DIR).isDirectory) continue
+                result.getOrPut(indexKey(pkg, id)) { mutableListOf() } += Backup(dir, time, meta["note"]?.jsonPrimitive?.content.orEmpty())
+            }
+        }
+        return result.mapValues { (_, list) -> list.sortedByDescending { it.time } }
+    }
+
+    private fun gameDir(name: String) = File(backupRoot, FileNames.safeName(name))
+
+    /** Copies the save into a new backup folder and checks the copy. Returns the backup folder. */
+    fun backUp(save: SaveEntry, time: Long = System.currentTimeMillis(), note: String = ""): File {
+        val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(Date(time))
+        var dir = File(gameDir(save.name), stamp)
+        var n = 2
+        while (dir.exists()) dir = File(gameDir(save.name), "$stamp.${n++}")
+        val target = File(dir, SAVE_DIR)
+        if (save.path.isFile) {
+            Files.createDirectories(target.toPath())
+            copyFileChecked(save.path, File(target, save.path.name))
+        } else {
+            copyTreeChecked(save.path, target)
+        }
+        val meta = JsonObject(
+            mapOf(
+                "titleId" to JsonPrimitive(save.titleId),
+                "name" to JsonPrimitive(save.name),
+                "emulator" to JsonPrimitive(save.emulator.packageName),
+                "source" to JsonPrimitive(save.path.path),
+                "time" to JsonPrimitive(time.toString()),
+                "note" to JsonPrimitive(note),
+            ),
+        )
+        File(dir, META).writeText(meta.toString())
+        return dir
+    }
+
+    /**
+     * Puts [backup] back. First backs up the current save (note "before restore"), then builds the
+     * new save next to the old one (`<name>.thorbro-new`), checks it, and only then swaps them (the
+     * old one becomes `<name>.thorbro-old` and is deleted at the end). If the swap fails, the old
+     * save is put back. Works for save folders and save files. Not for emulators with a
+     * [EmulatorSpec.restoreNote] (Peanuts).
+     */
+    fun restore(save: SaveEntry, backup: Backup, time: Long = System.currentTimeMillis()) {
+        if (!save.emulator.canRestore) throw IOException(save.emulator.restoreNote)
+        val isFile = save.path.isFile
+        val source = if (isFile) File(backup.saveDir, save.path.name) else backup.saveDir
+        if (if (isFile) !source.isFile else !source.isDirectory) throw IOException("This backup is gone")
+        backUp(save, time, note = "before restore")
+        val parent = save.path.parentFile ?: throw IOException("Invalid save folder")
+        val fresh = File(parent, save.path.name + NEW_SUFFIX)
+        val old = File(parent, save.path.name + OLD_SUFFIX)
+        if (fresh.exists()) deleteTree(fresh, parent)
+        if (old.exists()) throw IOException("${old.name} is left over from an earlier restore. Check it first.")
+        if (isFile) copyFileChecked(source, fresh) else copyTreeChecked(source, fresh)
+        Files.move(save.path.toPath(), old.toPath())
+        try {
+            Files.move(fresh.toPath(), save.path.toPath())
+        } catch (e: IOException) {
+            Files.move(old.toPath(), save.path.toPath())
+            throw e
+        }
+        deleteTree(old, parent)
+    }
+
+    /** Copies one file; fails if the target exists or the copy has another size. */
+    private fun copyFileChecked(from: File, to: File) {
+        if (to.exists()) throw IOException("${to.path} already exists")
+        Files.copy(from.toPath(), to.toPath())
+        if (to.length() != from.length()) throw IOException("Copy of ${from.name} is incomplete")
+    }
+
+    /** Copies a folder tree; fails if the target exists or a copied file has another size. */
+    private fun copyTreeChecked(from: File, to: File) {
+        if (to.exists()) throw IOException("${to.path} already exists")
+        for (file in from.walkTopDown()) {
+            val relative = file.relativeTo(from)
+            val target = File(to, relative.path)
+            if (file.isDirectory) {
+                Files.createDirectories(target.toPath())
+            } else {
+                Files.copy(file.toPath(), target.toPath())
+                if (target.length() != file.length()) throw IOException("Copy of ${file.name} is incomplete")
+            }
+        }
+    }
+
+    /** Deletes [dir] (a folder or a file), but only if it is a `.thorbro-new` / `.thorbro-old` entry inside [parent]. */
+    private fun deleteTree(dir: File, parent: File) {
+        val ours = dir.name.endsWith(NEW_SUFFIX) || dir.name.endsWith(OLD_SUFFIX)
+        require(ours && dir.parentFile?.absoluteFile == parent.absoluteFile) { "Refusing to delete ${dir.path}" }
+        dir.walkBottomUp().forEach { Files.deleteIfExists(it.toPath()) }
+    }
+}
