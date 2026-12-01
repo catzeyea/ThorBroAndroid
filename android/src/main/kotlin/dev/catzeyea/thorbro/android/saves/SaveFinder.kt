@@ -39,5 +39,10 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
 
     private fun matches(rule: IdRule, name: String): Boolean = when (rule) {
         IdRule.SwitchTitleId -> Classifier.isApplicationId(name)
+        IdRule.VitaTitleId -> VITA_ID.matches(name)
+    }
+
+    private companion object {
+        val VITA_ID = Regex(IdRule.VitaTitleId.PATTERN)
     }
 }

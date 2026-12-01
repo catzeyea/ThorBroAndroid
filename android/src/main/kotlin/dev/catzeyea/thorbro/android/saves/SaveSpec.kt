@@ -45,12 +45,20 @@ sealed interface UnitRule {
 sealed interface IdRule {
     /** A Switch title ID in the application range ([dev.catzeyea.thorbro.android.files.Classifier.isApplicationId]). */
     data object SwitchTitleId : IdRule
+
+    /** A PS Vita title ID: four capital letters and five digits, e.g. `PCSE01505`. */
+    data object VitaTitleId : IdRule {
+        const val PATTERN = "[A-Z]{4}[0-9]{5}"
+    }
 }
 
 /** How a save is matched to a game name (and cover). */
 sealed interface NameRule {
     /** The title ID in the ROM file names of the switch folder ([GameNames.namesFromFileNames]). */
     data object SwitchTitleIdInRomName : NameRule
+
+    /** The title ID in square brackets in the ROM file names of the psvita folder ([GameNames.romsById]). */
+    data object VitaTitleIdInRomName : NameRule
 }
 
 /** One backup of a save. The save itself is in [saveDir]: the save folder's content, or the save file. */
@@ -61,7 +69,7 @@ data class Backup(val dir: File, val time: Long, val note: String) {
 /**
  * One game's save in one emulator, with its backups (newest first). [path] is the save folder, or
  * the save file for emulators that keep one file per game. [titleId] is the save's ID (a Switch
- * title ID for Switch emulators); the name is kept for backup.json.
+ * title ID for Switch emulators, a Vita title ID for Vita3K); the name is kept for backup.json.
  */
 data class SaveEntry(
     val titleId: String,

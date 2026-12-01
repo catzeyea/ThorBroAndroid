@@ -22,5 +22,11 @@ object Emulators {
             "dev.nxnative.android.peanuts", "Peanuts", "switch",
             RootRule.AppData("files/saves"), SWITCH_SAVES, NameRule.SwitchTitleIdInRomName, PEANUTS_NOTE,
         ),
+        // Vita3K: one folder per game, of user 00 only (the other ux0/user folders are not read).
+        EmulatorSpec(
+            "org.vita3k.emulator", "Vita3K", "psvita",
+            RootRule.AppData("files/vita/ux0/user/00/savedata"),
+            UnitRule.FolderPerId(IdRule.VitaTitleId), NameRule.VitaTitleIdInRomName,
+        ),
     )
 }

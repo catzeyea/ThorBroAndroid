@@ -42,7 +42,8 @@ class ArtIndex private constructor(
     companion object {
         const val CONSOLES = "Android/media/com.iisulauncher/iiSULauncher/assets/media/roms/consoles"
         private val ICON = Regex("(?i)^icon\\.(jpg|jpeg|png|webp)$")
-        private val EXT = Regex("^[A-Za-z0-9]{1,5}$")
+        /** ROM extensions to cut off: up to 5 characters (the PC's rule), and the longer `.psvita`. */
+        private val EXT = Regex("^([A-Za-z0-9]{1,5}|(?i:psvita))$")
 
         val EMPTY = ArtIndex(emptyMap(), emptyMap(), emptyMap(), emptyMap())
 
