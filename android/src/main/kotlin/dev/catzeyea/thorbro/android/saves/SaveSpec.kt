@@ -51,21 +51,35 @@ sealed interface RootRule {
     data class NextToRoms(val appData: List<String>) : RootRule
 }
 
-/** What one save is, inside the root. */
+/** What one save is, inside the root. [id]: what the save's ID looks like. */
 sealed interface UnitRule {
-    /** One folder per game, named by its ID. Other entries next to them (files, other names) are ignored. */
-    data class FolderPerId(val id: IdRule) : UnitRule
+    val id: IdRule
+
+    /**
+     * One folder per game, named by its ID. Other entries next to them (files, other names) are ignored.
+     *
+     * [inner]: the save is this folder inside the game's folder (`data` for Azahar and Dolphin, whose
+     * game folders also hold installed content). A game folder without it has no save and is skipped.
+     * Null: the game's folder itself is the save.
+     *
+     * With a [IdRule.SplitTitleId], the game folders sit one level deeper, in the rule's
+     * [IdRule.SplitTitleId.highs] folders below the root (`<root>/<high>/<low>/<inner>`).
+     */
+    data class FolderPerId(override val id: IdRule, val inner: String? = null) : UnitRule
 
     /**
      * One file per game, ending in [extension] (e.g. `Game (Europe).sav`); the ID is the file name
      * without it. Folders and other files next to them are ignored.
      */
-    data class FilePerSave(val extension: String, val id: IdRule) : UnitRule
+    data class FilePerSave(val extension: String, override val id: IdRule) : UnitRule
 }
 
 /** What a save's ID looks like. [upperCase]: the ID is stored in upper case (title IDs), else as written. */
 sealed interface IdRule {
     val upperCase: Boolean get() = true
+
+    /** How the UI shows a save's ID [id] (as its name, when there is no name): as it is, apart from [WiiTitleId]. */
+    fun displayId(id: String): String = id
 
     /** A Switch title ID in the application range ([dev.catzeyea.thorbro.android.files.Classifier.isApplicationId]). */
     data object SwitchTitleId : IdRule
@@ -78,6 +92,51 @@ sealed interface IdRule {
     /** Any file name (melonDS: the ROM's name). Kept as written, also in backup.json. */
     data object FileName : IdRule {
         override val upperCase: Boolean get() = false
+    }
+
+    /**
+     * A 16 digit title ID that is kept as two folders, `<high>/<low>`, 8 hex digits each, in lower
+     * case on disk (Azahar: `title/00040000/00055d00`, Dolphin: `title/00010000/524b3550`). The root
+     * is the `title` folder; only the [highs] folders in it are read. The save's ID is high + low in
+     * upper case ([titleId]), also in backup.json.
+     */
+    sealed interface SplitTitleId : IdRule {
+        val highs: List<String>
+
+        /** The 16 digit title ID of the folders [high] and [low], or null if they are not two 8 digit hex names. */
+        fun titleId(high: String, low: String): String? =
+            if (HEX8.matches(high) && HEX8.matches(low)) (high + low).uppercase() else null
+
+        private companion object {
+            val HEX8 = Regex("[0-9A-Fa-f]{8}")
+        }
+    }
+
+    /** A 3DS application (`00040000`): Azahar's `sdmc/Nintendo 3DS/<id0>/<id1>/title`. */
+    data object N3dsTitleId : SplitTitleId {
+        const val APPLICATIONS = "00040000"
+        override val highs: List<String> = listOf(APPLICATIONS)
+    }
+
+    /** A Wii disc game (`00010000`) or WiiWare / Virtual Console title (`00010001`): Dolphin's `Wii/title`. */
+    data object WiiTitleId : SplitTitleId {
+        const val DISC = "00010000"
+        const val DOWNLOADED = "00010001"
+        override val highs: List<String> = listOf(DISC, DOWNLOADED)
+
+        /**
+         * The 4 character game ID in the low half (`00010000524B3550` -> `RK5P`), or null if the
+         * low half is not 4 capital letters or digits.
+         */
+        fun gameId(titleId: String): String? {
+            if (titleId.length != 16) return null
+            val text = titleId.substring(8).chunked(2).map { it.toIntOrNull(16)?.toChar() ?: return null }.joinToString("")
+            return text.takeIf { GAME_ID.matches(it) }
+        }
+
+        private val GAME_ID = Regex("[A-Z0-9]{4}")
+
+        override fun displayId(id: String): String = gameId(id) ?: id
     }
 }
 
@@ -106,7 +165,8 @@ data class Backup(val dir: File, val time: Long, val note: String) {
  * One game's save in one emulator, with its backups (newest first). [path] is the save folder, or
  * the save file for emulators that keep one file per game. [titleId] is the save's ID (a Switch
  * title ID for Switch emulators, a Vita title ID for Vita3K, the file name without `.sav` for
- * melonDS); the name is kept for backup.json. [rom]: the ROM file name next to the save, if the
+ * melonDS, the 16 digit title ID for 3DS and Wii); the name is kept for backup.json. For a
+ * [UnitRule.FolderPerId] with an `inner` folder, [path] is that folder (`…/<low>/data`). [rom]: the ROM file name next to the save, if the
  * finder found it there ([NameRule.RomNextToSave]); used for the cover.
  */
 data class SaveEntry(
@@ -118,6 +178,10 @@ data class SaveEntry(
     val rom: String? = null,
 ) {
     val lastBackup: Long? get() = backups.firstOrNull()?.time
+
+    /** How the UI shows the ID: for Wii saves the game ID (`RK5P`), else [titleId] ([IdRule.displayId]). */
+    val displayId: String get() = emulator.unit.id.displayId(titleId)
+
     val key: String get() = "${emulator.packageName}/$titleId"
 }
 

@@ -20,6 +20,7 @@ import java.util.Locale
  * `backup.json` that says where it came from. A save folder's content goes into `save/`; a save
  * that is one file goes in as `save/<file name>`. backup.json has the fields titleId, name,
  * emulator, source, time and note, in this order (the format of the first Switch-only version).
+ * Reading ignores fields it doesn't know, so a later version can add optional ones (3DS extdata).
  */
 class SaveBackups(private val backupRoot: File) {
 
