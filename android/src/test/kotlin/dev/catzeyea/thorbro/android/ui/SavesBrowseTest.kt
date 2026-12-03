@@ -6,13 +6,14 @@ import dev.catzeyea.thorbro.android.saves.Emulators
 import dev.catzeyea.thorbro.android.saves.SaveEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Level, focus, marks and the emulator filter of the Saves tab, as plain state. */
+/** Level, focus and marks of the Saves tab, as plain state. */
 class SavesBrowseTest {
 
     private fun emulator(label: String) = Emulators.ALL.single { it.label == label }
@@ -88,10 +89,9 @@ class SavesBrowseTest {
     }
 
     @Test
-    fun `opening a console starts without marks and with All emulators`() {
-        val browse = SavesBrowse().open(switch).toggleMark(zelda.key).nextFilter(switch).back().back().open(switch)
+    fun `opening a console starts without marks`() {
+        val browse = SavesBrowse().open(switch).toggleMark(zelda.key).back().back().open(switch)
         assertTrue(browse.marked.isEmpty())
-        assertNull(browse.filter)
     }
 
     @Test
@@ -108,39 +108,29 @@ class SavesBrowseTest {
     }
 
     @Test
-    fun `the emulator button cycles All, Eden, Eden Duo, Peanuts and back to All`() {
-        var browse = SavesBrowse().open(switch)
-        val seen = mutableListOf(browse.filterLabel(switch))
-        repeat(4) {
-            browse = browse.nextFilter(switch)
-            seen += browse.filterLabel(switch)
-        }
-        assertEquals(listOf("All emulators", "Eden", "Eden Duo", "Peanuts", "All emulators"), seen)
-        assertEquals(listOf(zeldaDuo.key), browse.nextFilter(switch).nextFilter(switch).shown(switch).map { it.key })
+    fun `the same game in two emulators is two entries - own key, own mark, own focus`() {
+        assertEquals(zelda.titleId, zeldaDuo.titleId)
+        assertNotEquals(zelda.key, zeldaDuo.key)
+        val marked = SavesBrowse().open(switch).toggleMark(zeldaDuo.key)
+        assertEquals(setOf(zeldaDuo.key), marked.marked)
+        assertEquals(listOf(zeldaDuo.key), marked.backupTargets(switch).map { it.key })
+        // Back from the game detail of the Eden Duo entry: focus goes to that entry, not to Eden's.
+        assertEquals(2, marked.focusGame(zeldaDuo.key).focusIndex(switch))
     }
 
     @Test
-    fun `a console with one emulator has no emulator choice`() {
-        assertFalse(SavesBrowse.hasEmulatorChoice(vita))
-        assertTrue(SavesBrowse.hasEmulatorChoice(switch))
-        val browse = SavesBrowse().open(vita)
-        assertSame(browse, browse.nextFilter(vita))
-        assertEquals("Vita3K", browse.filterLabel(vita))
-    }
-
-    @Test
-    fun `marks stay when the emulator changes, and Back up takes all marked games of the console`() {
-        val browse = SavesBrowse().open(switch).toggleMark(zelda.key).toggleMark(kirby.key).nextFilter(switch)
-        assertEquals(setOf(zelda.key, kirby.key), browse.marked)
+    fun `Back up takes all marked entries of all sections, in screen order`() {
+        val browse = SavesBrowse().open(switch).toggleMark(kirby.key).toggleMark(zelda.key)
         assertEquals(listOf(zelda.key, kirby.key), browse.backupTargets(switch).map { it.key })
     }
 
     @Test
-    fun `Mark all marks what is shown and is done when everything shown is marked`() {
-        val browse = SavesBrowse().open(switch).nextFilter(switch) // Eden
+    fun `Mark all marks every entry of every section and is done then`() {
+        val browse = SavesBrowse().open(switch)
         assertFalse(browse.allShownMarked(switch))
         val all = browse.markAll(switch)
-        assertEquals(setOf(mario.key, zelda.key), all.marked)
+        assertEquals(setOf(mario.key, zelda.key, zeldaDuo.key, kirby.key), all.marked)
+        assertEquals(4, all.backupTargets(switch).size)
         assertTrue(all.allShownMarked(switch))
     }
 
@@ -171,21 +161,18 @@ class SavesBrowseTest {
     }
 
     @Test
-    fun `after a refresh a console that can no longer be opened goes back to level 1, a gone filter to All`() {
+    fun `after a refresh a console that can no longer be opened goes back to level 1`() {
         val browse = SavesBrowse().open(vita)
         val pruned = browse.prune(groupByConsole(emptyList(), listOf(eden)))
         assertNull(pruned.open)
         assertEquals(Console.Vita, pruned.consoleFocus)
-
-        val filtered = SavesBrowse().open(switch).nextFilter(switch).nextFilter(switch).nextFilter(switch) // Peanuts
-        val noPeanuts = groupByConsole(listOf(EmulatorSaves(eden, listOf(mario))), listOf(eden, edenDuo))
-        assertNull(filtered.prune(noPeanuts).filter)
     }
 
     @Test
-    fun `the focus index falls back to the first shown game`() {
-        val browse = SavesBrowse().open(switch).focusGame(kirby.key).nextFilter(switch) // Eden: kirby not shown
-        assertEquals(0, browse.focusIndex(switch))
+    fun `the focus index falls back to the first game when the focused one is gone`() {
+        val browse = SavesBrowse().open(switch).focusGame(kirby.key)
+        val withoutPeanuts = groupByConsole(listOf(EmulatorSaves(eden, listOf(mario, zelda))), listOf(eden)).first()
+        assertEquals(0, browse.focusIndex(withoutPeanuts))
         assertEquals(-1, SavesBrowse().open(vita).focusIndex(groupByConsole(emptyList(), listOf(vita3k)).single { it.console == Console.Vita }))
     }
 }

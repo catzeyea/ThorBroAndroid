@@ -118,4 +118,22 @@ class SaveConsolesTest {
         assertEquals("Flycast", consoles.last().emulatorNames)
         assertEquals(8, consoles.size)
     }
+
+    @Test
+    fun `level 2 has one section per emulator with saves, headings only from two of them`() {
+        val groups = listOf(
+            EmulatorSaves(eden, listOf(save("0100000000010000", eden))),
+            EmulatorSaves(edenDuo, listOf(save("0100000000010000", edenDuo), save("0100000000020000", edenDuo))),
+        )
+        val switch = byConsole(groupByConsole(groups, listOf(eden, edenDuo, peanuts))).getValue(Console.Switch)
+        assertEquals(listOf("Eden", "Eden Duo"), switch.sections.map { it.emulator.label }) // Peanuts: no saves, no section
+        assertTrue(switch.showsHeadings)
+
+        val vita = byConsole(groupByConsole(listOf(EmulatorSaves(vita3k, listOf(save("PCSE00001", vita3k)))), listOf(vita3k))).getValue(Console.Vita)
+        assertEquals(1, vita.sections.size)
+        assertFalse(vita.showsHeadings)
+
+        val onlyEden = byConsole(groupByConsole(groups.take(1), listOf(eden, edenDuo))).getValue(Console.Switch)
+        assertFalse(onlyEden.showsHeadings) // Eden Duo installed, but without saves
+    }
 }

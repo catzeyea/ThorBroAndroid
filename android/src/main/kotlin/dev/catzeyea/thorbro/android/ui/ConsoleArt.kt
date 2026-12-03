@@ -11,6 +11,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import dev.catzeyea.thorbro.android.saves.EmulatorSpec
+import dev.catzeyea.thorbro.android.saves.Emulators
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
@@ -54,3 +56,14 @@ private fun consoleColor(console: Console): Color = when (console) {
     Console.WiiU -> ThorColors.Sage
     Console.Other -> ThorColors.Mute
 }
+
+/**
+ * The colour of an emulator's section heading in the Saves tab. Fixed per emulator (by its place in
+ * [Emulators.ALL]), so Eden is always orange and Eden Duo always sage.
+ */
+fun emulatorColor(emulator: EmulatorSpec): Color =
+    EMULATOR_COLORS[Math.floorMod(Emulators.ALL.indexOf(emulator), EMULATOR_COLORS.size)]
+
+private val EMULATOR_COLORS = listOf(
+    ThorColors.Orange, ThorColors.Sage, ThorColors.Danger, Color(0xFF8FA3B8), Color(0xFFB3A0C4), Color(0xFFD9CFA8), Color(0xFF8FA7A0),
+)
