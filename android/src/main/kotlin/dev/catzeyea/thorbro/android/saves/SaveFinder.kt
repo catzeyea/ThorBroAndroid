@@ -36,12 +36,8 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
             val first = mutableMapOf<String, File>()
             for (root in roots) {
                 val listing = root.listFiles().orEmpty().toList()
-                for (path in units(listing, emulator.unit)) {
-                    val raw = when (val unit = emulator.unit) {
-                        is UnitRule.FolderPerId -> path.name
-                        is UnitRule.FilePerSave -> path.name.removeSuffix(unit.extension)
-                    }
-                    val id = if (idRule(emulator.unit).upperCase) raw.uppercase() else raw
+                for ((path, raw) in units(root, listing, emulator.unit)) {
+                    val id = if (emulator.unit.id.upperCase) raw.uppercase() else raw
                     val key = SaveBackups.indexKey(emulator.packageName, id)
                     if (emulator.root is RootRule.NextToRoms) {
                         val earlier = first.putIfAbsent(key, path)
@@ -55,7 +51,7 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
                         ?.let { GameNames.romNextToSave(raw, it.extension, listing) }
                     val name = when (emulator.names) {
                         NameRule.RomNextToSave -> rom?.let(GameNames::romTitle)?.takeIf { it.isNotEmpty() } ?: raw
-                        else -> names[id] ?: id
+                        else -> names[id] ?: emulator.unit.id.displayId(id)
                     }
                     saves += SaveEntry(id, name, emulator, path, index[key].orEmpty(), rom)
                 }
@@ -87,21 +83,36 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
         }
     }
 
-    /** The saves among the entries of one root folder. */
-    private fun units(listing: List<File>, unit: UnitRule): List<File> = when (unit) {
-        is UnitRule.FolderPerId -> listing.filter { it.isDirectory && matches(unit.id, it.name) }
-        is UnitRule.FilePerSave -> listing.filter { it.name.length > unit.extension.length && it.name.endsWith(unit.extension) && it.isFile }
+    /**
+     * The saves in one root folder ([listing]: its entries), each with its raw ID (the folder or file
+     * name, or for a [IdRule.SplitTitleId] the 16 digit title ID).
+     */
+    private fun units(root: File, listing: List<File>, unit: UnitRule): List<Pair<File, String>> = when (unit) {
+        is UnitRule.FolderPerId -> gameFolders(root, listing, unit.id).mapNotNull { (folder, raw) ->
+            val save = unit.inner?.let { File(folder, it) } ?: folder
+            if (save.isDirectory) save to raw else null
+        }
+        is UnitRule.FilePerSave -> listing
+            .filter { it.name.length > unit.extension.length && it.name.endsWith(unit.extension) && it.isFile }
+            .map { it to it.name.removeSuffix(unit.extension) }
     }
 
-    private fun idRule(unit: UnitRule): IdRule = when (unit) {
-        is UnitRule.FolderPerId -> unit.id
-        is UnitRule.FilePerSave -> unit.id
+    /** The game folders of [FolderPerId][UnitRule.FolderPerId]: directly in the root, or `<high>/<low>` for split title IDs. */
+    private fun gameFolders(root: File, listing: List<File>, rule: IdRule): List<Pair<File, String>> = when (rule) {
+        is IdRule.SplitTitleId -> rule.highs.flatMap { high ->
+            File(root, high).listFiles().orEmpty().filter { it.isDirectory }.mapNotNull { low ->
+                rule.titleId(high, low.name)?.let { low to it }
+            }
+        }
+        else -> listing.filter { it.isDirectory && matches(rule, it.name) }.map { it to it.name }
     }
 
     private fun matches(rule: IdRule, name: String): Boolean = when (rule) {
         IdRule.SwitchTitleId -> Classifier.isApplicationId(name)
         IdRule.VitaTitleId -> VITA_ID.matches(name)
         IdRule.FileName -> true
+        // Matched per half in gameFolders.
+        is IdRule.SplitTitleId -> false
     }
 
     private companion object {
