@@ -165,4 +165,12 @@ class SaveEngineTest {
         )
         for ((id, name) in cases) assertEquals("$id $name", oldBaseTitleId(id, name), Classifier.baseTitleId(id, name))
     }
+
+    @Test
+    fun `the scan lists the installed emulators, also those without saves, in Emulators ALL order`() {
+        peanutsSave("0100646009FBE000")
+        File(androidData, "dev.eden.eden_emulator/files").mkdirs() // installed, no NAND, no saves
+        val installed = SaveFinder(SaveBackups(backups)).find(androidData, emptyMap(), SavePlaces(installed = setOf(Emulators.MELONDS_PACKAGE))).installed
+        assertEquals(listOf("Eden", "Peanuts", "melonDS"), installed.map { it.label })
+    }
 }

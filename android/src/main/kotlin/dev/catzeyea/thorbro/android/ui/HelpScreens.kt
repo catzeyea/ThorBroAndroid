@@ -141,9 +141,10 @@ fun HelpScreen(entry: FocusRequester) {
     OnControllerKeys { false }
     Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(24.du)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.du)) {
-            HelpCard("Start", HelpTexts.START, emptyList(), Modifier.weight(1f))
-            HelpCard("Saves", HelpTexts.SAVES, listOf("A" to "open", "X" to "restore"), Modifier.weight(1f))
-            HelpCard("Stream", HelpTexts.STREAM, listOf("A" to "connect"), Modifier.weight(1f))
+            // Saves has the longest text and three keys: it gets more height than the other two.
+            HelpCard("Start", HelpTexts.START, emptyList(), Modifier.weight(0.9f))
+            HelpCard("Saves", HelpTexts.SAVES, HelpTexts.SAVES_KEYS, Modifier.weight(1.25f))
+            HelpCard("Stream", HelpTexts.STREAM, listOf("A" to "connect"), Modifier.weight(0.85f))
         }
         val interaction = remember { MutableInteractionSource() }
         HelpCard(

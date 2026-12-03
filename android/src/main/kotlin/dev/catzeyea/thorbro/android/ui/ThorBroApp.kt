@@ -255,13 +255,25 @@ private fun filesHints(files: FilesController, switchTab: Hint): List<Hint> = wh
     )
 }
 
+/** Saves tab: level 1 (console cards), level 2 in the covers or in the options bar. */
+private fun savesHints(saves: SavesController, switchTab: Hint): List<Hint> {
+    val browse = saves.browse
+    if (browse.open == null) return listOf(Hint(A, "Open console"), Hint(Y, "Menu"), switchTab)
+    val back = Hint(B, if (browse.marked.isNotEmpty()) "Clear marks" else "Back")
+    return if (saves.optionsFocused) {
+        listOf(Hint(A, "Select"), back, switchTab)
+    } else {
+        listOf(Hint(A, "Open game"), back, Hint(X, "Mark"), Hint(RIGHT, "Options bar"), Hint(Y, "Menu"), switchTab)
+    }
+}
+
 private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controllers): List<Hint> {
     val switchTab = Hint(SHOULDERS, "Switch tab")
     return when (subScreen) {
         null -> when (tab) {
             AppTab.Start -> listOf(Hint(Y, "Menu"), switchTab)
             AppTab.Files -> filesHints(controllers.files, switchTab)
-            AppTab.Saves -> listOf(Hint(A, "Open game"), Hint(Y, "Menu"), switchTab)
+            AppTab.Saves -> savesHints(controllers.saves, switchTab)
             AppTab.Stream -> listOf(Hint(A, "Select"), Hint(Y, "Menu"), switchTab)
         }
         SubScreen.Menu -> listOf(Hint(A, "Open"), Hint(B, "Close"))

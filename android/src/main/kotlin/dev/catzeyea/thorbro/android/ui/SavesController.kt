@@ -57,7 +57,10 @@ fun groupSaves(scan: SavesScan): List<EmulatorSaves> {
         }
 }
 
-/** State of the Saves tab: saves grouped by emulator, covers, Back up and Restore, chosen save folders. */
+/**
+ * State of the Saves tab: saves grouped by emulator and by console, where the user is in the tab
+ * ([browse]), covers, Back up and Restore, chosen save folders.
+ */
 class SavesController(
     private val context: Context,
     private val scope: CoroutineScope,
@@ -74,6 +77,13 @@ class SavesController(
 
     var groups by mutableStateOf<List<EmulatorSaves>>(emptyList())
         private set
+    /** The console cards of level 1 ([groupByConsole]). */
+    var consoles by mutableStateOf<List<ConsoleSaves>>(emptyList())
+        private set
+    /** Level, focus, marks and emulator choice of the tab. Kept here, so it survives the game detail and tab switches. */
+    var browse by mutableStateOf(SavesBrowse())
+    /** Focus is in the options bar of level 2 (for the hint bar). */
+    var optionsFocused by mutableStateOf(false)
     var loading by mutableStateOf(false)
         private set
     /** Message when nothing can be listed (e.g. Android/data not readable). */
@@ -87,8 +97,6 @@ class SavesController(
         private set
     /** The folder open in "Choose folder" (null = the list of storages). */
     var chooserDir by mutableStateOf<File?>(null)
-    /** The tile that gets focus when the tab is shown (the last one that had it). */
-    var focusedKey: String? = null
     /** A backup or restore is running. */
     var busy by mutableStateOf(false)
         private set
@@ -104,6 +112,8 @@ class SavesController(
         scope.launch {
             val result = withContext(Dispatchers.IO) { load() }
             groups = result.groups
+            consoles = groupByConsole(result.groups, result.installed)
+            browse = browse.prune(consoles)
             problem = result.problem
             notes = result.notes
             coverFiles = result.covers
@@ -116,6 +126,7 @@ class SavesController(
         val problem: String?,
         val notes: List<String>,
         val covers: Map<String, CoverRef>,
+        val installed: List<EmulatorSpec> = emptyList(),
     )
 
     private fun load(): Loaded {
@@ -139,7 +150,7 @@ class SavesController(
             val rom = save.rom ?: roms[save.emulator.system to save.emulator.names]?.get(save.titleId)
             index.find(listOf(save.emulator.system), rom, save.titleId)?.let { save.key to CoverRef(it, this.covers.key(it)) }
         }.toMap()
-        return Loaded(groups, null, scan.notes, covers)
+        return Loaded(groups, null, scan.notes, covers, scan.installed)
     }
 
     /** File names in the [system] folders of all [libraries], in library order. */
@@ -156,6 +167,37 @@ class SavesController(
     }
 
     fun backUp(entry: SaveEntry) = runBusy("Backed up ${entry.name}.") { backups.backUp(entry) }
+
+    /**
+     * "Back up (n)": backs up [entries] one after the other, each as [backUp] does. One message at the
+     * end; a failed save does not stop the others. When all worked, the marks are cleared.
+     */
+    fun backUpMany(entries: List<SaveEntry>) {
+        if (busy || entries.isEmpty()) return
+        busy = true
+        scope.launch {
+            val failed = withContext(Dispatchers.IO) {
+                entries.mapNotNull { entry -> runCatching { backups.backUp(entry) }.exceptionOrNull()?.let { entry to it } }
+            }
+            busy = false
+            val done = entries.size - failed.size
+            if (failed.isEmpty()) {
+                browse = browse.clearMarks()
+                notify(if (done == 1) "Backed up ${entries.single().name}." else "Backed up $done saves.", false)
+            } else {
+                val (entry, error) = failed.first()
+                notify("$done backed up, ${failed.size} failed: ${entry.name}: ${error.message ?: "failed"}", true)
+            }
+            refresh()
+        }
+    }
+
+    /** B on the tab: clears the marks or goes back to level 1. False if there was nothing to do. */
+    fun back(): Boolean {
+        if (!browse.canGoBack) return false
+        browse = browse.back()
+        return true
+    }
 
     fun restore(entry: SaveEntry, backup: Backup) =
         runBusy("Restored ${entry.name}. The save before it is in the backups too.") { backups.restore(entry, backup) }

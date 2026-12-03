@@ -1,11 +1,14 @@
 package dev.catzeyea.thorbro.android.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,28 +22,50 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,27 +75,33 @@ import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.CoverLoader
 import dev.catzeyea.thorbro.android.saves.Backup
-import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
+import dev.catzeyea.thorbro.android.ui.components.ButtonGlyph
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ListRow
+import dev.catzeyea.thorbro.android.ui.components.OptionButton
+import dev.catzeyea.thorbro.android.ui.components.OptionItem
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.hardShadow
 import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
+import dev.catzeyea.thorbro.android.ui.navigation.FocusHold
+import dev.catzeyea.thorbro.android.ui.navigation.GridNavigation
 import dev.catzeyea.thorbro.android.ui.navigation.OnControllerKeys
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.navigation.focusEntry
+import dev.catzeyea.thorbro.android.ui.navigation.tryFocus
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -120,159 +151,568 @@ fun CoverImage(name: String, cover: CoverRef?, loader: CoverLoader, size: Dp) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The tab: sections per emulator, cover tiles
+// The tab: level 1 console cards, level 2 the games of one console
 // ---------------------------------------------------------------------------------------------
 
-private sealed interface SavesCell {
-    data class Heading(val group: EmulatorSaves) : SavesCell
-    data class Tile(val save: SaveEntry) : SavesCell
-}
+/** Width of the Saves focus outline on covers and console cards (thicker than elsewhere, so it shows on a picture). */
+private val SavesFocusWidth = 4.dp
+
+/** Width of the options bar on level 2 (a bit wider than in Files, for "Mark games with X"). */
+private const val SAVES_OPTIONS_WIDTH = 170
 
 /**
- * Saves tab. One section per emulator: a chip with "x of y backed up" (not focusable, it has no
- * action), then cover tiles. The D-pad moves between tiles, across sections too; A opens a game.
+ * Saves tab. Level 1: one card per console; A opens it. Level 2: the console's games as covers and
+ * the options bar on the right; A opens a game, X marks it, B clears the marks and then goes back to
+ * level 1 (focus on the console it came from). Where the user is lives in [SavesController.browse].
  */
 @Composable
 fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester, actions: AppActions) {
     LaunchedEffect(Unit) { saves.refresh() }
-    OnControllerKeys { false }
-    val groups = saves.groups
-    if (saves.all.isEmpty()) {
-        if (!saves.loading || saves.problem != null) EmptySaves(state, saves.problem, groups, saves, entry, actions)
-        return
+    val open by remember { derivedStateOf { saves.browse.open } }
+    DisposableEffect(Unit) { onDispose { saves.optionsFocused = false } }
+
+    // A new level takes focus once it is composed: the card or cover remembered for it. (Requesting
+    // it right on the key press would still find the old level's element and lose focus with it.)
+    LaunchedEffect(open) { focusSoon(entry) }
+
+    // B: clear the marks, else back to level 1.
+    val back: () -> Boolean = { saves.back() }
+    OnControllerKeys { button ->
+        when (button) {
+            ControllerButton.B -> back()
+            ControllerButton.X -> {
+                val console = saves.consoles.firstOrNull { it.console == saves.browse.open } ?: return@OnControllerKeys false
+                if (!saves.optionsFocused) {
+                    saves.browse.shown(console).getOrNull(saves.browse.focusIndex(console))?.let { saves.browse = saves.browse.toggleMark(it.key) }
+                }
+                true
+            }
+            else -> false
+        }
     }
-    val cells = remember(groups) { groups.flatMap { g -> listOf<SavesCell>(SavesCell.Heading(g)) + g.saves.map { SavesCell.Tile(it) } } }
-    val focusKey = saves.focusedKey?.takeIf { key -> saves.all.any { it.key == key } } ?: saves.all.first().key
-    // The tab starts at the top, so the first emulator's heading is on screen. Focus goes to the
-    // remembered tile (e.g. the game that was just open). A lazy grid only creates visible tiles: if
-    // that one is not among them after the first layout, scroll to it; it takes focus when it is
-    // placed (Modifier.focusEntry).
-    val focusCell = cells.indexOfFirst { it is SavesCell.Tile && it.save.key == focusKey }.coerceAtLeast(0)
-    val gridState = rememberLazyGridState()
-    LaunchedEffect(Unit) {
-        val info = snapshotFlow { gridState.layoutInfo }.first { it.totalItemsCount > 0 }
-        if (info.visibleItemsInfo.none { it.index == focusCell }) gridState.scrollToItem(focusCell)
-    }
+    val canGoBack by remember { derivedStateOf { saves.browse.canGoBack } }
+    BackHandler(enabled = state.subScreen == null && canGoBack) { back() }
+
+    val problem = saves.problem
+    if (problem != null) return EmptySaves(state, problem, actions)
+    val consoles = saves.consoles
+    if (consoles.isEmpty()) return // first load still running
     Column(Modifier.fillMaxSize()) {
         if (!state.allFilesAccess) AccessBanner(actions)
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(TILE + 24.du),
-            state = gridState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = ThorDimens.ScrollBleed, top = ThorDimens.ScrollBleed, end = ThorDimens.ScrollBleed, bottom = 40.du),
-            horizontalArrangement = Arrangement.spacedBy(20.du),
-            verticalArrangement = Arrangement.spacedBy(16.du),
-        ) {
-            items(cells, key = { cell -> if (cell is SavesCell.Tile) cell.save.key else "h:" + (cell as SavesCell.Heading).group.emulator.packageName }, span = { cell ->
-                if (cell is SavesCell.Heading) GridItemSpan(maxLineSpan) else GridItemSpan(1)
-            }) { cell ->
-                when (cell) {
-                    is SavesCell.Heading -> EmulatorChip(cell.group, saves, actions)
-                    is SavesCell.Tile -> SaveTile(
-                        cell.save,
-                        saves.coverFiles[cell.save.key],
-                        saves.covers,
-                        onOpen = { actions.onOpenSubScreen(SubScreen.SaveGame(cell.save.key)) },
-                        onFocused = { saves.focusedKey = cell.save.key },
-                        modifier = if (cell.save.key == focusKey) Modifier.focusEntry(entry) else Modifier,
-                    )
-                }
+        val console = consoles.firstOrNull { it.console == open }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (console == null) {
+                ConsoleCards(consoles, saves, entry, onOpen = { card ->
+                    if (card.canOpen) saves.browse = saves.browse.open(card)
+                })
+            } else {
+                ConsoleGames(console, saves, entry, actions, onBack = { back() })
             }
         }
         if (saves.notes.isNotEmpty()) Text(saves.notes.joinToString(" "), style = ThorType.small())
     }
 }
 
-private val TILE: Dp @Composable get() = 150.du
+/** D-pad keys as grid directions (null for other keys). */
+private fun Key.gridDirection(): GridNavigation.Direction? = when (this) {
+    Key.DirectionUp -> GridNavigation.Direction.Up
+    Key.DirectionDown -> GridNavigation.Direction.Down
+    Key.DirectionLeft -> GridNavigation.Direction.Left
+    Key.DirectionRight -> GridNavigation.Direction.Right
+    else -> null
+}
+
+// --- Level 1 -------------------------------------------------------------------------------------
 
 /**
- * Section heading: a chip with "x of y backed up" (not focusable, it has no action). For emulators
- * whose saves lie next to the ROMs (melonDS) also "Choose folder", which adds a folder to look in.
+ * Level 1: the console cards in a fixed grid (4 columns, 5 when the Other card is there), filling the
+ * tab without scrolling. The D-pad moves by card ([GridNavigation]); up from the first row goes to
+ * the tab bar. Cards that can't be opened are pale but can take focus, so their status can be read.
  */
 @Composable
-private fun EmulatorChip(group: EmulatorSaves, saves: SavesController, actions: AppActions) {
-    val shape = ThorShapes.StatusChip.shape()
-    Row(
-        Modifier.padding(top = 10.du, bottom = 2.du),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.du),
+private fun ConsoleCards(consoles: List<ConsoleSaves>, saves: SavesController, entry: FocusRequester, onOpen: (ConsoleSaves) -> Unit) {
+    val columns = if (consoles.size > 8) 5 else 4
+    val requesters = remember(consoles.size) { List(consoles.size) { FocusRequester() } }
+    val focusIndex by remember(consoles) { derivedStateOf { consoles.indexOfFirst { it.console == saves.browse.consoleFocus }.coerceAtLeast(0) } }
+    // The card focus goes to when this level is shown: other cards' focus events don't count until it has it.
+    val hold = remember { FocusHold().apply { hold(focusIndex) } }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val direction = event.key.gridDirection() ?: return@onPreviewKeyEvent false
+                hold.release()
+                when (val step = GridNavigation.step(focusIndex, consoles.size, columns, direction)) {
+                    GridNavigation.Step.LeaveUp -> false
+                    is GridNavigation.Step.To -> {
+                        requesters[step.index].tryFocus()
+                        true
+                    }
+                    else -> true
+                }
+            }
+            .padding(ThorDimens.ScrollBleed),
+        verticalArrangement = Arrangement.spacedBy(20.du),
     ) {
-        Row(
-            Modifier.border(ThorDimens.Outline, ThorColors.InkLine, shape).padding(horizontal = 16.du, vertical = 6.du),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.du),
-        ) {
-            Text(group.emulator.label, style = ThorType.style(18, FontWeight.Bold))
-            if (group.saves.isNotEmpty()) Text("${group.backedUp} of ${group.saves.size} backed up", style = ThorType.style(13, color = ThorColors.Mute))
+        consoles.chunked(columns).forEachIndexed { row, chunk ->
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.du)) {
+                chunk.forEachIndexed { column, card ->
+                    val index = row * columns + column
+                    ConsoleCard(
+                        card,
+                        onOpen = { onOpen(card) },
+                        onFocused = {
+                            saves.optionsFocused = false
+                            if (hold.accept(index)) saves.browse = saves.browse.focusConsole(card.console)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .focusRequester(requesters[index])
+                            // focusEntry: on the first visit the cards appear only after the scan, later than the tab.
+                            .then(if (index == focusIndex) Modifier.focusEntry(entry) else Modifier),
+                    )
+                }
+                repeat(columns - chunk.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
-        FolderStatus(group)
-        if (group.canChooseFolder) ChooseFolderButton(group.emulator, saves, actions)
     }
 }
 
-/** "save location not found" or "no saves found yet" next to a section without saves. */
+/** A console card: picture ([ConsoleArt]), name, its emulators and "x of y backed up". */
 @Composable
-private fun FolderStatus(group: EmulatorSaves, withLabel: Boolean = false) {
-    val prefix = if (withLabel) "${group.emulator.label}: " else ""
-    when {
-        group.missing -> Text("${prefix}save location not found", style = ThorType.style(16, FontWeight.SemiBold, ThorColors.Orange))
-        group.saves.isEmpty() -> Text("${prefix}no saves found yet", style = ThorType.style(16, color = ThorColors.Mute))
+private fun ConsoleCard(card: ConsoleSaves, onOpen: () -> Unit, onFocused: () -> Unit, modifier: Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val shape = ThorShapes.PcCard.shape()
+    var focused by remember { mutableStateOf(false) }
+    val usable = card.canOpen
+    Column(
+        modifier
+            .focusRing(shape, outside = true, width = SavesFocusWidth)
+            .hardShadow(ThorShapes.PcCardShadow, shape)
+            .background(ThorColors.Panel, shape)
+            .border(ThorDimens.Outline, if (usable) ThorColors.InkLine else ThorColors.InkHairline, shape)
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            }
+            .controllerClickable(interaction, onOpen)
+            .padding(horizontal = 18.du, vertical = 16.du),
+        verticalArrangement = Arrangement.spacedBy(8.du),
+    ) {
+        val pale = if (usable) Modifier else Modifier.alpha(0.45f)
+        ConsoleArt(card.console, 96.du, pale)
+        NamePill(card.console.label, focused, size = 20, maxLines = 1, modifier = pale)
+        if (card.emulatorNames.isNotEmpty()) {
+            Text(card.emulatorNames, style = ThorType.style(14, color = ThorColors.Body), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = pale)
+        }
+        Spacer(Modifier.weight(1f))
+        val statusColor = when {
+            !usable -> ThorColors.Mute
+            card.status == "save location not found" -> ThorColors.Orange
+            card.total > 0 && card.backedUp == card.total -> ThorColors.Sage
+            else -> ThorColors.Mute
+        }
+        Text(card.status, style = ThorType.style(14, FontWeight.SemiBold, statusColor), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** Opens the folder chooser for [emulator]. The chosen folder is checked in addition to the known ones. */
+/**
+ * A name that sits on a light pill with dark text while its card or cover has focus. The padding is
+ * the same with and without the pill, so nothing moves when focus comes or goes.
+ */
 @Composable
-private fun ChooseFolderButton(emulator: EmulatorSpec, saves: SavesController, actions: AppActions, modifier: Modifier = Modifier) {
-    ThorButton(
-        "Choose folder",
-        {
-            saves.chooserDir = null
-            actions.onOpenSubScreen(SubScreen.ChooseSaveFolder(emulator.packageName))
-        },
-        modifier,
-        kind = ButtonKind.Small,
+private fun NamePill(text: String, focused: Boolean, size: Int, maxLines: Int, modifier: Modifier = Modifier) {
+    val shape = ThorShapes.StatusChip.shape()
+    Text(
+        text,
+        style = ThorType.style(size, FontWeight.Bold, if (focused) ThorColors.OnAccent else ThorColors.Ink),
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .then(if (focused) Modifier.background(ThorColors.Ink, shape) else Modifier)
+            .padding(horizontal = 8.du, vertical = 2.du),
     )
 }
 
+// --- Level 2 -------------------------------------------------------------------------------------
+
+/** How focus goes from the options bar back into the grid (Left), and from the grid into the bar (Right). */
+private class LevelEntries {
+    var grid: (() -> Boolean)? = null
+    var options: (() -> Boolean)? = null
+}
+
+/** Level 2: title row, the console's games as covers, the options bar on the right. */
 @Composable
-private fun SaveTile(save: SaveEntry, cover: CoverRef?, loader: CoverLoader, onOpen: () -> Unit, onFocused: () -> Unit, modifier: Modifier) {
+private fun ConsoleGames(console: ConsoleSaves, saves: SavesController, entry: FocusRequester, actions: AppActions, onBack: () -> Unit) {
+    val entries = remember { LevelEntries() }
+    val filter by remember { derivedStateOf { saves.browse.filter } }
+    val shown = remember(console, filter) { saves.browse.shown(console) }
+    Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(18.du)) {
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.du)) {
+            TitleRow(console, shown.size, saves, onBack)
+            if (shown.isEmpty()) {
+                EmptyConsole(console)
+            } else {
+                // With all emulators shown, each cover says whose save it is.
+                val withTag = SavesBrowse.hasEmulatorChoice(console) && filter == null
+                GamesGrid(console, shown, withTag, saves, entry, actions, entries)
+            }
+        }
+        SavesOptionsBar(console, shown, saves, entry, actions, entries, Modifier.width(SAVES_OPTIONS_WIDTH.du).fillMaxHeight())
+    }
+}
+
+/** "‹ B  Switch · All emulators · 11 games · 2 marked". "‹ B" is B for touch (it can't take focus). */
+@Composable
+private fun TitleRow(console: ConsoleSaves, games: Int, saves: SavesController, onBack: () -> Unit) {
+    val marked by remember { derivedStateOf { saves.browse.marked.size } }
+    val filter by remember { derivedStateOf { saves.browse.filterLabel(console) } }
+    Row(
+        Modifier.fillMaxWidth().padding(start = ThorDimens.ScrollBleed, end = ThorDimens.ScrollBleed, top = 2.du),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.du),
+    ) {
+        Row(
+            Modifier
+                .border(ThorDimens.Outline, ThorColors.InkSoft, ThorShapes.StatusChip.shape())
+                .pointerInput(Unit) { detectTapGestures { onBack() } }
+                .padding(start = 10.du, end = 6.du, top = 3.du, bottom = 3.du),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.du),
+        ) {
+            Text("‹", style = ThorType.style(20, FontWeight.Bold))
+            ButtonGlyph("B", diameter = 24.du, fontSize = 13)
+        }
+        Text(console.console.label, style = ThorType.style(24, FontWeight.Bold), maxLines = 1)
+        val parts = listOfNotNull(
+            filter.takeIf { it.isNotEmpty() },
+            if (games == 1) "1 game" else "$games games",
+            "$marked marked".takeIf { marked > 0 },
+        )
+        Text(parts.joinToString(" · "), style = ThorType.style(16, color = ThorColors.Mute), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (saves.busy) Text("Working …", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
+    }
+}
+
+/** Level 2 without games: why (no saves yet, or the save location was not found). */
+@Composable
+private fun EmptyConsole(console: ConsoleSaves) {
+    val missing = console.groups.filter { it.missing }
+    Column(Modifier.fillMaxSize().padding(24.du), verticalArrangement = Arrangement.spacedBy(10.du)) {
+        if (missing.isNotEmpty()) {
+            Text(missing.joinToString { it.emulator.label } + ": save location not found", style = ThorType.style(20, FontWeight.Bold, ThorColors.Orange))
+            Text("Choose folder (on the right) adds a folder ThorBro looks in. It only reads it.", style = ThorType.style(16, color = ThorColors.Body))
+        } else {
+            Text("No saves found yet", style = ThorType.style(22, FontWeight.Bold))
+            Text("Start a game once in the emulator so it creates a save, then come back.", style = ThorType.style(16, color = ThorColors.Body))
+        }
+    }
+}
+
+/**
+ * Focus by index in the lazy grid: each composed tile registers its requester; [focus] focuses tile
+ * `target` right away if it is on screen, else after scrolling it into view.
+ */
+private class GridFocus(private val scope: CoroutineScope) {
+    val requesters = mutableMapOf<Int, FocusRequester>()
+    private var wanted = -1
+
+    fun focus(target: Int, scrollTo: Int?, scroll: suspend (Int) -> Unit) {
+        wanted = target
+        if (scrollTo == null && requesters[target]?.tryFocus() == true) return
+        scope.launch {
+            if (scrollTo != null) scroll(scrollTo)
+            // The tile exists after the next layout; stop if another press already moved on.
+            repeat(4) {
+                if (wanted != target) return@launch
+                if (requesters[target]?.tryFocus() == true) return@launch
+                withFrameNanos { }
+            }
+        }
+    }
+}
+
+/**
+ * The covers. All four D-pad directions move by cover ([GridNavigation]); up from the first row goes
+ * to the tab bar, right from the last column into the options bar, left from the first column stays.
+ */
+@Composable
+private fun GamesGrid(
+    console: ConsoleSaves,
+    shown: List<SaveEntry>,
+    withTag: Boolean,
+    saves: SavesController,
+    entry: FocusRequester,
+    actions: AppActions,
+    entries: LevelEntries,
+) {
+    val scope = rememberCoroutineScope()
+    val focus = remember(shown) { GridFocus(scope) }
+    val gap = 20.du
+    val bleed = ThorDimens.ScrollBleed
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columns = ((maxWidth - bleed * 2 + gap) / (TILE + gap)).toInt().coerceAtLeast(1)
+        val cell = (maxWidth - bleed * 2 - gap * (columns - 1)) / columns
+        val focusIndex by remember(shown) { derivedStateOf { saves.browse.focusIndex(console).coerceAtLeast(0) } }
+        val gridState = remember(shown, columns) { LazyGridState(firstVisibleItemIndex = (focusIndex / columns) * columns) }
+        // The cover focus goes to when the grid is shown: other covers' focus events don't count until it has it.
+        val hold = remember(shown) { FocusHold().apply { hold(focusIndex) } }
+
+        fun fullyVisible(): Pair<Int, Int> {
+            val info = gridState.layoutInfo
+            val full = info.visibleItemsInfo.filter { it.offset.y >= info.viewportStartOffset && it.offset.y + it.size.height <= info.viewportEndOffset }
+            return (full.firstOrNull()?.index ?: -1) to (full.lastOrNull()?.index ?: -1)
+        }
+
+        fun focusCell(target: Int) {
+            val (first, last) = fullyVisible()
+            hold.release()
+            saves.browse = saves.browse.focusGame(shown[target].key)
+            focus.focus(target, GridNavigation.scrollFor(target, first, last, columns)) { gridState.scrollToItem(it) }
+        }
+
+        DisposableEffect(entries, focus) {
+            val enter = {
+                val (first, last) = fullyVisible()
+                val target = GridNavigation.reentry(focusIndex, shown.size, columns, first, last)
+                if (target >= 0) focusCell(target)
+                target >= 0
+            }
+            entries.grid = enter
+            onDispose { if (entries.grid === enter) entries.grid = null }
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            state = gridState,
+            modifier = Modifier
+                .fillMaxSize()
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    val direction = event.key.gridDirection() ?: return@onPreviewKeyEvent false
+                    hold.release()
+                    when (val step = GridNavigation.step(focusIndex, shown.size, columns, direction)) {
+                        GridNavigation.Step.LeaveUp -> false
+                        GridNavigation.Step.LeaveLeft, GridNavigation.Step.Stay -> true
+                        GridNavigation.Step.LeaveRight -> {
+                            entries.options?.invoke()
+                            true
+                        }
+                        is GridNavigation.Step.To -> {
+                            focusCell(step.index)
+                            true
+                        }
+                    }
+                },
+            contentPadding = PaddingValues(start = bleed, top = bleed, end = bleed, bottom = 40.du),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(16.du),
+        ) {
+            itemsIndexed(shown, key = { _, save -> save.key }) { index, save ->
+                val requester = remember { FocusRequester() }
+                DisposableEffect(index, requester) {
+                    focus.requesters[index] = requester
+                    onDispose { if (focus.requesters[index] === requester) focus.requesters.remove(index) }
+                }
+                val isEntry by remember(index, shown) { derivedStateOf { focusIndex == index } }
+                val marked by remember(save.key) { derivedStateOf { save.key in saves.browse.marked } }
+                SaveTile(
+                    save,
+                    saves.coverFiles[save.key],
+                    saves.covers,
+                    size = cell,
+                    marked = marked,
+                    tag = if (withTag) save.emulator.label else null,
+                    onOpen = { actions.onOpenSubScreen(SubScreen.SaveGame(save.key)) },
+                    onToggleMark = { saves.browse = saves.browse.toggleMark(save.key) },
+                    onFocused = {
+                        saves.optionsFocused = false
+                        if (hold.accept(index)) saves.browse = saves.browse.focusGame(save.key)
+                    },
+                    modifier = Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
+                )
+            }
+        }
+    }
+}
+
+private val TILE: Dp @Composable get() = 150.du
+
+/**
+ * A game: cover, name, last backup. Focus: a 4 dp light outline directly outside the cover (it keeps
+ * its size) and the name on a light pill. Marked: an orange outline on the cover's edge and an orange
+ * check circle in its top-right corner, so focus and mark show at the same time. [tag]: the emulator,
+ * on the cover (when the games of several emulators are shown).
+ */
+@Composable
+private fun SaveTile(
+    save: SaveEntry,
+    cover: CoverRef?,
+    loader: CoverLoader,
+    size: Dp,
+    marked: Boolean,
+    tag: String?,
+    onOpen: () -> Unit,
+    onToggleMark: () -> Unit,
+    onFocused: () -> Unit,
+    modifier: Modifier,
+) {
     val interaction = remember { MutableInteractionSource() }
     val shape = ThorShapes.GameRow.shape()
-    Column(Modifier.width(TILE), verticalArrangement = Arrangement.spacedBy(4.du)) {
+    var focused by remember { mutableStateOf(false) }
+    Column(Modifier.width(size), verticalArrangement = Arrangement.spacedBy(4.du)) {
         Box(
             modifier
-                .focusRing(shape)
+                .focusRing(shape, outside = true, width = SavesFocusWidth)
+                .drawWithContent {
+                    drawContent()
+                    if (marked) drawMark(shape)
+                }
                 .hardShadow(ThorShapes.PcCardShadow, shape)
-                .onFocusChanged { if (it.isFocused) onFocused() }
-                .controllerClickable(interaction, onOpen)
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (it.isFocused) onFocused()
+                }
+                .controllerClickable(interaction, onOpen, onLongPress = onToggleMark)
                 .border(ThorDimens.Outline, ThorColors.InkLine, shape),
-        ) { CoverImage(save.name, cover, loader, TILE) }
-        // Keeps the name clear of the cover's hard shadow (same gap as before the focus outline moved onto the edge).
+        ) {
+            CoverImage(save.name, cover, loader, size)
+            if (tag != null) EmulatorTag(tag, Modifier.align(Alignment.BottomStart).padding(6.du))
+        }
+        // Keeps the name clear of the cover's hard shadow and the focus outline.
         Spacer(Modifier.height(8.dp))
-        Text(save.name, style = ThorType.style(15, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        NamePill(save.name, focused, size = 15, maxLines = 2)
         val last = save.lastBackup
         Text(
             if (last != null) "✓ ${shortDate(last)}" else "no backup yet",
             style = ThorType.style(13, color = if (last != null) ThorColors.Sage else ThorColors.Mute),
+            modifier = Modifier.padding(start = 8.du),
         )
     }
 }
 
-/** In the empty tab: "melonDS: save location not found" (or "no saves found yet") with "Choose folder". */
+/** The mark of a cover: an orange outline on the edge and an orange check circle in the top-right corner. */
+private fun DrawScope.drawMark(shape: Shape) {
+    val ring = 3.dp.toPx()
+    val inset = ring / 2
+    val outline = shape.createOutline(Size(size.width - ring, size.height - ring), layoutDirection, this)
+    translate(inset, inset) { drawOutline(outline, ThorColors.Orange, style = Stroke(ring)) }
+    val radius = 13.dp.toPx()
+    val center = Offset(size.width - radius - 6.dp.toPx(), radius + 6.dp.toPx())
+    drawCircle(ThorColors.Orange, radius, center)
+    drawCircle(ThorColors.OnAccent, radius, center, style = Stroke(2.dp.toPx()))
+    val check = Path().apply {
+        moveTo(center.x - radius * 0.45f, center.y + radius * 0.02f)
+        lineTo(center.x - radius * 0.1f, center.y + radius * 0.38f)
+        lineTo(center.x + radius * 0.48f, center.y - radius * 0.32f)
+    }
+    drawPath(check, ThorColors.OnAccent, style = Stroke(2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** The emulator on a cover ("Eden Duo"), when the games of several emulators are shown. */
 @Composable
-private fun FolderRow(group: EmulatorSaves, saves: SavesController, actions: AppActions, buttonModifier: Modifier) {
-    Row(
-        Modifier.padding(top = 4.du, bottom = 4.du),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.du),
+private fun EmulatorTag(label: String, modifier: Modifier) {
+    Text(
+        label,
+        style = ThorType.style(12, FontWeight.Bold, ThorColors.Ink),
+        maxLines = 1,
+        modifier = modifier
+            .background(ThorColors.Bg.copy(alpha = 0.85f), ThorShapes.StatusChip.shape())
+            .padding(horizontal = 7.du, vertical = 2.du),
+    )
+}
+
+/**
+ * The options bar of level 2: Back up (n), Restore, Mark all, Emulator (only with several emulators),
+ * Choose folder (only for emulators with saves next to the ROMs). Up/Down move between the buttons
+ * and stop at the ends, Left goes back to the covers, Right stays. B is handled by [SavesScreen].
+ */
+@Composable
+private fun SavesOptionsBar(
+    console: ConsoleSaves,
+    shown: List<SaveEntry>,
+    saves: SavesController,
+    entry: FocusRequester,
+    actions: AppActions,
+    entries: LevelEntries,
+    modifier: Modifier,
+) {
+    val browse = saves.browse
+    val targets = browse.backupTargets(console)
+    val restore = browse.restoreTarget(console)
+    val items = buildList {
+        add(OptionItem(if (targets.isEmpty()) "Back up" else "Back up (${targets.size})", active = false, enabled = targets.isNotEmpty() && !saves.busy, onClick = {
+            saves.backUpMany(saves.browse.backupTargets(console))
+        }))
+        add(OptionItem("Restore", active = false, enabled = restore != null, onClick = {
+            saves.browse.restoreTarget(console)?.let { actions.onOpenSubScreen(SubScreen.SaveGame(it.key)) }
+        }))
+        add(OptionItem("Mark all", active = false, enabled = shown.isNotEmpty() && !browse.allShownMarked(console), onClick = {
+            saves.browse = saves.browse.markAll(console)
+        }))
+        if (SavesBrowse.hasEmulatorChoice(console)) {
+            add(OptionItem("Emulator", active = browse.filter != null, onClick = { saves.browse = saves.browse.nextFilter(console) }))
+        }
+        console.groups.firstOrNull { it.canChooseFolder }?.let { group ->
+            add(OptionItem("Choose folder", active = false, onClick = {
+                saves.chooserDir = null
+                actions.onOpenSubScreen(SubScreen.ChooseSaveFolder(group.emulator.packageName))
+            }))
+        }
+    }
+    val requesters = remember { List(5) { FocusRequester() } }
+    // The button focused last: where D-pad Right from the covers comes back to.
+    val last = remember { mutableIntStateOf(0) }
+    val count by rememberUpdatedState(items.size)
+    DisposableEffect(entries) {
+        val enter = { requesters[last.intValue.coerceIn(0, count - 1)].tryFocus() }
+        entries.options = enter
+        onDispose { if (entries.options === enter) entries.options = null }
+    }
+    Column(
+        modifier
+            .panel(ThorShapes.GamesList, shadow = ThorShapes.PcCardShadow)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val current = last.intValue.coerceIn(0, items.size - 1)
+                when (event.key) {
+                    Key.DirectionUp -> if (current > 0) requesters[current - 1].tryFocus()
+                    Key.DirectionDown -> if (current < items.size - 1) requesters[current + 1].tryFocus()
+                    Key.DirectionLeft -> entries.grid?.invoke()
+                    Key.DirectionRight -> Unit
+                    else -> return@onPreviewKeyEvent false
+                }
+                true
+            }
+            .padding(horizontal = 14.du, vertical = 14.du),
+        verticalArrangement = Arrangement.spacedBy(9.du),
     ) {
-        FolderStatus(group, withLabel = true)
-        ChooseFolderButton(group.emulator, saves, actions, buttonModifier)
+        Text("options", style = ThorType.label(), modifier = Modifier.padding(start = 4.du, bottom = 2.du))
+        items.forEachIndexed { index, item ->
+            OptionButton(
+                item,
+                onFocused = {
+                    last.intValue = index
+                    saves.optionsFocused = true
+                },
+                modifier = Modifier
+                    .focusRequester(requesters[index])
+                    // Without covers the first button is the level's first element.
+                    .then(if (index == 0 && shown.isEmpty()) Modifier.focusEntry(entry) else Modifier),
+            )
+            if (index == 0 && targets.isEmpty()) {
+                Text("Mark games with X", style = ThorType.style(13, color = ThorColors.Mute), modifier = Modifier.padding(start = 4.du))
+            }
+        }
     }
 }
 
+/** The tab when the emulators' folders can't be read at all. */
 @Composable
-private fun EmptySaves(state: AppUiState, problem: String?, groups: List<EmulatorSaves>, saves: SavesController, entry: FocusRequester, actions: AppActions) {
+private fun EmptySaves(state: AppUiState, problem: String, actions: AppActions) {
     Box(Modifier.fillMaxSize().panel(ThorShapes.PcCard, background = ThorColors.PanelSelected, border = ThorColors.Ink, shadow = ThorShapes.MainCardShadow)) {
         Column(Modifier.fillMaxSize().padding(24.du)) {
             if (!state.allFilesAccess) AccessBanner(actions)
@@ -284,17 +724,7 @@ private fun EmptySaves(state: AppUiState, problem: String?, groups: List<Emulato
                 Image(painterResource(R.drawable.thorbro_mood_wait_off), contentDescription = null, modifier = Modifier.size(170.du))
                 Column(Modifier.widthIn(max = 560.du), verticalArrangement = Arrangement.spacedBy(12.du)) {
                     Text("No saves found yet", style = ThorType.style(32, FontWeight.Bold))
-                    Text(
-                        problem ?: "This tab lists the saves of your emulators, grouped by emulator, with the game cover. " +
-                            "Start a game once in an emulator so it creates a save, then come back.",
-                        style = ThorType.style(17, color = ThorColors.Body, lineHeight = 1.45f),
-                    )
-                    Text("Press A on a game to back it up or restore it.", style = ThorType.small())
-                    if (problem == null) {
-                        groups.filter { it.canChooseFolder }.forEachIndexed { index, group ->
-                            FolderRow(group, saves, actions, if (index == 0) Modifier.focusRequester(entry) else Modifier)
-                        }
-                    }
+                    Text(problem, style = ThorType.style(17, color = ThorColors.Body, lineHeight = 1.45f))
                 }
             }
         }

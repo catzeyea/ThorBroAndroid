@@ -69,17 +69,18 @@ import dev.catzeyea.thorbro.android.ui.theme.du
  *
  * [outside]: the outline lies directly outside the edge instead (no gap, the element keeps its size).
  * For the light file tiles of the Files grid, whose own cream border would hide an outline on the edge.
+ * [width]: the outline's width (the Saves covers and console cards use a thicker one).
  *
  * The focus state is written by `onFocusChanged` (called right when focus moves) and only read while
  * drawing. So a focus change only redraws, without a recomposition, and the outline appears in the
  * same frame as the focus change. (Going through `collectIsFocusedAsState` cost one extra frame.)
  */
 @Composable
-fun Modifier.focusRing(shape: Shape, outside: Boolean = false): Modifier {
+fun Modifier.focusRing(shape: Shape, outside: Boolean = false, width: Dp = ThorDimens.FocusRingWidth): Modifier {
     val focused = remember { mutableStateOf(false) }
     return this
         .drawWithCache {
-            val width = ThorDimens.FocusRingWidth.toPx()
+            val width = width.toPx()
             val fill = shape.createOutline(size, layoutDirection, this)
             // The stroke is centered on the path: move it half its width inwards (on the edge) or
             // outwards (outside the edge).

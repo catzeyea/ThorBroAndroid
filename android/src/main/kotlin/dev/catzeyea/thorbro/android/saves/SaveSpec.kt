@@ -125,12 +125,14 @@ data class SaveEntry(
  * Result of looking for saves: the saves, plus notes about fallbacks (shown to the user / in the
  * report). [folderChoice]: installed emulators the user can add a save folder for ([RootRule.NextToRoms]),
  * whether their saves were found or not. [missing]: those of them whose save location was not found.
+ * [installed]: every emulator that counts as installed, with or without saves, in [Emulators.ALL] order.
  */
 data class SavesScan(
     val saves: List<SaveEntry>,
     val notes: List<String>,
     val missing: List<EmulatorSpec> = emptyList(),
     val folderChoice: List<EmulatorSpec> = emptyList(),
+    val installed: List<EmulatorSpec> = emptyList(),
 )
 
 /**
