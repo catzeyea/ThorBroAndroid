@@ -42,6 +42,12 @@ enum class ConsoleState {
 data class ConsoleSaves(val console: Console, val groups: List<EmulatorSaves>, val state: ConsoleState) {
     /** All saves of the console: per emulator, in the finder's order (by name). */
     val saves: List<SaveEntry> get() = groups.flatMap { it.saves }
+
+    /** Level 2: one section per emulator that has saves, in [Emulators.ALL] order (same order as [saves]). */
+    val sections: List<EmulatorSaves> get() = groups.filter { it.saves.isNotEmpty() }
+
+    /** Sections get a heading (emulator, line, "n games") only when saves come from two or more emulators. */
+    val showsHeadings: Boolean get() = sections.size > 1
     val total: Int get() = groups.sumOf { it.saves.size }
     val backedUp: Int get() = groups.sumOf { it.backedUp }
     val canOpen: Boolean get() = state == ConsoleState.Ready

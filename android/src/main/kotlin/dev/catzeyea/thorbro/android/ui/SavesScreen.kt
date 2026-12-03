@@ -1,6 +1,7 @@
 package dev.catzeyea.thorbro.android.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,10 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -33,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -40,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -50,6 +48,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -67,14 +66,18 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.CoverLoader
 import dev.catzeyea.thorbro.android.saves.Backup
+import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
 import dev.catzeyea.thorbro.android.ui.components.ButtonGlyph
@@ -91,6 +94,7 @@ import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
 import dev.catzeyea.thorbro.android.ui.navigation.FocusHold
 import dev.catzeyea.thorbro.android.ui.navigation.GridNavigation
 import dev.catzeyea.thorbro.android.ui.navigation.OnControllerKeys
+import dev.catzeyea.thorbro.android.ui.navigation.SectionGridNavigation
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.navigation.focusEntry
 import dev.catzeyea.thorbro.android.ui.navigation.tryFocus
@@ -99,7 +103,6 @@ import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -344,32 +347,28 @@ private class LevelEntries {
     var options: (() -> Boolean)? = null
 }
 
-/** Level 2: title row, the console's games as covers, the options bar on the right. */
+/** Level 2: title row, the console's games as covers (in sections per emulator), the options bar on the right. */
 @Composable
 private fun ConsoleGames(console: ConsoleSaves, saves: SavesController, entry: FocusRequester, actions: AppActions, onBack: () -> Unit) {
     val entries = remember { LevelEntries() }
-    val filter by remember { derivedStateOf { saves.browse.filter } }
-    val shown = remember(console, filter) { saves.browse.shown(console) }
+    val shown = console.saves
     Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(18.du)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.du)) {
             TitleRow(console, shown.size, saves, onBack)
             if (shown.isEmpty()) {
                 EmptyConsole(console)
             } else {
-                // With all emulators shown, each cover says whose save it is.
-                val withTag = SavesBrowse.hasEmulatorChoice(console) && filter == null
-                GamesGrid(console, shown, withTag, saves, entry, actions, entries)
+                GamesGrid(console, saves, entry, actions, entries)
             }
         }
         SavesOptionsBar(console, shown, saves, entry, actions, entries, Modifier.width(SAVES_OPTIONS_WIDTH.du).fillMaxHeight())
     }
 }
 
-/** "‹ B  Switch · All emulators · 11 games · 2 marked". "‹ B" is B for touch (it can't take focus). */
+/** "‹ B  Switch · Eden, Eden Duo, Peanuts · 15 games · 2 marked". "‹ B" is B for touch (it can't take focus). */
 @Composable
 private fun TitleRow(console: ConsoleSaves, games: Int, saves: SavesController, onBack: () -> Unit) {
     val marked by remember { derivedStateOf { saves.browse.marked.size } }
-    val filter by remember { derivedStateOf { saves.browse.filterLabel(console) } }
     Row(
         Modifier.fillMaxWidth().padding(start = ThorDimens.ScrollBleed, end = ThorDimens.ScrollBleed, top = 2.du),
         verticalAlignment = Alignment.CenterVertically,
@@ -388,14 +387,16 @@ private fun TitleRow(console: ConsoleSaves, games: Int, saves: SavesController, 
         }
         Text(console.console.label, style = ThorType.style(24, FontWeight.Bold), maxLines = 1)
         val parts = listOfNotNull(
-            filter.takeIf { it.isNotEmpty() },
-            if (games == 1) "1 game" else "$games games",
+            console.emulatorNames.takeIf { it.isNotEmpty() },
+            gamesText(games),
             "$marked marked".takeIf { marked > 0 },
         )
         Text(parts.joinToString(" · "), style = ThorType.style(16, color = ThorColors.Mute), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (saves.busy) Text("Working …", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
     }
 }
+
+private fun gamesText(count: Int): String = if (count == 1) "1 game" else "$count games"
 
 /** Level 2 without games: why (no saves yet, or the save location was not found). */
 @Composable
@@ -412,89 +413,59 @@ private fun EmptyConsole(console: ConsoleSaves) {
     }
 }
 
-/**
- * Focus by index in the lazy grid: each composed tile registers its requester; [focus] focuses tile
- * `target` right away if it is on screen, else after scrolling it into view.
- */
-private class GridFocus(private val scope: CoroutineScope) {
-    val requesters = mutableMapOf<Int, FocusRequester>()
-    private var wanted = -1
-
-    fun focus(target: Int, scrollTo: Int?, scroll: suspend (Int) -> Unit) {
-        wanted = target
-        if (scrollTo == null && requesters[target]?.tryFocus() == true) return
-        scope.launch {
-            if (scrollTo != null) scroll(scrollTo)
-            // The tile exists after the next layout; stop if another press already moved on.
-            repeat(4) {
-                if (wanted != target) return@launch
-                if (requesters[target]?.tryFocus() == true) return@launch
-                withFrameNanos { }
-            }
-        }
-    }
-}
+/** Room a section heading takes above its first row of covers (heading and the gap below it). */
+private const val HEADING_ROOM = 56
 
 /**
- * The covers. All four D-pad directions move by cover ([GridNavigation]); up from the first row goes
- * to the tab bar, right from the last column into the options bar, left from the first column stays.
+ * The covers, in one section per emulator ([ConsoleSaves.sections]). With saves from two or more
+ * emulators each section has a heading (emulator, line, "n games") that can't take focus; with one
+ * there is none and it is a plain grid. The same game in two emulators shows up once in each section.
+ *
+ * Not a lazy grid: a console has a few dozen saves, and with every cover composed each one has its
+ * focus requester, so the D-pad never waits for a cover to be created; the scrolling column brings
+ * the focused cover into view. The D-pad moves by cover ([SectionGridNavigation]), over a heading
+ * into the section before or after; up from the first row goes to the tab bar, right from the last
+ * column into the options bar, left from the first column stays.
  */
 @Composable
-private fun GamesGrid(
-    console: ConsoleSaves,
-    shown: List<SaveEntry>,
-    withTag: Boolean,
-    saves: SavesController,
-    entry: FocusRequester,
-    actions: AppActions,
-    entries: LevelEntries,
-) {
-    val scope = rememberCoroutineScope()
-    val focus = remember(shown) { GridFocus(scope) }
+private fun GamesGrid(console: ConsoleSaves, saves: SavesController, entry: FocusRequester, actions: AppActions, entries: LevelEntries) {
+    val sections = console.sections
+    val headings = console.showsHeadings
+    val all = remember(console) { sections.flatMap { it.saves } }
+    val sizes = remember(console) { sections.map { it.saves.size } }
+    val requesters = remember(console) { List(all.size) { FocusRequester() } }
+    val focusIndex by remember(console) { derivedStateOf { saves.browse.focusIndex(console).coerceAtLeast(0) } }
+    // The cover focus goes to when the grid is shown: other covers' focus events don't count until it has it.
+    val hold = remember(console) { FocusHold().apply { hold(focusIndex) } }
     val gap = 20.du
     val bleed = ThorDimens.ScrollBleed
+
+    fun focusCell(target: Int) {
+        hold.release()
+        saves.browse = saves.browse.focusGame(all[target].key)
+        requesters[target].tryFocus()
+    }
+
+    DisposableEffect(entries, console) {
+        val enter = {
+            if (all.isNotEmpty()) focusCell(focusIndex.coerceIn(0, all.size - 1))
+            all.isNotEmpty()
+        }
+        entries.grid = enter
+        onDispose { if (entries.grid === enter) entries.grid = null }
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = ((maxWidth - bleed * 2 + gap) / (TILE + gap)).toInt().coerceAtLeast(1)
         val cell = (maxWidth - bleed * 2 - gap * (columns - 1)) / columns
-        val focusIndex by remember(shown) { derivedStateOf { saves.browse.focusIndex(console).coerceAtLeast(0) } }
-        val gridState = remember(shown, columns) { LazyGridState(firstVisibleItemIndex = (focusIndex / columns) * columns) }
-        // The cover focus goes to when the grid is shown: other covers' focus events don't count until it has it.
-        val hold = remember(shown) { FocusHold().apply { hold(focusIndex) } }
-
-        fun fullyVisible(): Pair<Int, Int> {
-            val info = gridState.layoutInfo
-            val full = info.visibleItemsInfo.filter { it.offset.y >= info.viewportStartOffset && it.offset.y + it.size.height <= info.viewportEndOffset }
-            return (full.firstOrNull()?.index ?: -1) to (full.lastOrNull()?.index ?: -1)
-        }
-
-        fun focusCell(target: Int) {
-            val (first, last) = fullyVisible()
-            hold.release()
-            saves.browse = saves.browse.focusGame(shown[target].key)
-            focus.focus(target, GridNavigation.scrollFor(target, first, last, columns)) { gridState.scrollToItem(it) }
-        }
-
-        DisposableEffect(entries, focus) {
-            val enter = {
-                val (first, last) = fullyVisible()
-                val target = GridNavigation.reentry(focusIndex, shown.size, columns, first, last)
-                if (target >= 0) focusCell(target)
-                target >= 0
-            }
-            entries.grid = enter
-            onDispose { if (entries.grid === enter) entries.grid = null }
-        }
-
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            state = gridState,
-            modifier = Modifier
+        Column(
+            Modifier
                 .fillMaxSize()
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val direction = event.key.gridDirection() ?: return@onPreviewKeyEvent false
                     hold.release()
-                    when (val step = GridNavigation.step(focusIndex, shown.size, columns, direction)) {
+                    when (val step = SectionGridNavigation.step(focusIndex, sizes, columns, direction)) {
                         GridNavigation.Step.LeaveUp -> false
                         GridNavigation.Step.LeaveLeft, GridNavigation.Step.Stay -> true
                         GridNavigation.Step.LeaveRight -> {
@@ -506,36 +477,66 @@ private fun GamesGrid(
                             true
                         }
                     }
-                },
-            contentPadding = PaddingValues(start = bleed, top = bleed, end = bleed, bottom = 40.du),
-            horizontalArrangement = Arrangement.spacedBy(gap),
+                }
+                .verticalScroll(rememberScrollState())
+                .padding(start = bleed, top = bleed, end = bleed, bottom = 40.du),
             verticalArrangement = Arrangement.spacedBy(16.du),
         ) {
-            itemsIndexed(shown, key = { _, save -> save.key }) { index, save ->
-                val requester = remember { FocusRequester() }
-                DisposableEffect(index, requester) {
-                    focus.requesters[index] = requester
-                    onDispose { if (focus.requesters[index] === requester) focus.requesters.remove(index) }
+            var start = 0
+            for (section in sections) {
+                val first = start
+                if (headings) SectionHeading(section.emulator, section.saves.size)
+                section.saves.chunked(columns).forEachIndexed { row, chunk ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        chunk.forEachIndexed { column, save ->
+                            val index = first + row * columns + column
+                            key(save.key) {
+                                val isEntry by remember(index, console) { derivedStateOf { focusIndex == index } }
+                                val marked by remember(save.key) { derivedStateOf { save.key in saves.browse.marked } }
+                                SaveTile(
+                                    save,
+                                    saves.coverFiles[save.key],
+                                    saves.covers,
+                                    size = cell,
+                                    marked = marked,
+                                    // The first row of a section also brings its heading into view.
+                                    headroom = if (headings && row == 0) HEADING_ROOM.du else 0.dp,
+                                    onOpen = { actions.onOpenSubScreen(SubScreen.SaveGame(save.key)) },
+                                    onToggleMark = { saves.browse = saves.browse.toggleMark(save.key) },
+                                    onFocused = {
+                                        saves.optionsFocused = false
+                                        if (hold.accept(index)) saves.browse = saves.browse.focusGame(save.key)
+                                    },
+                                    modifier = Modifier.focusRequester(requesters[index]).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
+                                )
+                            }
+                        }
+                    }
                 }
-                val isEntry by remember(index, shown) { derivedStateOf { focusIndex == index } }
-                val marked by remember(save.key) { derivedStateOf { save.key in saves.browse.marked } }
-                SaveTile(
-                    save,
-                    saves.coverFiles[save.key],
-                    saves.covers,
-                    size = cell,
-                    marked = marked,
-                    tag = if (withTag) save.emulator.label else null,
-                    onOpen = { actions.onOpenSubScreen(SubScreen.SaveGame(save.key)) },
-                    onToggleMark = { saves.browse = saves.browse.toggleMark(save.key) },
-                    onFocused = {
-                        saves.optionsFocused = false
-                        if (hold.accept(index)) saves.browse = saves.browse.focusGame(save.key)
-                    },
-                    modifier = Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
-                )
+                start += section.saves.size
             }
         }
+    }
+}
+
+/** Heading of an emulator's section: its name on a pill in its colour, a thin line, "n games". Can't take focus. */
+@Composable
+private fun SectionHeading(emulator: EmulatorSpec, games: Int) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.du),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.du),
+    ) {
+        Text(
+            emulator.label,
+            style = ThorType.style(18, FontWeight.Bold, ThorColors.OnAccent),
+            maxLines = 1,
+            modifier = Modifier
+                .background(emulatorColor(emulator), ThorShapes.StatusChip.shape())
+                .padding(horizontal = 14.du, vertical = 4.du),
+        )
+        Box(Modifier.weight(1f).height(1.5.dp).background(ThorColors.InkHairline))
+        Text(gamesText(games), style = ThorType.style(15, color = ThorColors.Mute), maxLines = 1)
     }
 }
 
@@ -544,9 +545,10 @@ private val TILE: Dp @Composable get() = 150.du
 /**
  * A game: cover, name, last backup. Focus: a 4 dp light outline directly outside the cover (it keeps
  * its size) and the name on a light pill. Marked: an orange outline on the cover's edge and an orange
- * check circle in its top-right corner, so focus and mark show at the same time. [tag]: the emulator,
- * on the cover (when the games of several emulators are shown).
+ * check circle in its top-right corner, so focus and mark show at the same time. On focus the whole
+ * tile (and [headroom] above it, for a section heading) is scrolled into view.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SaveTile(
     save: SaveEntry,
@@ -554,7 +556,7 @@ private fun SaveTile(
     loader: CoverLoader,
     size: Dp,
     marked: Boolean,
-    tag: String?,
+    headroom: Dp,
     onOpen: () -> Unit,
     onToggleMark: () -> Unit,
     onFocused: () -> Unit,
@@ -563,7 +565,17 @@ private fun SaveTile(
     val interaction = remember { MutableInteractionSource() }
     val shape = ThorShapes.GameRow.shape()
     var focused by remember { mutableStateOf(false) }
-    Column(Modifier.width(size), verticalArrangement = Arrangement.spacedBy(4.du)) {
+    val viewRequester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    var tileSize by remember { mutableStateOf(IntSize.Zero) }
+    Column(
+        Modifier
+            .width(size)
+            .bringIntoViewRequester(viewRequester)
+            .onSizeChanged { tileSize = it },
+        verticalArrangement = Arrangement.spacedBy(4.du),
+    ) {
         Box(
             modifier
                 .focusRing(shape, outside = true, width = SavesFocusWidth)
@@ -574,13 +586,19 @@ private fun SaveTile(
                 .hardShadow(ThorShapes.PcCardShadow, shape)
                 .onFocusChanged {
                     focused = it.isFocused
-                    if (it.isFocused) onFocused()
+                    if (it.isFocused) {
+                        onFocused()
+                        // Name, date and the outline outside the cover stay on screen too.
+                        val margin = with(density) { SavesFocusWidth.toPx() * 2 }
+                        val above = with(density) { headroom.toPx() }
+                        val area = Rect(-margin, -margin - above, tileSize.width + margin, tileSize.height + margin)
+                        scope.launch { viewRequester.bringIntoView(area) }
+                    }
                 }
                 .controllerClickable(interaction, onOpen, onLongPress = onToggleMark)
                 .border(ThorDimens.Outline, ThorColors.InkLine, shape),
         ) {
             CoverImage(save.name, cover, loader, size)
-            if (tag != null) EmulatorTag(tag, Modifier.align(Alignment.BottomStart).padding(6.du))
         }
         // Keeps the name clear of the cover's hard shadow and the focus outline.
         Spacer(Modifier.height(8.dp))
@@ -612,21 +630,8 @@ private fun DrawScope.drawMark(shape: Shape) {
     drawPath(check, ThorColors.OnAccent, style = Stroke(2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-/** The emulator on a cover ("Eden Duo"), when the games of several emulators are shown. */
-@Composable
-private fun EmulatorTag(label: String, modifier: Modifier) {
-    Text(
-        label,
-        style = ThorType.style(12, FontWeight.Bold, ThorColors.Ink),
-        maxLines = 1,
-        modifier = modifier
-            .background(ThorColors.Bg.copy(alpha = 0.85f), ThorShapes.StatusChip.shape())
-            .padding(horizontal = 7.du, vertical = 2.du),
-    )
-}
-
 /**
- * The options bar of level 2: Back up (n), Restore, Mark all, Emulator (only with several emulators),
+ * The options bar of level 2: Back up (n), Restore, Mark all,
  * Choose folder (only for emulators with saves next to the ROMs). Up/Down move between the buttons
  * and stop at the ends, Left goes back to the covers, Right stays. B is handled by [SavesScreen].
  */
@@ -653,9 +658,6 @@ private fun SavesOptionsBar(
         add(OptionItem("Mark all", active = false, enabled = shown.isNotEmpty() && !browse.allShownMarked(console), onClick = {
             saves.browse = saves.browse.markAll(console)
         }))
-        if (SavesBrowse.hasEmulatorChoice(console)) {
-            add(OptionItem("Emulator", active = browse.filter != null, onClick = { saves.browse = saves.browse.nextFilter(console) }))
-        }
         console.groups.firstOrNull { it.canChooseFolder }?.let { group ->
             add(OptionItem("Choose folder", active = false, onClick = {
                 saves.chooserDir = null
@@ -663,7 +665,7 @@ private fun SavesOptionsBar(
             }))
         }
     }
-    val requesters = remember { List(5) { FocusRequester() } }
+    val requesters = remember { List(4) { FocusRequester() } }
     // The button focused last: where D-pad Right from the covers comes back to.
     val last = remember { mutableIntStateOf(0) }
     val count by rememberUpdatedState(items.size)
