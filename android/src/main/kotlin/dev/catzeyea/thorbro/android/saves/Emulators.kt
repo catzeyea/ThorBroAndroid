@@ -6,9 +6,6 @@ object Emulators {
     const val PEANUTS_NOTE = "Restore isn't available for Peanuts yet: Peanuts keeps a second copy of each save " +
         "(.work), and writing a save back hasn't been tested. Back up works."
 
-    const val DOLPHIN_NOTE = "Restore for Dolphin hasn't been tested yet: it isn't clear whether Dolphin can read a save " +
-        "that ThorBro wrote back. Check the game after a restore. Back up works."
-
     /** Also listed under <queries> in AndroidManifest.xml (see [EmulatorSpec.askPackageManager]). */
     const val MELONDS_PACKAGE = "me.magnum.melonds"
 
@@ -60,7 +57,6 @@ object Emulators {
         EmulatorSpec(
             DOLPHIN_PACKAGE, "Dolphin", "wii",
             RootRule.AppData("files/Wii/title"), UnitRule.FolderPerId(IdRule.WiiTitleId, inner = "data"), NameRule.DiscRomHeader,
-            restoreWarning = DOLPHIN_NOTE,
         ),
     )
 }

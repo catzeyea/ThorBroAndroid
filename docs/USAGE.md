@@ -73,7 +73,7 @@ Saves grouped by emulator, each group showing "x of y backed up". Only installed
 - **PS Vita:** Vita3K, the saves of user `00`.
 - **Nintendo DS:** melonDS. A save is the `.sav` file next to the ROM in your library's `nds` folder (SD card first, then internal storage), or in `Android/data/me.magnum.melonds/files/saves`. **Choose folder** at the melonDS section adds another folder to look in (the known ones stay): **A** opens a folder, **X** uses it, **B** goes up and closes at the top. ThorBro only reads that folder and checks it from then on. If none of the folders exists, the section says "save location not found".
 - **3DS:** Azahar. Its user folder is your library's 3DS folder (on the Thor `ROMs/n3ds`, with `nand` and `sdmc` in it), or a folder directly in there. A save is a game's `data` folder in `sdmc/Nintendo 3DS/<id>/<id>/title/00040000/<game>`; installed games and extra data (extdata) are not backed up. **Choose folder** works as for melonDS: pick Azahar's user folder.
-- **Wii:** Dolphin, the saves in `Android/data/org.dolphinemu.dolphinemu/files/Wii/title` (disc games and WiiWare / Virtual Console). GameCube memory cards are not supported yet. Restore for Dolphin hasn't been tested yet: check the game after a restore.
+- **Wii:** Dolphin, the saves in `Android/data/org.dolphinemu.dolphinemu/files/Wii/title` (disc games and WiiWare / Virtual Console). GameCube memory cards are not supported yet.
 
 Covers come from the art the iiSU launcher keeps on your storage; without art a tile shows the game's initials. Game names come from that art and your ROM file names (Switch: the title ID in the name, Vita: the ID in square brackets, DS: the ROM next to the save, up to the first bracket). For 3DS and Wii, ThorBro reads the ROM headers (`.3ds`, `.cci`, `.iso`, `.wbfs`, `.rvz`, `.wia`) in your library's folders once per app start; Wii saves without a ROM take the name from their save banner. Otherwise the ID is shown (for DS the save's file name without `.sav`, for Wii the game ID like `RK5P`).
 
@@ -81,7 +81,6 @@ Covers come from the art the iiSU launcher keeps on your storage; without art a 
 - **Back up now** copies the save to `ThorBro/SaveBackups/<game>/<time>`.
 - **Restore selected** asks first, backs up the current save, then puts the chosen backup in place. Close the emulator before restoring.
 - Peanuts saves can be backed up but not restored.
-- Dolphin saves can be restored, but that hasn't been tested yet.
 
 ## Stream
 
