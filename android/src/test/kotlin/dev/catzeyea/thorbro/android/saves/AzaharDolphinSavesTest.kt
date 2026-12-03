@@ -88,12 +88,12 @@ class AzaharDolphinSavesTest {
     }
 
     @Test
-    fun `Dolphin restores with a warning, Azahar without, Peanuts stays blocked`() {
-        assertTrue(dolphin.canRestore)
-        assertEquals(Emulators.DOLPHIN_NOTE, dolphin.restoreWarning)
-        assertNull(dolphin.restoreNote)
-        assertTrue(azahar.canRestore)
-        assertNull(azahar.restoreWarning)
+    fun `Dolphin and Azahar restore without any note or warning, Peanuts stays blocked`() {
+        for (emulator in listOf(dolphin, azahar)) {
+            assertTrue(emulator.canRestore)
+            assertNull(emulator.restoreNote)
+            assertNull(emulator.restoreWarning)
+        }
         assertFalse(Emulators.ALL.single { it.label == "Peanuts" }.canRestore)
     }
 

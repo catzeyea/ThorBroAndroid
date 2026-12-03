@@ -11,7 +11,7 @@ import java.io.File
  * [system] is the ES-DE system name ("switch"): it says which ROM folder gives the game names and
  * covers. [restoreNote] is set when ThorBro can back up the saves but must not write them back
  * (shown in the UI instead of the Restore button). [restoreWarning] is shown next to the Restore
- * button and in the restore dialog, but doesn't stop a restore (a restore that hasn't been tested).
+ * button and in the restore dialog, but doesn't stop a restore. No emulator sets one right now.
  * [chooseFolderHint]: what "Choose folder" asks the user to open (for a [RootRule] whose
  * [RootRule.canChooseFolder] is true); null: the folder with the save files.
  *
