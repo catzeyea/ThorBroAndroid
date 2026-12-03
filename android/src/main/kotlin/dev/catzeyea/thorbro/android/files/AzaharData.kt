@@ -53,6 +53,15 @@ object AzaharData {
     /** [depth]: 1 for `load` or `cheats` itself, more for things inside. */
     private fun openArea(depth: Int) = if (depth == 1) Area.OpenFolder else Area.InOpenFolder
 
+    /**
+     * Azahar's user folders in a 3DS system folder [systemDir]: the folder itself and the folders
+     * directly in it that hold `nand` and `sdmc`, as [area] sees them (the saves engine reads them).
+     */
+    fun userFolders(systemDir: File): List<File> {
+        val inside = systemDir.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }
+        return (listOf(systemDir) + inside).filter(::isUserFolder)
+    }
+
     private fun isUserFolder(dir: File): Boolean {
         val names = dir.list() ?: return false
         return listOf("nand", "sdmc").all { wanted -> names.any { it.equals(wanted, ignoreCase = true) && File(dir, it).isDirectory } }

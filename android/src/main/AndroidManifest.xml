@@ -31,6 +31,11 @@
           missing; ThorBro then asks Android whether it is installed. Package name as on the Thor.
         -->
         <package android:name="me.magnum.melonds" />
+        <!--
+          Azahar (Saves tab): it keeps its data in its user folder (on the Thor ROMs/n3ds), not in
+          Android/data, so ThorBro asks Android whether it is installed. Package name as on the Thor.
+        -->
+        <package android:name="org.azahar_emu.azahar" />
     </queries>
 
     <application

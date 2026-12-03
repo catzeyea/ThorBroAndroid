@@ -10,7 +10,10 @@ import java.io.File
  *
  * [system] is the ES-DE system name ("switch"): it says which ROM folder gives the game names and
  * covers. [restoreNote] is set when ThorBro can back up the saves but must not write them back
- * (shown in the UI instead of the Restore button).
+ * (shown in the UI instead of the Restore button). [restoreWarning] is shown next to the Restore
+ * button and in the restore dialog, but doesn't stop a restore (a restore that hasn't been tested).
+ * [chooseFolderHint]: what "Choose folder" asks the user to open (for a [RootRule] whose
+ * [RootRule.canChooseFolder] is true); null: the folder with the save files.
  *
  * An emulator counts as installed when its `Android/data/<package>` folder exists. With
  * [askPackageManager], it also counts when Android says the package is installed (for emulators
@@ -26,12 +29,16 @@ data class EmulatorSpec(
     val names: NameRule,
     val restoreNote: String? = null,
     val askPackageManager: Boolean = false,
+    val restoreWarning: String? = null,
+    val chooseFolderHint: String? = null,
 ) {
     val canRestore: Boolean get() = restoreNote == null
 }
 
-/** Where an emulator's saves live. */
+/** Where an emulator's saves live. [canChooseFolder]: the user can add a folder ("Choose folder"). */
 sealed interface RootRule {
+    val canChooseFolder: Boolean get() = false
+
     /** A fixed folder below the emulator's `Android/data/<package>/`, e.g. `files/saves`. */
     data class AppData(val path: String) : RootRule
 
@@ -48,7 +55,22 @@ sealed interface RootRule {
      * `Android/data/<package>/`, and the folder the user chose. A folder found twice counts once.
      * If none of them exists, the save location counts as not found ([SavesScan.missing]).
      */
-    data class NextToRoms(val appData: List<String>) : RootRule
+    data class NextToRoms(val appData: List<String>) : RootRule {
+        override val canChooseFolder: Boolean get() = true
+    }
+
+    /**
+     * Azahar: the `title` folders below its user folder's `sdmc/Nintendo 3DS/<id0>/<id1>/`, for every
+     * pair of 32 digit hex folders found there (all zeros on the Thor). User folders, in this order:
+     * those of every library's [EmulatorSpec.system] folders (all spellings, SD cards first): the
+     * system folder itself or a folder directly in it, when it holds `nand` and `sdmc`
+     * ([dev.catzeyea.thorbro.android.files.AzaharData]); then the folder the user chose (the user
+     * folder, or its `sdmc`). A folder found twice counts once. If none is found, the save location
+     * counts as not found ([SavesScan.missing]).
+     */
+    data object AzaharUser : RootRule {
+        override val canChooseFolder: Boolean get() = true
+    }
 }
 
 /** What one save is, inside the root. [id]: what the save's ID looks like. */

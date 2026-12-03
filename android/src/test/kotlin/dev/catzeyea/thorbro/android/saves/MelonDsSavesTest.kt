@@ -244,11 +244,12 @@ class MelonDsSavesTest {
     }
 
     @Test
-    fun `only melonDS asks the package manager, the other emulators still need their Android data folder`() {
-        assertEquals(listOf(Emulators.MELONDS_PACKAGE), Emulators.ALL.filter { it.askPackageManager }.map { it.packageName })
+    fun `only melonDS and Azahar ask the package manager, the other emulators still need their Android data folder`() {
+        assertEquals(listOf(Emulators.MELONDS_PACKAGE, Emulators.AZAHAR_PACKAGE), Emulators.ALL.filter { it.askPackageManager }.map { it.packageName })
         val everything = Emulators.ALL.map { it.packageName }.toSet()
         val scan = scan(places(installed = everything))
         assertTrue(scan.saves.isEmpty())
-        assertEquals(listOf(melonDs), scan.missing) // only melonDS is installed by package; nothing else shows up
+        // Only melonDS and Azahar are installed by package (no save location here); nothing else shows up.
+        assertEquals(listOf(Emulators.MELONDS_PACKAGE, Emulators.AZAHAR_PACKAGE), scan.missing.map { it.packageName })
     }
 }
