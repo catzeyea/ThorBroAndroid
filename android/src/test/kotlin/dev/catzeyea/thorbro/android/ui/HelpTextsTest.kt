@@ -52,6 +52,12 @@ class HelpTextsTest {
     }
 
     @Test
+    fun `the Saves card shows the buttons of the console view, X marks`() {
+        assertEquals(listOf("A" to "open", "X" to "mark", "B" to "back"), HelpTexts.SAVES_KEYS)
+        assertTrue(HelpTexts.SAVES.contains("melonDS"))
+    }
+
+    @Test
     fun `no text promises an undo later`() {
         val all = HelpTexts.SCAN_POINTS.joinToString(" ") { it.text } + HelpTexts.FILES + HelpTexts.SAVES
         assertFalse(all.contains("any time", ignoreCase = true))

@@ -46,7 +46,10 @@ object HelpTexts {
     const val FILES = "Browse the Thor and sort it. X marks files, Select opens the actions. " +
         "Paste never overwrites; a cut can be undone right after pasting. " +
         "Android/, ThorBro/ and the top of ROMs are protected, and so is Azahar's data in ROMs/n3ds, except inside load and cheats."
-    const val SAVES = "Your saves from the Switch emulators and Vita3K, grouped by emulator. Back up before you try " +
-        "something risky, restore when you need it. Peanuts saves can be backed up, but not restored yet."
+    /** Kept short: the Saves card shares its column with two others and doesn't scroll. */
+    const val SAVES = "Your saves by console: the Switch emulators, Vita3K and melonDS. Open a console, mark games " +
+        "and back them up together. Peanuts saves can be backed up, but not restored yet."
+    /** The buttons at the bottom of the Saves card. */
+    val SAVES_KEYS = listOf("A" to "open", "X" to "mark", "B" to "back")
     const val STREAM = "Connect to your PC and start your PC games on the Thor. Setup tells you what to do on the PC first."
 }

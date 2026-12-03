@@ -20,11 +20,13 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
         val notes = mutableListOf<String>()
         val missing = mutableListOf<EmulatorSpec>()
         val folderChoice = mutableListOf<EmulatorSpec>()
+        val installedEmulators = mutableListOf<EmulatorSpec>()
         val saves = mutableListOf<SaveEntry>()
         for (emulator in emulators) {
             val appData = File(androidData, emulator.packageName)
             val installed = appData.isDirectory || (emulator.askPackageManager && emulator.packageName in places.installed)
             if (!installed) continue
+            installedEmulators += emulator
             val roots = roots(emulator, androidData, places, notes)
             if (emulator.root is RootRule.NextToRoms) {
                 folderChoice += emulator
@@ -59,7 +61,7 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
                 }
             }
         }
-        return SavesScan(saves.sortedWith(compareBy({ emulators.indexOf(it.emulator) }, { it.name.lowercase() })), notes, missing, folderChoice)
+        return SavesScan(saves.sortedWith(compareBy({ emulators.indexOf(it.emulator) }, { it.name.lowercase() })), notes, missing, folderChoice, installedEmulators)
     }
 
     /**

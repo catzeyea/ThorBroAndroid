@@ -106,6 +106,8 @@ import dev.catzeyea.thorbro.android.files.Renames
 import dev.catzeyea.thorbro.android.files.Transfer
 import dev.catzeyea.thorbro.android.files.TrashItem
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
+import dev.catzeyea.thorbro.android.ui.components.OptionButton
+import dev.catzeyea.thorbro.android.ui.components.OptionItem
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
@@ -165,9 +167,8 @@ private const val ROW_HEIGHT = 42
 /** Room above the first and below the last row (it used to hold the outer focus ring; kept so rows don't move). */
 private val ListEdge = 8.dp
 
-/** Width of the options bar and height of its buttons, from the board (Files tab, options bar). */
+/** Width of the options bar, from the board (Files tab, options bar). Its buttons: [OptionButton]. */
 private const val OPTIONS_WIDTH = 146
-private const val OPTION_HEIGHT = 52
 /**
  * Size and date are one text (fewer text layouts per row, see FolderListing.metaText). In the
  * monospace font a character is 0.6 em, so the date column is exactly [DATE_COLUMN] wide.
@@ -612,9 +613,6 @@ private fun FolderHeader(files: FilesController, entry: FocusRequester) {
     }
 }
 
-/** One button of the options bar. */
-private class OptionItem(val label: String, val active: Boolean, val onClick: () -> Unit)
-
 /**
  * The options bar on the right (board: Files tab, options bar): Up, Name, List, Grid, Search and
  * Actions as a column; in the Trash only Empty trash. The active view (List or Grid) and an active
@@ -692,37 +690,6 @@ private fun OptionsBar(
                     .then(if (index == 0 && listEmpty) Modifier.focusRequester(entry) else Modifier),
             )
         }
-    }
-}
-
-/** A button of the options bar: outlined, orange when [OptionItem.active]. Focus: outline and light fill on top. */
-@Composable
-private fun OptionButton(item: OptionItem, onFocused: () -> Unit, modifier: Modifier) {
-    val interaction = remember { MutableInteractionSource() }
-    val shape = ThorShapes.ButtonSecondary.shape()
-    val active = item.active
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(OPTION_HEIGHT.du)
-            .focusRing(shape)
-            .drawBehind {
-                val outline = shape.createOutline(size, layoutDirection, this)
-                if (active) drawOutline(outline, ThorColors.Orange)
-            }
-            .border(ThorDimens.Outline, ThorColors.InkLine, shape)
-            .onFocusChanged { if (it.isFocused) onFocused() }
-            .controllerClickable(interaction, item.onClick)
-            // Little side padding: "Empty trash" just fits the bar.
-            .padding(horizontal = 4.du),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(
-            item.label,
-            style = ThorType.style(16, FontWeight.SemiBold, if (active) ThorColors.OnAccent else ThorColors.Ink),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
