@@ -786,7 +786,7 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
                     "the save that is there now, so you can always go back.",
                 style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
             )
-            save.emulator.restoreNote?.let { Text(it, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
+            (save.emulator.restoreNote ?: save.emulator.restoreWarning)?.let { Text(it, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
             if (saves.busy) Text("Working …", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
             Spacer(Modifier.weight(1f))
             ThorButton(
@@ -862,6 +862,7 @@ fun ConfirmRestoreScreen(key: String, backupPath: String, saves: SavesController
                 style = ThorType.body(),
             )
             Text("Close ${save.emulator.label} before you restore, or it may overwrite the save again.", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
+            save.emulator.restoreWarning?.let { Text(it, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
             Row(horizontalArrangement = Arrangement.spacedBy(16.du), verticalAlignment = Alignment.CenterVertically) {
                 ThorButton("Cancel", actions.onCloseSubScreen, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
                 ThorButton(

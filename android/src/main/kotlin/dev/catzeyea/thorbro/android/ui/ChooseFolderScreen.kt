@@ -124,8 +124,8 @@ fun ChooseSaveFolderScreen(packageName: String, saves: SavesController, entry: F
             }
             Text("Where are the ${emulator.label} saves?", style = ThorType.cardTitle())
             Text(
-                "Open the folder with the .sav files and press X. ThorBro then also looks there. " +
-                    "It only reads this folder: nothing is moved, copied or deleted.",
+                (emulator.chooseFolderHint ?: "Open the folder with the .sav files and press X.") +
+                    " ThorBro then also looks there. It only reads this folder: nothing is moved, copied or deleted.",
                 style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.du)) {
