@@ -51,6 +51,7 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
                         ?.let { GameNames.romNextToSave(raw, it.extension, listing) }
                     val name = when (emulator.names) {
                         NameRule.RomNextToSave -> rom?.let(GameNames::romTitle)?.takeIf { it.isNotEmpty() } ?: raw
+                        NameRule.DiscRomHeader -> names[id] ?: bannerName(path) ?: emulator.unit.id.displayId(id)
                         else -> names[id] ?: emulator.unit.id.displayId(id)
                     }
                     saves += SaveEntry(id, name, emulator, path, index[key].orEmpty(), rom)
@@ -107,6 +108,9 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
         else -> listing.filter { it.isDirectory && matches(rule, it.name) }.map { it to it.name }
     }
 
+    /** The name in a Wii save's `banner.bin` ([save] is its `data` folder), or null. */
+    private fun bannerName(save: File): String? = RomHeaders.wiiBannerName(File(save, WII_BANNER))
+
     private fun matches(rule: IdRule, name: String): Boolean = when (rule) {
         IdRule.SwitchTitleId -> Classifier.isApplicationId(name)
         IdRule.VitaTitleId -> VITA_ID.matches(name)
@@ -116,6 +120,7 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
     }
 
     private companion object {
+        const val WII_BANNER = "banner.bin"
         val VITA_ID = Regex(IdRule.VitaTitleId.PATTERN)
     }
 }
