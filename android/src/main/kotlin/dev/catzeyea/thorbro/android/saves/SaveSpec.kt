@@ -154,6 +154,21 @@ sealed interface NameRule {
      * Without a ROM, the save shows its file name without the extension (its ID, as in backup.json).
      */
     data object RomNextToSave : NameRule
+
+    /**
+     * 3DS: the title ID in the NCSD header of the `.3ds` / `.cci` files in the system's ROM folders
+     * ([RomHeaderNames]). Name: the English title from the ROM's SMDH, else the ROM file name's title,
+     * else the save's ID.
+     */
+    data object N3dsRomHeader : NameRule
+
+    /**
+     * Wii and GameCube: the game ID in the disc header of the `.iso` / `.wbfs` / `.rvz` / `.wia` files
+     * in the system's ROM folders ([RomHeaderNames]); its first 4 characters as ASCII hex give the
+     * save's ID. Name: the title in the disc header. Without a ROM: the name in a Wii save's
+     * `banner.bin`, else the game ID ([IdRule.displayId]).
+     */
+    data object DiscRomHeader : NameRule
 }
 
 /** One backup of a save. The save itself is in [saveDir]: the save folder's content, or the save file. */

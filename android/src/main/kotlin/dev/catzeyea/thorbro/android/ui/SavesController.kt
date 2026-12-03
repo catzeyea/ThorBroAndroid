@@ -15,6 +15,7 @@ import dev.catzeyea.thorbro.android.saves.Backup
 import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.Emulators
 import dev.catzeyea.thorbro.android.saves.GameNames
+import dev.catzeyea.thorbro.android.saves.RomHeaderNames
 import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
 import dev.catzeyea.thorbro.android.saves.SaveFinder
@@ -135,11 +136,16 @@ class SavesController(
         // iiSU's art: walked once per app start (about 0.5 s on the Thor), then kept.
         val index = art ?: ArtIndex.build(storages.map { it.root }).also { art = it }
         // ROM files per (system, name rule) of the known emulators, by save ID: give names and covers.
+        // From file names, or (3DS, Wii, GameCube) from ROM headers, each read once per file and app start.
         val libraries = Libraries.find(storages)
-        val roms = Emulators.ALL.map { it.system to it.names }.distinct().associateWith { (system, rule) ->
-            GameNames.romsById(rule, romFileNames(libraries, system))
+        val keys = Emulators.ALL.map { it.system to it.names }.distinct()
+        val headers = keys.associateWith { (system, rule) -> romHeaders.index(rule, systemFolders(libraries, system)) }
+        val roms = keys.associateWith { (system, rule) ->
+            GameNames.romsById(rule, romFileNames(libraries, system)) + headers.getValue(system to rule).mapValues { it.value.rom }
         }
-        val names = index.namesByTitleId + roms.flatMap { (key, byId) -> GameNames.namesFromRoms(key.second, byId).entries }.associate { it.toPair() }
+        val names = index.namesByTitleId +
+            roms.flatMap { (key, byId) -> GameNames.namesFromRoms(key.second, byId).entries }.associate { it.toPair() } +
+            headers.values.flatMap { it.entries }.associate { it.key to it.value.name }
         // Emulators whose Android/data folder may be missing (melonDS): ask Android (package in <queries>).
         val installed = Emulators.ALL.filter { it.askPackageManager && context.packageManager.checkInstalled(it.packageName).installed }
             .map { it.packageName }.toSet()
@@ -157,6 +163,11 @@ class SavesController(
     private fun romFileNames(libraries: List<GameLibrary>, system: String): List<String> = libraries.flatMap { library ->
         val folder = library.folderFor(system) ?: return@flatMap emptyList()
         File(library.path, folder).list().orEmpty().toList()
+    }
+
+    /** All folders of [system] in all [libraries] (every spelling, [GameLibrary.foldersFor]), in library order. */
+    private fun systemFolders(libraries: List<GameLibrary>, system: String): List<File> = libraries.flatMap { library ->
+        library.foldersFor(system).map { File(library.path, it) }
     }
 
     /** Saves [folder] as [emulator]'s save folder ("Choose folder"); it is checked from now on. Nothing is written into it. */
@@ -211,5 +222,10 @@ class SavesController(
             if (error == null) notify(success, false) else notify(error.message ?: "Failed", true)
             refresh()
         }
+    }
+
+    private companion object {
+        /** ROM header names, kept for the whole process: each ROM's header is read once per app start. */
+        val romHeaders = RomHeaderNames()
     }
 }

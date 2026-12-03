@@ -38,6 +38,15 @@ data class GameLibrary(
         return systems.entries.firstOrNull { it.value.id == id }?.key
     }
 
+    /**
+     * All folders that hold the system [id]: by their resolved id, or by name ([KnownSystems] aliases,
+     * e.g. `3ds` for n3ds, also when a systeminfo.txt made the folder's id its own name). A folder
+     * named exactly like the id comes first.
+     */
+    fun foldersFor(id: String): List<String> = systems
+        .filter { (folder, system) -> system.id == id || KnownSystems.byFolderName(folder)?.id == id }
+        .keys.sortedBy { it != id }
+
     /** Display name of a system folder, or the folder name itself. */
     fun full(folder: String): String = systems[folder]?.full?.takeIf { it.isNotEmpty() } ?: folder
 }

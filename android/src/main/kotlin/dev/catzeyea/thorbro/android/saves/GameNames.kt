@@ -66,6 +66,8 @@ object GameNames {
         }
         // Found per save by the finder, in the save's own folder.
         NameRule.RomNextToSave -> emptyMap()
+        // Read from the ROM headers ([RomHeaderNames]), not from file names.
+        NameRule.N3dsRomHeader, NameRule.DiscRomHeader -> emptyMap()
     }
 
     /** Game names by save ID from [romsById]'s files. */
@@ -74,5 +76,6 @@ object GameNames {
         NameRule.VitaTitleIdInRomName ->
             roms.mapValues { titleBefore(it.value, it.value.length) }.filterValues { it.isNotEmpty() }
         NameRule.RomNextToSave -> emptyMap()
+        NameRule.N3dsRomHeader, NameRule.DiscRomHeader -> emptyMap()
     }
 }
