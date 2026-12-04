@@ -79,7 +79,8 @@ class AzaharDolphinSavesTest {
     @Test
     fun `Azahar and Dolphin are known, on the 3DS and the Wii-GameCube cards, after melonDS`() {
         val labels = Emulators.ALL.map { it.label }
-        assertEquals(listOf("melonDS", "Azahar", "Dolphin"), labels.takeLast(3))
+        // AetherSX2 / NetherSX2 (PS2) comes after them.
+        assertEquals(listOf("melonDS", "Azahar", "Dolphin", "AetherSX2 / NetherSX2"), labels.takeLast(4))
         assertEquals(Console.N3ds, Console.forSystem(azahar.system))
         assertEquals(Console.WiiGameCube, Console.forSystem(dolphin.system))
         assertTrue(azahar.askPackageManager)

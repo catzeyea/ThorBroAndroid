@@ -62,8 +62,18 @@ class SaveBackups(private val backupRoot: File) {
 
     private fun gameDir(name: String) = File(backupRoot, FileNames.safeName(name))
 
-    /** Copies the save into a new backup folder and checks the copy. Returns the backup folder. */
+    /**
+     * Copies the save into a new backup folder and checks the copy. Returns the backup folder.
+     * Refused (nothing is written) when the save can't be backed up ([SaveEntry.backUpNote]: a memory
+     * card that is empty or can't be read).
+     */
     fun backUp(save: SaveEntry, time: Long = System.currentTimeMillis(), note: String = ""): File {
+        save.backUpNote?.let { throw IOException(it) }
+        return copyToBackup(save, time, note)
+    }
+
+    /** [backUp] without the check: the "before restore" copy keeps whatever is there, also an empty or unreadable card. */
+    private fun copyToBackup(save: SaveEntry, time: Long, note: String): File {
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(Date(time))
         var dir = File(gameDir(save.name), stamp)
         var n = 2
@@ -93,15 +103,15 @@ class SaveBackups(private val backupRoot: File) {
      * Puts [backup] back. First backs up the current save (note "before restore"), then builds the
      * new save next to the old one (`<name>.thorbro-new`), checks it, and only then swaps them (the
      * old one becomes `<name>.thorbro-old` and is deleted at the end). If the swap fails, the old
-     * save is put back. Works for save folders and save files. Not for emulators with a
-     * [EmulatorSpec.restoreNote] (Peanuts).
+     * save is put back. Works for save folders and save files (a memory card is one file: the whole
+     * card is replaced). Not for emulators with a [EmulatorSpec.restoreNote] (Peanuts).
      */
     fun restore(save: SaveEntry, backup: Backup, time: Long = System.currentTimeMillis()) {
         if (!save.emulator.canRestore) throw IOException(save.emulator.restoreNote)
         val isFile = save.path.isFile
         val source = if (isFile) File(backup.saveDir, save.path.name) else backup.saveDir
         if (if (isFile) !source.isFile else !source.isDirectory) throw IOException("This backup is gone")
-        backUp(save, time, note = "before restore")
+        copyToBackup(save, time, note = "before restore")
         val parent = save.path.parentFile ?: throw IOException("Invalid save folder")
         val fresh = File(parent, save.path.name + NEW_SUFFIX)
         val old = File(parent, save.path.name + OLD_SUFFIX)

@@ -14,6 +14,17 @@ object Emulators {
 
     const val DOLPHIN_PACKAGE = "org.dolphinemu.dolphinemu"
 
+    const val AETHERSX2_PACKAGE = "xyz.aethersx2.android"
+
+    const val PS2_RESTORE_WARNING = "A memory card holds the saves of all games on it. Restore replaces all of them."
+
+    /**
+     * The emulator keeps the card file open while a game runs. A restore puts a new file in its place,
+     * so an emulator that still runs would go on writing into the old one, and that progress is lost.
+     */
+    const val PS2_CLOSE_NOTE = "Close NetherSX2 completely before you restore (also swipe it away in recent apps). " +
+        "While it runs, it keeps the card open and goes on writing into the old card."
+
     private val SWITCH_SAVES = UnitRule.FolderPerId(IdRule.SwitchTitleId)
 
     private fun yuzuFork(packageName: String, label: String) =
@@ -57,6 +68,15 @@ object Emulators {
         EmulatorSpec(
             DOLPHIN_PACKAGE, "Dolphin", "wii",
             RootRule.AppData("files/Wii/title"), UnitRule.FolderPerId(IdRule.WiiTitleId, inner = "data"), NameRule.DiscRomHeader,
+        ),
+        // AetherSX2 and its fork NetherSX2 (same package): files/memcards/Mcd001.ps2 and Mcd002.ps2, raw
+        // 8 MB cards shared by all games. A card is backed up and restored as a whole; save states
+        // (files/sstates) are not backed up.
+        EmulatorSpec(
+            AETHERSX2_PACKAGE, "AetherSX2 / NetherSX2", "ps2",
+            RootRule.AppData("files/memcards"), UnitRule.MemoryCard(".ps2"), NameRule.MemoryCardSlot("PS2 Memory Card"),
+            restoreWarning = PS2_RESTORE_WARNING,
+            closeNote = PS2_CLOSE_NOTE,
         ),
     )
 }

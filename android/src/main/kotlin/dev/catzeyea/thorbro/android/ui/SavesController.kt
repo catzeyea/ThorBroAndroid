@@ -40,8 +40,14 @@ data class EmulatorSaves(
     val canChooseFolder: Boolean = false,
     val missing: Boolean = false,
 ) {
-    /** "x of y backed up": saves with at least one backup. */
-    val backedUp: Int get() = saves.count { it.backups.isNotEmpty() }
+    /**
+     * The saves "x of y backed up" counts: all but those that can't be backed up and have no backup
+     * yet (an empty memory card), which could never count as backed up.
+     */
+    val counted: List<SaveEntry> get() = saves.filter { it.canBackUp || it.backups.isNotEmpty() }
+
+    /** "x of y backed up": counted saves with at least one backup. */
+    val backedUp: Int get() = counted.count { it.backups.isNotEmpty() }
 }
 
 /**
@@ -177,7 +183,13 @@ class SavesController(
         refresh()
     }
 
-    fun backUp(entry: SaveEntry) = runBusy("Backed up ${entry.name}.") { backups.backUp(entry) }
+    fun backUp(entry: SaveEntry) {
+        entry.backUpNote?.let { note ->
+            notify("Can't back up ${entry.name}: $note.", true)
+            return
+        }
+        runBusy("Backed up ${entry.name}.") { backups.backUp(entry) }
+    }
 
     /**
      * "Back up (n)": backs up [entries] one after the other, each as [backUp] does. One message at the

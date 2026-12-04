@@ -11,9 +11,10 @@ import java.io.File
  * [system] is the ES-DE system name ("switch"): it says which ROM folder gives the game names and
  * covers. [restoreNote] is set when ThorBro can back up the saves but must not write them back
  * (shown in the UI instead of the Restore button). [restoreWarning] is shown next to the Restore
- * button and in the restore dialog, but doesn't stop a restore. No emulator sets one right now.
+ * button and in the restore dialog, but doesn't stop a restore (PS2: a card holds every game's save).
  * [chooseFolderHint]: what "Choose folder" asks the user to open (for a [RootRule] whose
- * [RootRule.canChooseFolder] is true); null: the folder with the save files.
+ * [RootRule.canChooseFolder] is true); null: the folder with the save files. [closeNote]: what the
+ * restore dialog says about closing the emulator; null: the general "Close <emulator>" hint.
  *
  * An emulator counts as installed when its `Android/data/<package>` folder exists. With
  * [askPackageManager], it also counts when Android says the package is installed (for emulators
@@ -31,6 +32,7 @@ data class EmulatorSpec(
     val askPackageManager: Boolean = false,
     val restoreWarning: String? = null,
     val chooseFolderHint: String? = null,
+    val closeNote: String? = null,
 ) {
     val canRestore: Boolean get() = restoreNote == null
 }
@@ -94,6 +96,15 @@ sealed interface UnitRule {
      * without it. Folders and other files next to them are ignored.
      */
     data class FilePerSave(val extension: String, override val id: IdRule) : UnitRule
+
+    /**
+     * One file per memory card, ending in [extension] (any case): `Mcd001.ps2`. A card holds the saves
+     * of many games and is backed up and restored as a whole. Its ID is the file name without the
+     * extension, as written ([IdRule.FileName]). Folders (PCSX2's folder cards) and other files are
+     * ignored. The finder reads each card ([Ps2MemoryCard]) for [SaveEntry.cardStatus] and
+     * [SaveEntry.contents].
+     */
+    data class MemoryCard(val extension: String, override val id: IdRule = IdRule.FileName) : UnitRule
 }
 
 /** What a save's ID looks like. [upperCase]: the ID is stored in upper case (title IDs), else as written. */
@@ -191,6 +202,18 @@ sealed interface NameRule {
      * `banner.bin`, else the game ID ([IdRule.displayId]).
      */
     data object DiscRomHeader : NameRule
+
+    /**
+     * A memory card, named after its slot: `Mcd001` -> "[label] 1", `Mcd002` -> "[label] 2" (the
+     * emulator's default file names, any case). Any other card keeps its file name without extension.
+     */
+    data class MemoryCardSlot(val label: String) : NameRule {
+        fun name(id: String): String = SLOT.matchEntire(id)?.let { "$label ${it.groupValues[1]}" } ?: id
+
+        private companion object {
+            val SLOT = Regex("(?i)mcd0*([1-9][0-9]*)")
+        }
+    }
 }
 
 /** One backup of a save. The save itself is in [saveDir]: the save folder's content, or the save file. */
@@ -204,7 +227,9 @@ data class Backup(val dir: File, val time: Long, val note: String) {
  * title ID for Switch emulators, a Vita title ID for Vita3K, the file name without `.sav` for
  * melonDS, the 16 digit title ID for 3DS and Wii); the name is kept for backup.json. For a
  * [UnitRule.FolderPerId] with an `inner` folder, [path] is that folder (`…/<low>/data`). [rom]: the ROM file name next to the save, if the
- * finder found it there ([NameRule.RomNextToSave]); used for the cover.
+ * finder found it there ([NameRule.RomNextToSave]); used for the cover. For a [UnitRule.MemoryCard],
+ * [path] is the card file, [cardStatus] whether it is formatted and [contents] the games on it (in the
+ * card's order); for all other saves [cardStatus] is null and [contents] empty.
  */
 data class SaveEntry(
     val titleId: String,
@@ -213,8 +238,23 @@ data class SaveEntry(
     val path: File,
     val backups: List<Backup>,
     val rom: String? = null,
+    val cardStatus: Ps2MemoryCard.Status? = null,
+    val contents: List<Ps2MemoryCard.CardSave> = emptyList(),
 ) {
     val lastBackup: Long? get() = backups.firstOrNull()?.time
+
+    /**
+     * Why "Back up" is not offered, or null when it is: a memory card that was never formatted
+     * ("empty") or can't be read. Restoring a backup onto such a card stays possible.
+     */
+    val backUpNote: String?
+        get() = when (cardStatus) {
+            Ps2MemoryCard.Status.Unformatted -> "empty"
+            Ps2MemoryCard.Status.Unreadable -> "can't read this card"
+            Ps2MemoryCard.Status.Formatted, null -> null
+        }
+
+    val canBackUp: Boolean get() = backUpNote == null
 
     /** How the UI shows the ID: for Wii saves the game ID (`RK5P`), else [titleId] ([IdRule.displayId]). */
     val displayId: String get() = emulator.unit.id.displayId(titleId)
