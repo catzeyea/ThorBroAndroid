@@ -66,8 +66,12 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
                 }
             }
         }
-        return SavesScan(saves.sortedWith(compareBy({ emulators.indexOf(it.emulator) }, { it.name.lowercase() })), notes, missing, folderChoice, installedEmulators)
+        val order = compareBy<SaveEntry>({ emulators.indexOf(it.emulator) }, { slot(it) == null }, { slot(it) ?: 0 }, { it.name.lowercase() })
+        return SavesScan(saves.sortedWith(order), notes, missing, folderChoice, installedEmulators)
     }
+
+    /** Memory cards in their slots (`Mcd001`, `Mcd002`, … `Mcd010`) come first, by number; null for every other save. */
+    private fun slot(save: SaveEntry): Int? = (save.emulator.names as? NameRule.MemoryCardSlot)?.slot(save.titleId)
 
     /**
      * The folders that hold [emulator]'s saves. For [RootRule.NextToRoms] and [RootRule.AzaharUser]

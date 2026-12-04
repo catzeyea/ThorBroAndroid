@@ -51,12 +51,19 @@ data class SavesBrowse(
         else -> copy(marked = marked + key)
     }
 
-    /** "Mark all": every entry of every section, added to the marks there are. */
-    fun markAll(console: ConsoleSaves): SavesBrowse = copy(marked = marked + shown(console).map { it.key })
+    /** X on [save]: a card that can't be backed up (empty, unreadable) can't be marked, only unmarked. */
+    fun toggleMark(save: SaveEntry): SavesBrowse = if (!save.canBackUp && save.key !in marked) this else toggleMark(save.key)
+
+    /** "Mark all": every entry of every section that can be backed up, added to the marks there are. */
+    fun markAll(console: ConsoleSaves): SavesBrowse = copy(marked = marked + markable(console).map { it.key })
 
     fun clearMarks(): SavesBrowse = if (marked.isEmpty()) this else copy(marked = emptySet())
 
-    fun allShownMarked(console: ConsoleSaves): Boolean = shown(console).let { list -> list.isNotEmpty() && list.all { it.key in marked } }
+    /** True when every entry that can be marked is ("Mark all" has nothing left to do). */
+    fun allShownMarked(console: ConsoleSaves): Boolean = markable(console).let { list -> list.isNotEmpty() && list.all { it.key in marked } }
+
+    /** The entries X can mark: all but memory cards that can't be backed up. */
+    private fun markable(console: ConsoleSaves): List<SaveEntry> = shown(console).filter { it.canBackUp }
 
     /** The games on screen, all sections in order (the same order as the console's saves). */
     fun shown(console: ConsoleSaves): List<SaveEntry> = console.saves
@@ -86,14 +93,14 @@ data class SavesBrowse(
     }
 
     /**
-     * After the saves were read again: marks of games that are gone are dropped, and a console that
-     * can no longer be opened goes back to level 1.
+     * After the saves were read again: marks of games that are gone (or can no longer be backed up)
+     * are dropped, and a console that can no longer be opened goes back to level 1.
      */
     fun prune(consoles: List<ConsoleSaves>): SavesBrowse {
         val console = consoles.firstOrNull { it.console == open }
         if (open != null && console?.canOpen != true) return copy(open = null, consoleFocus = open, marked = emptySet())
         if (console == null) return this
-        val keys = console.saves.mapTo(HashSet()) { it.key }
+        val keys = markable(console).mapTo(HashSet()) { it.key }
         val keptMarks = marked.filterTo(LinkedHashSet()) { it in keys }
         return if (keptMarks == marked) this else copy(marked = keptMarks)
     }

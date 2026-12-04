@@ -263,7 +263,8 @@ private fun savesHints(saves: SavesController, switchTab: Hint): List<Hint> {
     return if (saves.optionsFocused) {
         listOf(Hint(A, "Select"), back, switchTab)
     } else {
-        listOf(Hint(A, "Open game"), back, Hint(X, "Mark"), Hint(RIGHT, "Options bar"), Hint(Y, "Menu"), switchTab)
+        val noun = saves.consoles.firstOrNull { it.console == browse.open }?.noun ?: SaveNoun.Game
+        listOf(Hint(A, openHint(noun)), back, Hint(X, "Mark"), Hint(RIGHT, "Options bar"), Hint(Y, "Menu"), switchTab)
     }
 }
 
@@ -301,11 +302,10 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
             }
         is SubScreen.SaveGame -> {
             val save = controllers.saves.byKey(subScreen.saveKey)
-            if (save != null && save.emulator.canRestore && save.backups.isNotEmpty()) {
-                listOf(Hint(A, "Back up"), Hint(X, "Restore selected"), Hint(B, "Back"))
-            } else {
-                listOf(Hint(A, "Back up"), Hint(B, "Back"))
-            }
+            // An empty or unreadable card can't be backed up: A does nothing there.
+            val backUp = Hint(A, "Back up").takeIf { save?.canBackUp != false }
+            val restore = Hint(X, "Restore selected").takeIf { save != null && save.emulator.canRestore && save.backups.isNotEmpty() }
+            listOfNotNull(backUp, restore, Hint(B, "Back"))
         }
         is SubScreen.ScanInfo -> listOf(Hint(A, "Scan"), Hint(B, "Cancel"), Hint(SELECT, "Don't show this again"))
         SubScreen.Help -> listOf(Hint(B, "Back"))

@@ -48,7 +48,7 @@ object HelpTexts {
         "Android/, ThorBro/ and the top of ROMs are protected, and so is Azahar's data in ROMs/n3ds, except inside load and cheats."
     /** Kept short: the Saves card shares its column with two others and doesn't scroll. */
     const val SAVES = "Your saves by console: Switch emulators, Vita3K, melonDS, Azahar, Dolphin, and whole PS2 memory cards " +
-        "from NetherSX2. Open a console, mark games and back them up together. Peanuts saves can be backed up, but not restored yet."
+        "from NetherSX2. Open a console, mark games or cards and back them up together. Peanuts saves can be backed up, but not restored yet."
     /** The buttons at the bottom of the Saves card. */
     val SAVES_KEYS = listOf("A" to "open", "X" to "mark", "B" to "back")
     const val STREAM = "Connect to your PC and start your PC games on the Thor. Setup tells you what to do on the PC first."

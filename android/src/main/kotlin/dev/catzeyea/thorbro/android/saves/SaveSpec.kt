@@ -210,6 +210,9 @@ sealed interface NameRule {
     data class MemoryCardSlot(val label: String) : NameRule {
         fun name(id: String): String = SLOT.matchEntire(id)?.let { "$label ${it.groupValues[1]}" } ?: id
 
+        /** The slot number of a default card name (`Mcd010` -> 10), or null for any other card. */
+        fun slot(id: String): Int? = SLOT.matchEntire(id)?.groupValues?.get(1)?.toIntOrNull()
+
         private companion object {
             val SLOT = Regex("(?i)mcd0*([1-9][0-9]*)")
         }

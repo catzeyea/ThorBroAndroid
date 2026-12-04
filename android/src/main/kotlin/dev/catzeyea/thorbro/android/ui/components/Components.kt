@@ -220,6 +220,8 @@ enum class ButtonKind {
  * A ThorBro button. [fontSize] is in design units; null uses the kind's default size.
  * [badge] draws a controller glyph ("A", "X") inside the button; main buttons show "A" by default.
  * [minHeight] overrides the default minimum height (64 dp for main buttons, 48 dp for the others).
+ * A button that isn't [enabled] is greyed out (an outline in the faint ink, muted text, no orange) and
+ * does nothing, but still takes focus, so the D-pad can reach it and the text below it can be read.
  */
 @Composable
 fun ThorButton(
@@ -230,6 +232,7 @@ fun ThorButton(
     badge: String? = if (kind == ButtonKind.Main) "A" else null,
     fontSize: Int? = null,
     minHeight: Dp? = null,
+    enabled: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val corners = when (kind) {
@@ -243,7 +246,11 @@ fun ThorButton(
         ButtonKind.Secondary -> 18
         ButtonKind.Small -> 16
     }
-    val textColor = if (kind == ButtonKind.Main) ThorColors.OnAccent else ThorColors.Ink
+    val textColor = when {
+        !enabled -> ThorColors.Mute.copy(alpha = 0.6f)
+        kind == ButtonKind.Main -> ThorColors.OnAccent
+        else -> ThorColors.Ink
+    }
     val weight = when (kind) {
         ButtonKind.Main -> FontWeight.Bold
         ButtonKind.Secondary -> FontWeight.SemiBold
@@ -254,13 +261,14 @@ fun ThorButton(
         ButtonKind.Secondary -> 26.du to 14.du
         ButtonKind.Small -> 20.du to 12.du
     }
-    val surface = when (kind) {
-        ButtonKind.Main -> Modifier
+    val surface = when {
+        !enabled -> Modifier.border(ThorDimens.Outline, ThorColors.InkHairline, shape)
+        kind == ButtonKind.Main -> Modifier
             .hardShadow(ThorShapes.OrangeButtonShadow, shape)
             .background(ThorColors.Orange, shape)
             .border(ThorDimens.Outline, ThorColors.Ink, shape)
-        ButtonKind.Secondary -> Modifier.border(ThorDimens.Outline, ThorColors.InkLine, shape)
-        ButtonKind.Small -> Modifier.border(ThorDimens.Outline, ThorColors.InkSoft, shape)
+        kind == ButtonKind.Secondary -> Modifier.border(ThorDimens.Outline, ThorColors.InkLine, shape)
+        else -> Modifier.border(ThorDimens.Outline, ThorColors.InkSoft, shape)
     }
     val height = minHeight ?: if (kind == ButtonKind.Main) ThorDimens.MinMainAction else ThorDimens.MinTarget
 
@@ -268,7 +276,7 @@ fun ThorButton(
         modifier
             .focusRing(shape)
             .then(surface)
-            .controllerClickable(interaction, onClick)
+            .controllerClickable(interaction, { if (enabled) onClick() })
             .heightIn(min = height)
             .padding(horizontal = padH, vertical = padV),
         verticalAlignment = Alignment.CenterVertically,
