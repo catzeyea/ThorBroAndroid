@@ -48,7 +48,8 @@ data class ConsoleSaves(val console: Console, val groups: List<EmulatorSaves>, v
 
     /** Sections get a heading (emulator, line, "n games") only when saves come from two or more emulators. */
     val showsHeadings: Boolean get() = sections.size > 1
-    val total: Int get() = groups.sumOf { it.saves.size }
+    /** The saves "x of y backed up" counts ([EmulatorSaves.counted]). */
+    val total: Int get() = groups.sumOf { it.counted.size }
     val backedUp: Int get() = groups.sumOf { it.backedUp }
     val canOpen: Boolean get() = state == ConsoleState.Ready
 

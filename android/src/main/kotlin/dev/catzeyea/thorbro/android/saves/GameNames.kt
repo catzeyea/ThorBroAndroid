@@ -68,6 +68,8 @@ object GameNames {
         NameRule.RomNextToSave -> emptyMap()
         // Read from the ROM headers ([RomHeaderNames]), not from file names.
         NameRule.N3dsRomHeader, NameRule.DiscRomHeader -> emptyMap()
+        // A memory card holds many games: it is named after its slot, not after a ROM.
+        is NameRule.MemoryCardSlot -> emptyMap()
     }
 
     /** Game names by save ID from [romsById]'s files. */
@@ -77,5 +79,6 @@ object GameNames {
             roms.mapValues { titleBefore(it.value, it.value.length) }.filterValues { it.isNotEmpty() }
         NameRule.RomNextToSave -> emptyMap()
         NameRule.N3dsRomHeader, NameRule.DiscRomHeader -> emptyMap()
+        is NameRule.MemoryCardSlot -> emptyMap()
     }
 }

@@ -54,12 +54,15 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
                     val rom = (emulator.unit as? UnitRule.FilePerSave)
                         ?.takeIf { emulator.names == NameRule.RomNextToSave }
                         ?.let { GameNames.romNextToSave(raw, it.extension, listing) }
-                    val name = when (emulator.names) {
+                    val name = when (val rule = emulator.names) {
                         NameRule.RomNextToSave -> rom?.let(GameNames::romTitle)?.takeIf { it.isNotEmpty() } ?: raw
                         NameRule.DiscRomHeader -> names[id] ?: bannerName(path) ?: emulator.unit.id.displayId(id)
+                        is NameRule.MemoryCardSlot -> rule.name(id)
                         else -> names[id] ?: emulator.unit.id.displayId(id)
                     }
-                    saves += SaveEntry(id, name, emulator, path, index[key].orEmpty(), rom)
+                    // A memory card is read (never written) for its state and the games on it.
+                    val card = if (emulator.unit is UnitRule.MemoryCard) Ps2MemoryCard.read(path) else null
+                    saves += SaveEntry(id, name, emulator, path, index[key].orEmpty(), rom, card?.status, card?.saves.orEmpty())
                 }
             }
         }
@@ -125,6 +128,10 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
         is UnitRule.FilePerSave -> listing
             .filter { it.name.length > unit.extension.length && it.name.endsWith(unit.extension) && it.isFile }
             .map { it to it.name.removeSuffix(unit.extension) }
+        is UnitRule.MemoryCard -> listing
+            .filter { it.name.length > unit.extension.length && it.name.endsWith(unit.extension, ignoreCase = true) && it.isFile }
+            .sortedBy { it.name.lowercase() }
+            .map { it to it.name.dropLast(unit.extension.length) }
     }
 
     /** The game folders of [FolderPerId][UnitRule.FolderPerId]: directly in the root, or `<high>/<low>` for split title IDs. */

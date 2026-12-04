@@ -61,8 +61,8 @@ data class SavesBrowse(
     /** The games on screen, all sections in order (the same order as the console's saves). */
     fun shown(console: ConsoleSaves): List<SaveEntry> = console.saves
 
-    /** "Back up (n)": the marked entries of the console, in screen order. */
-    fun backupTargets(console: ConsoleSaves): List<SaveEntry> = console.saves.filter { it.key in marked }
+    /** "Back up (n)": the marked entries of the console that can be backed up, in screen order. */
+    fun backupTargets(console: ConsoleSaves): List<SaveEntry> = console.saves.filter { it.key in marked && it.canBackUp }
 
     /**
      * "Restore" opens the game detail of one game: the marked one, or the focused one when nothing is

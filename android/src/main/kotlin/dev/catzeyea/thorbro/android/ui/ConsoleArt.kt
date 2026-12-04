@@ -1,13 +1,19 @@
 package dev.catzeyea.thorbro.android.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -30,6 +36,49 @@ fun ConsoleArt(console: Console, size: Dp, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Text(glyph, style = ThorType.style(if (glyph.length <= 2) 40 else 30, FontWeight.Bold, ThorColors.OnAccent))
+    }
+}
+
+/**
+ * The picture of a memory card tile in the Saves tab (a PS2 card holds many games, so it has no game
+ * cover): a card drawn on the PS2 colour, with its slot [number] on the label (none for other names).
+ * Like [ConsoleArt], this is the only place to change for a real picture; the tile only gives the size.
+ */
+@Composable
+fun MemoryCardArt(number: String?, size: Dp, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).clip(ThorShapes.GameRow.shape()).background(consoleColor(Console.Ps2)), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val s = this.size.minDimension
+            val body = Size(s * 0.46f, s * 0.66f)
+            val topLeft = Offset((this.size.width - body.width) / 2, (this.size.height - body.height) / 2)
+            drawRoundRect(ThorColors.OnAccent, topLeft, body, CornerRadius(s * 0.05f))
+            // Contacts along the top edge, the end that goes into the console.
+            val contacts = 7
+            val gap = body.width * 0.04f
+            val contactWidth = (body.width * 0.8f - gap * (contacts - 1)) / contacts
+            for (i in 0 until contacts) {
+                drawRect(
+                    ThorColors.Mute,
+                    Offset(topLeft.x + body.width * 0.1f + i * (contactWidth + gap), topLeft.y + s * 0.04f),
+                    Size(contactWidth, s * 0.07f),
+                )
+            }
+            // The label.
+            drawRoundRect(
+                ThorColors.Ink,
+                Offset(topLeft.x + s * 0.05f, topLeft.y + s * 0.18f),
+                Size(body.width - s * 0.1f, body.height - s * 0.28f),
+                CornerRadius(s * 0.02f),
+            )
+        }
+        if (number != null) {
+            Text(
+                number,
+                style = ThorType.style(if (number.length <= 2) 34 else 24, FontWeight.Bold, ThorColors.OnAccent),
+                // The label sits a little below the card's middle.
+                modifier = Modifier.padding(top = size * 0.08f),
+            )
+        }
     }
 }
 

@@ -78,6 +78,7 @@ import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.CoverLoader
 import dev.catzeyea.thorbro.android.saves.Backup
 import dev.catzeyea.thorbro.android.saves.EmulatorSpec
+import dev.catzeyea.thorbro.android.saves.Ps2MemoryCard
 import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
 import dev.catzeyea.thorbro.android.ui.components.ButtonGlyph
@@ -128,6 +129,29 @@ fun backupLabel(time: Long, now: Long = System.currentTimeMillis()): String {
 /** "Cult of the Lamb" -> "CO", "Hades" -> "H" (first letters of the first two words). */
 fun initials(name: String): String =
     name.split(' ', '-', ':', '_').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
+
+/**
+ * The line under a memory card's tile: "1 game", "3 games", "no games" (formatted, nothing on it),
+ * "empty" (never formatted) or "can't read this card". Null for every other save.
+ */
+fun cardSummary(save: SaveEntry): String? = when (save.cardStatus) {
+    null -> null
+    Ps2MemoryCard.Status.Formatted -> if (save.contents.isEmpty()) "no games" else gamesText(save.contents.size)
+    Ps2MemoryCard.Status.Unformatted, Ps2MemoryCard.Status.Unreadable -> save.backUpNote
+}
+
+/** The picture of a save: a drawn memory card for a card (slot number from its name), else the game's cover. */
+@Composable
+private fun SaveCover(save: SaveEntry, cover: CoverRef?, loader: CoverLoader, size: Dp) {
+    if (save.cardStatus != null) {
+        MemoryCardArt(CARD_NUMBER.find(save.name)?.groupValues?.get(1), size)
+    } else {
+        CoverImage(save.name, cover, loader, size)
+    }
+}
+
+/** "PS2 Memory Card 2" -> "2". */
+private val CARD_NUMBER = Regex(" ([0-9]+)$")
 
 private val PLACEHOLDER_COLORS = listOf(ThorColors.Sage, ThorColors.Orange, ThorColors.Danger, Color(0xFFD9CFA8), Color(0xFF8FA7A0), Color(0xFFC9A27E))
 
@@ -598,11 +622,12 @@ private fun SaveTile(
                 .controllerClickable(interaction, onOpen, onLongPress = onToggleMark)
                 .border(ThorDimens.Outline, ThorColors.InkLine, shape),
         ) {
-            CoverImage(save.name, cover, loader, size)
+            SaveCover(save, cover, loader, size)
         }
         // Keeps the name clear of the cover's hard shadow and the focus outline.
         Spacer(Modifier.height(8.dp))
         NamePill(save.name, focused, size = 15, maxLines = 2)
+        cardSummary(save)?.let { Text(it, style = ThorType.style(13, color = ThorColors.Body), modifier = Modifier.padding(start = 8.du)) }
         val last = save.lastBackup
         Text(
             if (last != null) "✓ ${shortDate(last)}" else "no backup yet",
@@ -770,7 +795,7 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(18.du), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.hardShadow(ThorShapes.PcCardShadow, ThorShapes.GameRow.shape()).border(ThorDimens.Outline, ThorColors.Ink, ThorShapes.GameRow.shape())) {
-                    CoverImage(save.name, saves.coverFiles[save.key], saves.covers, 130.du)
+                    SaveCover(save, saves.coverFiles[save.key], saves.covers, 130.du)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(10.du)) {
                     Text(save.name, style = ThorType.style(26, FontWeight.Bold, lineHeight = 1.15f), maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -786,6 +811,8 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
                     "the save that is there now, so you can always go back.",
                 style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
             )
+            cardSummary(save)?.let { Text("On this card: $it", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Body)) }
+            save.backUpNote?.let { Text("Back up isn't possible: $it. Restoring a backup still works.", style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
             (save.emulator.restoreNote ?: save.emulator.restoreWarning)?.let { Text(it, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
             if (saves.busy) Text("Working …", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
             Spacer(Modifier.weight(1f))
@@ -861,7 +888,10 @@ fun ConfirmRestoreScreen(key: String, backupPath: String, saves: SavesController
                     "The save that is there now is backed up first, so you can go back.",
                 style = ThorType.body(),
             )
-            Text("Close ${save.emulator.label} before you restore, or it may overwrite the save again.", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
+            Text(
+                save.emulator.closeNote ?: "Close ${save.emulator.label} before you restore, or it may overwrite the save again.",
+                style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f),
+            )
             save.emulator.restoreWarning?.let { Text(it, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
             Row(horizontalArrangement = Arrangement.spacedBy(16.du), verticalAlignment = Alignment.CenterVertically) {
                 ThorButton("Cancel", actions.onCloseSubScreen, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
