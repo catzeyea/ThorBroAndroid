@@ -64,6 +64,41 @@
         </activity>
 
         <!--
+          ThorBro as a file picker for other apps (pick/PickerActivity.kt). When an app asks for a
+          file with GET_CONTENT, ThorBro is offered as a place to pick from; it opens in the library
+          folder of the system the asking app plays. exported="true" so other apps can reach it.
+          The mimeType filter matches every type; the picker filters the list itself (MimeFilter).
+        -->
+        <activity
+            android:name=".pick.PickerActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.GET_CONTENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          The game libraries as places in Android's own file picker (OPEN_DOCUMENT and
+          OPEN_DOCUMENT_TREE), read-only (pick/LibraryDocumentsProvider.kt). The MANAGE_DOCUMENTS
+          permission means only the system picker may talk to it; apps get single files or folders
+          the user picked there.
+        -->
+        <provider
+            android:name=".pick.LibraryDocumentsProvider"
+            android:authorities="${applicationId}.libraries"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
+        <!--
           Hands files to other apps (A on a file in Files) as content:// links with read access for
           one request. Not exported: other apps only get the single file they were given.
         -->

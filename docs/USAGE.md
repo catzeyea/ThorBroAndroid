@@ -88,6 +88,17 @@ Shows the PC from the stream profile. Step 1 opens Tailscale; skip it at home on
 
 A rejected profile never replaces the saved one; the tab shows why it was rejected. Moonlight only streams while it is on screen.
 
+## Picking files for other apps
+
+When an app asks for a file the "get content" way (Android's `ACTION_GET_CONTENT`), ThorBro is offered as a place to pick from. Tap **ThorBro** there and it opens in the folder it guesses for that app:
+
+1. For an emulator ThorBro knows from the Saves tab (Eden, Eden Duo, Citron, Sudachi, yuzu, Peanuts, Vita3K, melonDS, Azahar, Dolphin), the library folder of its system, e.g. `ROMs/switch` for Eden. If you picked from a sub folder of it last time (like `ROMs/switch/Updates`), it opens there.
+2. For any other app, the folder you last picked from for it, else Download.
+
+The header says why it opened there. **A** opens a folder or picks a file, **B** goes up (and cancels on the first page), **Select** shows the places: the guessed system's folder, every game library, Download and the storages. If the app allows several files, **A** marks files and **X** hands over the marked ones. The app gets read access to the picked file only; nothing is moved or changed.
+
+Apps that use Android's own picker (`ACTION_OPEN_DOCUMENT`, or `ACTION_OPEN_DOCUMENT_TREE` for a whole folder) can't be redirected to ThorBro. There ThorBro adds **ThorBro · Game library** on the left for each storage with a `ROMs` folder, so the libraries are one tap away. It is read-only: apps can open files and folders but not change, rename or delete anything through it.
+
 ## Menu (Y)
 
 - **Setup:** four steps to connect the PC, and **Animations** on or off (thumbnail fade-in, the actions menu popping in, smooth scrolling of the font license).
