@@ -125,9 +125,25 @@ class Ps2SavesTest {
         File(memcards, "Mcd001.ps2.thorbro-old").writeBytes(card1Bytes)
         File(memcards, "Folder.ps2").mkdirs() // a PCSX2 folder card: not supported, not shown
         File(memcards, "Other.PS2").writeBytes(card(CardSaveSpec("BASLUS-21050GAME", iconSys("Other"))))
-        // By name, as every emulator's saves: "Other" before "PS2 Memory Card 1".
-        assertEquals(listOf("Other", "Mcd001", "Mcd002"), ps2Saves().map { it.titleId })
+        // Slot cards first, then the others by name.
+        assertEquals(listOf("Mcd001", "Mcd002", "Other"), ps2Saves().map { it.titleId })
         assertEquals("Other", save("Other").name)
+    }
+
+    @Test
+    fun `slot cards come first by number (1, 2, 10), then other cards by name`() {
+        for (name in listOf("zebra.ps2", "Mcd010.ps2", "Mcd002.ps2", "Alpha.ps2", "MCD001.ps2")) putCard(name, card1Bytes)
+        assertEquals(listOf("MCD001", "Mcd002", "Mcd010", "Alpha", "zebra"), ps2Saves().map { it.titleId })
+    }
+
+    @Test
+    fun `the slot number of a card name`() {
+        val rule = NameRule.MemoryCardSlot("PS2 Memory Card")
+        assertEquals(1, rule.slot("Mcd001"))
+        assertEquals(10, rule.slot("mcd010"))
+        assertNull(rule.slot("Mcd000"))
+        assertNull(rule.slot("Other"))
+        assertNull(rule.slot("Mcd001 copy"))
     }
 
     @Test

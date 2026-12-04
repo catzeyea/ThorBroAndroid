@@ -206,13 +206,24 @@ class SavesController(
             val done = entries.size - failed.size
             if (failed.isEmpty()) {
                 browse = browse.clearMarks()
-                notify(if (done == 1) "Backed up ${entries.single().name}." else "Backed up $done saves.", false)
+                val cards = entries.all { it.emulator.noun == SaveNoun.Card }
+                notify(if (done == 1) "Backed up ${entries.single().name}." else "Backed up $done ${if (cards) "cards" else "saves"}.", false)
             } else {
                 val (entry, error) = failed.first()
                 notify("$done backed up, ${failed.size} failed: ${entry.name}: ${error.message ?: "failed"}", true)
             }
             refresh()
         }
+    }
+
+    /** X on [entry]: marks or unmarks it. A card that can't be backed up isn't marked; a short message says why. */
+    fun toggleMark(entry: SaveEntry) {
+        val refusal = markRefusal(entry)
+        if (refusal != null && entry.key !in browse.marked) {
+            notify(refusal, false)
+            return
+        }
+        browse = browse.toggleMark(entry)
     }
 
     /** B on the tab: clears the marks or goes back to level 1. False if there was nothing to do. */
@@ -222,8 +233,10 @@ class SavesController(
         return true
     }
 
-    fun restore(entry: SaveEntry, backup: Backup) =
-        runBusy("Restored ${entry.name}. The save before it is in the backups too.") { backups.restore(entry, backup) }
+    fun restore(entry: SaveEntry, backup: Backup) {
+        val what = if (entry.emulator.noun == SaveNoun.Card) "card" else "save"
+        runBusy("Restored ${entry.name}. The $what before it is in the backups too.") { backups.restore(entry, backup) }
+    }
 
     private fun runBusy(success: String, work: () -> Unit) {
         if (busy) return

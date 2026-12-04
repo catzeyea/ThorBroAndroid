@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -107,6 +108,7 @@ import dev.catzeyea.thorbro.android.ui.theme.du
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -136,7 +138,7 @@ fun initials(name: String): String =
  */
 fun cardSummary(save: SaveEntry): String? = when (save.cardStatus) {
     null -> null
-    Ps2MemoryCard.Status.Formatted -> if (save.contents.isEmpty()) "no games" else gamesText(save.contents.size)
+    Ps2MemoryCard.Status.Formatted -> if (save.contents.isEmpty()) "no games" else SaveNoun.Game.count(save.contents.size)
     Ps2MemoryCard.Status.Unformatted, Ps2MemoryCard.Status.Unreadable -> save.backUpNote
 }
 
@@ -184,7 +186,7 @@ fun CoverImage(name: String, cover: CoverRef?, loader: CoverLoader, size: Dp) {
 /** Width of the Saves focus outline on covers and console cards (thicker than elsewhere, so it shows on a picture). */
 private val SavesFocusWidth = 4.dp
 
-/** Width of the options bar on level 2 (a bit wider than in Files, for "Mark games with X"). */
+/** Width of the options bar on level 2 (a bit wider than in Files, for "Mark games with X" and "Mark cards with X"). */
 private const val SAVES_OPTIONS_WIDTH = 170
 
 /**
@@ -210,7 +212,7 @@ fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester
             ControllerButton.X -> {
                 val console = saves.consoles.firstOrNull { it.console == saves.browse.open } ?: return@OnControllerKeys false
                 if (!saves.optionsFocused) {
-                    saves.browse.shown(console).getOrNull(saves.browse.focusIndex(console))?.let { saves.browse = saves.browse.toggleMark(it.key) }
+                    saves.browse.shown(console).getOrNull(saves.browse.focusIndex(console))?.let { saves.toggleMark(it) }
                 }
                 true
             }
@@ -389,7 +391,10 @@ private fun ConsoleGames(console: ConsoleSaves, saves: SavesController, entry: F
     }
 }
 
-/** "‹ B  Switch · Eden, Eden Duo, Peanuts · 15 games · 2 marked". "‹ B" is B for touch (it can't take focus). */
+/**
+ * "‹ B  Switch · Eden, Eden Duo, Peanuts · 15 games · 2 marked" ("2 cards" on PS2). "‹ B" is B for
+ * touch (it can't take focus).
+ */
 @Composable
 private fun TitleRow(console: ConsoleSaves, games: Int, saves: SavesController, onBack: () -> Unit) {
     val marked by remember { derivedStateOf { saves.browse.marked.size } }
@@ -412,15 +417,13 @@ private fun TitleRow(console: ConsoleSaves, games: Int, saves: SavesController, 
         Text(console.console.label, style = ThorType.style(24, FontWeight.Bold), maxLines = 1)
         val parts = listOfNotNull(
             console.emulatorNames.takeIf { it.isNotEmpty() },
-            gamesText(games),
+            console.noun.count(games),
             "$marked marked".takeIf { marked > 0 },
         )
         Text(parts.joinToString(" · "), style = ThorType.style(16, color = ThorColors.Mute), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (saves.busy) Text("Working …", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
     }
 }
-
-private fun gamesText(count: Int): String = if (count == 1) "1 game" else "$count games"
 
 /** Level 2 without games: why (no saves yet, or the save location was not found). */
 @Composable
@@ -430,6 +433,9 @@ private fun EmptyConsole(console: ConsoleSaves) {
         if (missing.isNotEmpty()) {
             Text(missing.joinToString { it.emulator.label } + ": save location not found", style = ThorType.style(20, FontWeight.Bold, ThorColors.Orange))
             Text("Choose folder (on the right) adds a folder ThorBro looks in. It only reads it.", style = ThorType.style(16, color = ThorColors.Body))
+        } else if (console.noun == SaveNoun.Card) {
+            Text("No memory cards found yet", style = ThorType.style(22, FontWeight.Bold))
+            Text("Start a game once in the emulator so it creates its memory cards, then come back.", style = ThorType.style(16, color = ThorColors.Body))
         } else {
             Text("No saves found yet", style = ThorType.style(22, FontWeight.Bold))
             Text("Start a game once in the emulator so it creates a save, then come back.", style = ThorType.style(16, color = ThorColors.Body))
@@ -526,7 +532,7 @@ private fun GamesGrid(console: ConsoleSaves, saves: SavesController, entry: Focu
                                     // The first row of a section also brings its heading into view.
                                     headroom = if (headings && row == 0) HEADING_ROOM.du else 0.dp,
                                     onOpen = { actions.onOpenSubScreen(SubScreen.SaveGame(save.key)) },
-                                    onToggleMark = { saves.browse = saves.browse.toggleMark(save.key) },
+                                    onToggleMark = { saves.toggleMark(save) },
                                     onFocused = {
                                         saves.optionsFocused = false
                                         if (hold.accept(index)) saves.browse = saves.browse.focusGame(save.key)
@@ -543,7 +549,7 @@ private fun GamesGrid(console: ConsoleSaves, saves: SavesController, entry: Focu
     }
 }
 
-/** Heading of an emulator's section: its name on a pill in its colour, a thin line, "n games". Can't take focus. */
+/** Heading of an emulator's section: its name on a pill in its colour, a thin line, "n games" (or "n cards"). Can't take focus. */
 @Composable
 private fun SectionHeading(emulator: EmulatorSpec, games: Int) {
     Row(
@@ -560,14 +566,16 @@ private fun SectionHeading(emulator: EmulatorSpec, games: Int) {
                 .padding(horizontal = 14.du, vertical = 4.du),
         )
         Box(Modifier.weight(1f).height(1.5.dp).background(ThorColors.InkHairline))
-        Text(gamesText(games), style = ThorType.style(15, color = ThorColors.Mute), maxLines = 1)
+        Text(emulator.noun.count(games), style = ThorType.style(15, color = ThorColors.Mute), maxLines = 1)
     }
 }
 
 private val TILE: Dp @Composable get() = 150.du
 
 /**
- * A game: cover, name, last backup. Focus: a 4 dp light outline directly outside the cover (it keeps
+ * A game: cover, name, last backup. A memory card has the same tile, with what is on it ("1 game",
+ * "empty") on a small label in the cover's bottom corner ([CardLabel]), not in the picture itself,
+ * so [MemoryCardArt] stays replaceable. Focus: a 4 dp light outline directly outside the cover (it keeps
  * its size) and the name on a light pill. Marked: an orange outline on the cover's edge and an orange
  * check circle in its top-right corner, so focus and mark show at the same time. On focus the whole
  * tile (and [headroom] above it, for a section heading) is scrolled into view.
@@ -623,11 +631,11 @@ private fun SaveTile(
                 .border(ThorDimens.Outline, ThorColors.InkLine, shape),
         ) {
             SaveCover(save, cover, loader, size)
+            cardSummary(save)?.let { CardLabel(it, save.canBackUp, Modifier.align(Alignment.BottomStart).padding(10.du)) }
         }
         // Keeps the name clear of the cover's hard shadow and the focus outline.
         Spacer(Modifier.height(8.dp))
         NamePill(save.name, focused, size = 15, maxLines = 2)
-        cardSummary(save)?.let { Text(it, style = ThorType.style(13, color = ThorColors.Body), modifier = Modifier.padding(start = 8.du)) }
         val last = save.lastBackup
         Text(
             if (last != null) "✓ ${shortDate(last)}" else "no backup yet",
@@ -635,6 +643,22 @@ private fun SaveTile(
             modifier = Modifier.padding(start = 8.du),
         )
     }
+}
+
+/** What is on a memory card, on its cover: light for a card that can be backed up, faint for an empty or unreadable one. */
+@Composable
+private fun CardLabel(text: String, usable: Boolean, modifier: Modifier) {
+    val shape = ThorShapes.StatusChip.shape()
+    Text(
+        text,
+        style = ThorType.style(13, FontWeight.SemiBold, if (usable) ThorColors.OnAccent else ThorColors.Ink),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .background(if (usable) ThorColors.Ink else ThorColors.Panel, shape)
+            .border(ThorDimens.Outline, if (usable) ThorColors.Ink else ThorColors.InkLine, shape)
+            .padding(horizontal = 8.du, vertical = 2.du),
+    )
 }
 
 /** The mark of a cover: an orange outline on the edge and an orange check circle in the top-right corner. */
@@ -731,7 +755,7 @@ private fun SavesOptionsBar(
                     .then(if (index == 0 && shown.isEmpty()) Modifier.focusEntry(entry) else Modifier),
             )
             if (index == 0 && targets.isEmpty()) {
-                Text("Mark games with X", style = ThorType.style(13, color = ThorColors.Mute), modifier = Modifier.padding(start = 4.du))
+                Text(markHint(console.noun), style = ThorType.style(13, color = ThorColors.Mute), modifier = Modifier.padding(start = 4.du))
             }
         }
     }
@@ -765,6 +789,11 @@ private fun EmptySaves(state: AppUiState, problem: String, actions: AppActions) 
 /**
  * One game: cover, emulator, backups (newest first). A backs up now (also on a backup row),
  * X restores the selected backup (asks first). The selection follows the focus.
+ *
+ * A memory card also lists the games on it (title, serial, time in the device's time zone) above
+ * its backups; the rows only take focus, so the D-pad can scroll a long list. An empty or
+ * unreadable card can't be backed up: "Back up now" is greyed out (it still takes focus, A does
+ * nothing) with the reason below it.
  */
 @Composable
 fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, actions: AppActions) {
@@ -784,6 +813,8 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
     val counts by produceState(emptyMap<String, Int>(), save.backups) {
         value = withContext(Dispatchers.IO) { save.backups.associate { it.dir.path to SaveBackups.fileCount(it.saveDir) } }
     }
+    val isCard = save.emulator.noun == SaveNoun.Card
+    val what = if (isCard) "card" else "save"
     Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(24.du)) {
         Column(
             Modifier
@@ -807,12 +838,10 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
                 }
             }
             Text(
-                "Back up copies this save to your backup folder. Restore puts a backup back. Before it does, ThorBro backs up " +
-                    "the save that is there now, so you can always go back.",
+                (if (isCard) "Back up copies the whole card to your backup folder." else "Back up copies this save to your backup folder.") +
+                    " Restore puts a backup back. Before it does, ThorBro backs up the $what that is there now, so you can always go back.",
                 style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
             )
-            cardSummary(save)?.let { Text("On this card: $it", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Body)) }
-            save.backUpNote?.let { Text("Back up isn't possible: $it. Restoring a backup still works.", style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
             (save.emulator.restoreNote ?: save.emulator.restoreWarning)?.let { Text(it, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
             if (saves.busy) Text("Working …", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
             Spacer(Modifier.weight(1f))
@@ -822,7 +851,9 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
                 if (save.backups.isEmpty()) Modifier.focusRequester(entry) else Modifier,
                 kind = ButtonKind.Main,
                 fontSize = 20,
+                enabled = save.canBackUp,
             )
+            backUpReason(save)?.let { Text(it, style = ThorType.style(14, color = ThorColors.Mute, lineHeight = 1.4f)) }
             if (save.emulator.canRestore && save.backups.isNotEmpty()) {
                 ThorButton(
                     "Restore selected",
@@ -840,13 +871,16 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
                 .padding(horizontal = 18.du, vertical = 18.du),
             verticalArrangement = Arrangement.spacedBy(4.du),
         ) {
-            Text("backups of this save · newest first", style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
+            if (isCard) CardGames(save)
+            Text("backups of this $what · newest first", style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(ThorDimens.ScrollBleed), verticalArrangement = Arrangement.spacedBy(4.du)) {
-                if (save.backups.isEmpty()) Text("No backup yet. Press A to make the first one.", style = ThorType.body(), modifier = Modifier.padding(10.du))
+                if (save.backups.isEmpty()) {
+                    Text(if (save.canBackUp) "No backup yet. Press A to make the first one." else "No backup yet.", style = ThorType.body(), modifier = Modifier.padding(10.du))
+                }
                 save.backups.forEachIndexed { index, backup ->
                     ListRow(
                         backupLabel(backup.time) + if (backup.note.isNotEmpty()) " (${backup.note})" else "",
-                        onActivate = { saves.backUp(save) },
+                        onActivate = { if (save.canBackUp) saves.backUp(save) },
                         onTap = { selected = index },
                         trailing = counts[backup.dir.path]?.let { "$it ${if (it == 1) "file" else "files"}" },
                         selected = index == selected,
@@ -861,20 +895,58 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
     }
 }
 
-/** "Restore selected" asks first. Focus starts on Cancel, so a double press of A restores nothing. */
+/**
+ * The games on a memory card, for its detail: "on this card · 1 game" and one row per game (title or
+ * folder, serial, time). Up to about half the panel; a longer list scrolls (the rows take focus).
+ */
+@Composable
+private fun ColumnScope.CardGames(save: SaveEntry) {
+    val games = save.contents
+    Text("on this card · ${cardSummary(save)}", style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
+    if (games.isEmpty()) {
+        Spacer(Modifier.height(12.du))
+        return
+    }
+    Column(
+        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(ThorDimens.ScrollBleed),
+        verticalArrangement = Arrangement.spacedBy(4.du),
+    ) {
+        for (game in games) {
+            val line = cardGameLine(game)
+            ListRow(line.title, onActivate = {}, subtitle = line.detail.ifEmpty { null }, titleSize = 18)
+        }
+    }
+    Spacer(Modifier.height(16.du))
+}
+
+/**
+ * "Restore selected" asks first. Focus starts on Cancel, so a double press of A restores nothing.
+ *
+ * For a memory card the dialog first shows what the restore does to each game ([restoreCompare]):
+ * newer on card and only on card (lost), only in backup (comes back), the rest in one line. Both cards
+ * are read off the main thread. Below that, always: the emulator's restore warning and close note.
+ */
 @Composable
 fun ConfirmRestoreScreen(key: String, backupPath: String, saves: SavesController, entry: FocusRequester, actions: AppActions) {
     OnControllerKeys { false }
     val save = saves.byKey(key)
     val backup: Backup? = save?.backups?.firstOrNull { it.dir.path == backupPath }
+    val isCard = save?.emulator?.noun == SaveNoun.Card
+    val compare by produceState<RestoreCompare?>(null, save?.path, backup?.dir) {
+        if (save != null && backup != null && isCard) {
+            value = withContext(Dispatchers.IO) {
+                restoreCompare(Ps2MemoryCard.read(save.path), Ps2MemoryCard.read(File(backup.saveDir, save.path.name)))
+            }
+        }
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
             Modifier
-                .widthIn(max = 760.du)
+                .widthIn(max = 820.du)
                 .panel(ThorShapes.StepCardMain, background = ThorColors.PanelSelected, border = ThorColors.Orange, shadow = ThorShapes.MainCardShadow)
-                .padding(horizontal = 32.du, vertical = 28.du)
+                .padding(horizontal = 32.du, vertical = 26.du)
                 .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(14.du),
+            verticalArrangement = Arrangement.spacedBy(12.du),
         ) {
             Text("restore", style = ThorType.label())
             if (save == null || backup == null) {
@@ -882,17 +954,19 @@ fun ConfirmRestoreScreen(key: String, backupPath: String, saves: SavesController
                 ThorButton("Close", actions.onCloseSubScreen, Modifier.focusRequester(entry))
                 return@Column
             }
+            val what = if (isCard) "card" else "save"
             Text("Restore ${save.name}?", style = ThorType.cardTitle())
             Text(
                 "This puts the backup from ${backupLabel(backup.time)} back into ${save.emulator.label}. " +
-                    "The save that is there now is backed up first, so you can go back.",
+                    "The $what that is there now is backed up first, so you can go back.",
                 style = ThorType.body(),
             )
+            if (isCard) CardChanges(compare)
+            save.emulator.restoreWarning?.let { Text(it, style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
             Text(
                 save.emulator.closeNote ?: "Close ${save.emulator.label} before you restore, or it may overwrite the save again.",
                 style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f),
             )
-            save.emulator.restoreWarning?.let { Text(it, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
             Row(horizontalArrangement = Arrangement.spacedBy(16.du), verticalAlignment = Alignment.CenterVertically) {
                 ThorButton("Cancel", actions.onCloseSubScreen, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
                 ThorButton(
@@ -906,5 +980,44 @@ fun ConfirmRestoreScreen(key: String, backupPath: String, saves: SavesController
                 )
             }
         }
+    }
+}
+
+/** Games shown per group of the restore dialog; the rest is "and n more", so the dialog never needs to scroll. */
+private const val CHANGES_SHOWN = 3
+
+/** The per-game part of the restore dialog for a memory card ("Reading the cards …" until both are read). */
+@Composable
+private fun CardChanges(compare: RestoreCompare?) {
+    if (compare == null) {
+        Text("Reading the cards …", style = ThorType.style(15, color = ThorColors.Mute))
+        return
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .border(ThorDimens.Outline, ThorColors.InkHairline, ThorShapes.GameRow.shape())
+            .padding(horizontal = 18.du, vertical = 12.du),
+        verticalArrangement = Arrangement.spacedBy(6.du),
+    ) {
+        for (group in compare.groups) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.du), verticalAlignment = Alignment.CenterVertically) {
+                Text(group.title, style = ThorType.style(16, FontWeight.Bold))
+                Text(group.effect, style = ThorType.style(14, FontWeight.SemiBold, if (group.lost) ThorColors.Orange else ThorColors.Sage))
+            }
+            for (line in group.lines.take(CHANGES_SHOWN)) {
+                Row(Modifier.padding(start = 14.du), horizontalArrangement = Arrangement.spacedBy(12.du), verticalAlignment = Alignment.CenterVertically) {
+                    Text(line.title, style = ThorType.style(15, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (line.detail.isNotEmpty()) Text(line.detail, style = ThorType.style(13, color = ThorColors.Mute), maxLines = 1)
+                }
+            }
+            val more = group.lines.size - CHANGES_SHOWN
+            if (more > 0) Text("and $more more", style = ThorType.style(13, color = ThorColors.Mute), modifier = Modifier.padding(start = 14.du))
+        }
+        compare.summary?.let { Text(it, style = ThorType.style(14, color = ThorColors.Body)) }
+        if (compare.groups.isEmpty() && compare.summary == null && compare.notes.isEmpty()) {
+            Text("No games on the card or in the backup.", style = ThorType.style(14, color = ThorColors.Body))
+        }
+        for (note in compare.notes) Text(note, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Ink, lineHeight = 1.4f))
     }
 }
