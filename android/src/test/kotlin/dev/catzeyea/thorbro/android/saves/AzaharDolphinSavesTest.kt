@@ -191,6 +191,56 @@ class AzaharDolphinSavesTest {
         assertEquals(listOf("content", "data"), data.parentFile!!.list()!!.sorted())
     }
 
+    /** The extdata of the 3DS save [data] (`…/<id1>/extdata/00000000/<id>`), with one file. */
+    private fun extdata(data: File, id: String, text: String = "photos"): File =
+        File(data.parentFile!!.parentFile!!.parentFile!!.parentFile!!, "extdata/00000000/$id")
+            .apply { mkdirs(); resolve("00000001").writeText(text) }
+
+    @Test
+    fun `the extdata folder of a 3DS save is its unique ID below extdata`() {
+        val data = n3dsSave(userFolder(File(sd, "ROMs/n3ds")), "00055d00")
+        val save = scan().saves.single()
+        assertEquals(File(data, "../../../../extdata/00000000/0000055d").normalize(), save.extdata)
+        assertNull(IdRule.N3dsTitleId.extdataFolder(File(tmp.root, "data")))
+    }
+
+    @Test
+    fun `a 3DS backup holds the extdata, a restore puts it back`() {
+        val data = n3dsSave(userFolder(File(sd, "ROMs/n3ds")), "00055d00")
+        val ext = extdata(data, "0000055d")
+        val save = scan().saves.single()
+        val dir = store.backUp(save, time = 1_000)
+        assertEquals("photos", File(dir, "extdata/00000001").readText())
+        assertTrue(File(dir, SaveBackups.META).readText().contains("extdataSource"))
+        File(ext, "00000001").writeText("broken")
+        File(data, "00000001/main").writeText("broken")
+        store.restore(save, scan().saves.single().backups.single { it.time == 1_000L }, time = 2_000)
+        assertEquals("photos", File(ext, "00000001").readText())
+        assertEquals("00055d00", File(data, "00000001/main").readText())
+        assertEquals(listOf("0000055d"), ext.parentFile!!.list()!!.toList())
+        // The copy before the restore has the broken extdata.
+        val before = scan().saves.single().backups.single { it.note == "before restore" }
+        assertEquals("broken", File(before.extdataDir, "00000001").readText())
+    }
+
+    @Test
+    fun `a 3DS restore makes missing extdata, a backup without extdata leaves the current one`() {
+        val data = n3dsSave(userFolder(File(sd, "ROMs/n3ds")), "00055d00")
+        val ext = extdata(data, "0000055d")
+        store.backUp(scan().saves.single(), time = 1_000)
+        ext.deleteRecursively()
+        store.restore(scan().saves.single(), scan().saves.single().backups.single(), time = 2_000)
+        assertEquals("photos", File(ext, "00000001").readText())
+
+        val other = n3dsSave(userFolder(File(sd, "ROMs/n3ds")), "000ee000")
+        val otherSave = scan().saves.single { it.titleId == "00040000000EE000" }
+        store.backUp(otherSave, time = 3_000)
+        assertFalse(scan().saves.single { it.titleId == "00040000000EE000" }.backups.single().extdataDir.exists())
+        val otherExt = extdata(other, "00000ee0", "new")
+        store.restore(otherSave, scan().saves.single { it.titleId == "00040000000EE000" }.backups.single { it.time == 3_000L }, time = 4_000)
+        assertEquals("new", File(otherExt, "00000001").readText())
+    }
+
     // --- Dolphin -----------------------------------------------------------------------------------
 
     @Test
