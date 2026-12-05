@@ -55,8 +55,9 @@ object Emulators {
             UnitRule.FilePerSave(".sav", IdRule.FileName), NameRule.RomNextToSave,
             askPackageManager = true,
         ),
-        // Azahar: <user folder>/sdmc/Nintendo 3DS/<id0>/<id1>/title/00040000/<low>/data; only data is
-        // backed up, never content/ (installed games) or extdata (a later step). The user folder is the
+        // Azahar: <user folder>/sdmc/Nintendo 3DS/<id0>/<id1>/title/00040000/<low>/data, plus the game's
+        // extdata (<id1>/extdata/00000000/<id>, see IdRule.N3dsTitleId.extdataFolder) when it has one;
+        // never content/ (installed games). The user folder is the
         // 3DS ROM folder on the Thor; Azahar has no Android/data folder, so Android is asked.
         EmulatorSpec(
             AZAHAR_PACKAGE, "Azahar", "n3ds",

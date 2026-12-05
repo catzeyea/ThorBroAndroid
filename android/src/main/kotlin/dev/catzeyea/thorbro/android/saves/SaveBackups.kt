@@ -20,13 +20,16 @@ import java.util.Locale
  * `backup.json` that says where it came from. A save folder's content goes into `save/`; a save
  * that is one file goes in as `save/<file name>`. backup.json has the fields titleId, name,
  * emulator, source, time and note, in this order (the format of the first Switch-only version).
- * Reading ignores fields it doesn't know, so a later version can add optional ones (3DS extdata).
+ * Reading ignores fields it doesn't know, so a later version can add optional ones. A 3DS save's
+ * extdata ([SaveEntry.extdata]), when it exists, goes into `extdata/` next to `save/`, and backup.json
+ * then gets the optional field extdataSource.
  */
 class SaveBackups(private val backupRoot: File) {
 
     companion object {
         const val META = "backup.json"
         const val SAVE_DIR = "save"
+        const val EXTDATA_DIR = "extdata"
         const val NEW_SUFFIX = ".thorbro-new"
         const val OLD_SUFFIX = ".thorbro-old"
 
@@ -85,6 +88,8 @@ class SaveBackups(private val backupRoot: File) {
         } else {
             copyTreeChecked(save.path, target)
         }
+        val extdata = save.extdata?.takeIf { it.isDirectory }
+        if (extdata != null) copyTreeChecked(extdata, File(dir, EXTDATA_DIR))
         val meta = JsonObject(
             mapOf(
                 "titleId" to JsonPrimitive(save.titleId),
@@ -93,7 +98,7 @@ class SaveBackups(private val backupRoot: File) {
                 "source" to JsonPrimitive(save.path.path),
                 "time" to JsonPrimitive(time.toString()),
                 "note" to JsonPrimitive(note),
-            ),
+            ) + listOfNotNull(extdata?.let { "extdataSource" to JsonPrimitive(it.path) }),
         )
         File(dir, META).writeText(meta.toString())
         return dir
@@ -105,24 +110,41 @@ class SaveBackups(private val backupRoot: File) {
      * old one becomes `<name>.thorbro-old` and is deleted at the end). If the swap fails, the old
      * save is put back. Works for save folders and save files (a memory card is one file: the whole
      * card is replaced). Not for emulators with a [EmulatorSpec.restoreNote] (Peanuts).
+     *
+     * A backup with extdata ([Backup.extdataDir]) puts it back the same way, after the save, into
+     * [SaveEntry.extdata] (made if it is missing). A backup without extdata leaves the current one as it is.
      */
     fun restore(save: SaveEntry, backup: Backup, time: Long = System.currentTimeMillis()) {
         if (!save.emulator.canRestore) throw IOException(save.emulator.restoreNote)
         val isFile = save.path.isFile
         val source = if (isFile) File(backup.saveDir, save.path.name) else backup.saveDir
         if (if (isFile) !source.isFile else !source.isDirectory) throw IOException("This backup is gone")
+        val extdata = save.extdata?.takeIf { backup.extdataDir.isDirectory }
         copyToBackup(save, time, note = "before restore")
-        val parent = save.path.parentFile ?: throw IOException("Invalid save folder")
-        val fresh = File(parent, save.path.name + NEW_SUFFIX)
-        val old = File(parent, save.path.name + OLD_SUFFIX)
+        replace(save.path, source, isFile)
+        if (extdata != null) {
+            if (extdata.exists()) {
+                replace(extdata, backup.extdataDir, isFile = false)
+            } else {
+                Files.createDirectories(extdata.parentFile!!.toPath())
+                copyTreeChecked(backup.extdataDir, extdata)
+            }
+        }
+    }
+
+    /** Swaps [target] for a checked copy of [source], via `.thorbro-new` and `.thorbro-old` next to it ([restore]). */
+    private fun replace(target: File, source: File, isFile: Boolean) {
+        val parent = target.parentFile ?: throw IOException("Invalid save folder")
+        val fresh = File(parent, target.name + NEW_SUFFIX)
+        val old = File(parent, target.name + OLD_SUFFIX)
         if (fresh.exists()) deleteTree(fresh, parent)
         if (old.exists()) throw IOException("${old.name} is left over from an earlier restore. Check it first.")
         if (isFile) copyFileChecked(source, fresh) else copyTreeChecked(source, fresh)
-        Files.move(save.path.toPath(), old.toPath())
+        Files.move(target.toPath(), old.toPath())
         try {
-            Files.move(fresh.toPath(), save.path.toPath())
+            Files.move(fresh.toPath(), target.toPath())
         } catch (e: IOException) {
-            Files.move(old.toPath(), save.path.toPath())
+            Files.move(old.toPath(), target.toPath())
             throw e
         }
         deleteTree(old, parent)

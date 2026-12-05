@@ -149,6 +149,22 @@ sealed interface IdRule {
     data object N3dsTitleId : SplitTitleId {
         const val APPLICATIONS = "00040000"
         override val highs: List<String> = listOf(APPLICATIONS)
+
+        /**
+         * The game's extdata folder (extra data next to the save, e.g. photos or downloaded content)
+         * for the save folder [data] (`<id1>/title/00040000/<low>/data`): `<id1>/extdata/00000000/<id>`.
+         * The ID is the game's unique ID, the middle 5 digits of the low half (`00055d00` -> `0000055d`),
+         * which most games use. Games with another extdata ID (some share one) don't get theirs.
+         * Null when [data] is not in that layout. The folder may not exist.
+         */
+        fun extdataFolder(data: File): File? {
+            val low = data.parentFile ?: return null
+            val id1 = low.parentFile?.parentFile?.parentFile ?: return null
+            if (!HEX8_LOW.matches(low.name)) return null
+            return File(id1, "extdata/00000000/000${low.name.substring(1, 6).lowercase()}")
+        }
+
+        private val HEX8_LOW = Regex("[0-9A-Fa-f]{8}")
     }
 
     /** A Wii disc game (`00010000`) or WiiWare / Virtual Console title (`00010001`): Dolphin's `Wii/title`. */
@@ -219,9 +235,13 @@ sealed interface NameRule {
     }
 }
 
-/** One backup of a save. The save itself is in [saveDir]: the save folder's content, or the save file. */
+/**
+ * One backup of a save. The save itself is in [saveDir]: the save folder's content, or the save file.
+ * A 3DS backup can also hold the game's extdata ([extdataDir], only when it existed at backup time).
+ */
 data class Backup(val dir: File, val time: Long, val note: String) {
     val saveDir: File get() = File(dir, SaveBackups.SAVE_DIR)
+    val extdataDir: File get() = File(dir, SaveBackups.EXTDATA_DIR)
 }
 
 /**
@@ -232,7 +252,9 @@ data class Backup(val dir: File, val time: Long, val note: String) {
  * [UnitRule.FolderPerId] with an `inner` folder, [path] is that folder (`…/<low>/data`). [rom]: the ROM file name next to the save, if the
  * finder found it there ([NameRule.RomNextToSave]); used for the cover. For a [UnitRule.MemoryCard],
  * [path] is the card file, [cardStatus] whether it is formatted and [contents] the games on it (in the
- * card's order); for all other saves [cardStatus] is null and [contents] empty.
+ * card's order); for all other saves [cardStatus] is null and [contents] empty. [extdata]: for 3DS
+ * saves, where the game's extdata folder is or would be ([IdRule.N3dsTitleId.extdataFolder]); it is
+ * backed up and restored with the save. Null for all other saves.
  */
 data class SaveEntry(
     val titleId: String,
@@ -243,6 +265,7 @@ data class SaveEntry(
     val rom: String? = null,
     val cardStatus: Ps2MemoryCard.Status? = null,
     val contents: List<Ps2MemoryCard.CardSave> = emptyList(),
+    val extdata: File? = null,
 ) {
     val lastBackup: Long? get() = backups.firstOrNull()?.time
 

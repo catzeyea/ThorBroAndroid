@@ -62,7 +62,8 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
                     }
                     // A memory card is read (never written) for its state and the games on it.
                     val card = if (emulator.unit is UnitRule.MemoryCard) Ps2MemoryCard.read(path) else null
-                    saves += SaveEntry(id, name, emulator, path, index[key].orEmpty(), rom, card?.status, card?.saves.orEmpty())
+                    val extdata = if (emulator.unit.id == IdRule.N3dsTitleId) IdRule.N3dsTitleId.extdataFolder(path) else null
+                    saves += SaveEntry(id, name, emulator, path, index[key].orEmpty(), rom, card?.status, card?.saves.orEmpty(), extdata)
                 }
             }
         }
