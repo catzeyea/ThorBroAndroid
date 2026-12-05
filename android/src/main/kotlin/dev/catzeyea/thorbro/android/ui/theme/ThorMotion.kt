@@ -45,6 +45,22 @@ object ThorMotion {
     const val PRESS_RELEASE_DAMPING = 0.55f
     const val PRESS_RELEASE_STIFFNESS = Spring.StiffnessMediumLow
 
+    /** Tabs (L1/R1): the orange plate slides to the new tab and settles with a small overshoot. */
+    const val TAB_PLATE_MILLIS = 220
+    val PlateEasing: Easing = CubicBezierEasing(0.3f, 1.35f, 0.5f, 1f)
+
+    /** A new screen arrives in this long (tab switch, and in later steps a level deeper or back). */
+    const val SCREEN_ENTER_MILLIS = 200
+
+    /** How far a new tab's content slides in from the side of the switch, in design units. */
+    const val TAB_SLIDE_DU = 48
+
+    /**
+     * A new screen starts at this opacity, not at 0: its focus ring must be visible in the very first
+     * frame (the rule above), so the screen is there at once and only settles into place.
+     */
+    const val SCREEN_START_ALPHA = 0.35f
+
     /**
      * Scale of a fully lifted element whose longer side is [sizePx] pixels: it grows by [growPx]
      * pixels along that side, at most to [LIFT_MAX_SCALE]. So a wide list row grows as many pixels

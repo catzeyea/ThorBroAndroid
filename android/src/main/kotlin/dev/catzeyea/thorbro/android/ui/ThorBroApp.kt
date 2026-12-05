@@ -1,6 +1,8 @@
 package dev.catzeyea.thorbro.android.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,28 +36,35 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.InstalledApp
 import dev.catzeyea.thorbro.android.profile.StoredProfile
+import dev.catzeyea.thorbro.android.ui.components.EnterFrom
 import dev.catzeyea.thorbro.android.ui.components.Hint
 import dev.catzeyea.thorbro.android.ui.components.HintBar
 import dev.catzeyea.thorbro.android.ui.components.KeyChip
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.Notice
+import dev.catzeyea.thorbro.android.ui.components.ScreenTransition
+import dev.catzeyea.thorbro.android.ui.components.TabPlate
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.hardShadow
 import dev.catzeyea.thorbro.android.ui.components.panel
+import dev.catzeyea.thorbro.android.ui.components.screenTransition
+import dev.catzeyea.thorbro.android.ui.components.tabPlate
 import dev.catzeyea.thorbro.android.ui.navigation.AppTab
 import dev.catzeyea.thorbro.android.ui.navigation.KeyRouter
 import dev.catzeyea.thorbro.android.ui.navigation.LocalKeyRouter
 import dev.catzeyea.thorbro.android.ui.navigation.LocalPendingFocus
-import dev.catzeyea.thorbro.android.ui.navigation.PendingFocus
-import dev.catzeyea.thorbro.android.ui.navigation.tryFocus
 import dev.catzeyea.thorbro.android.ui.navigation.OnControllerKeys
+import dev.catzeyea.thorbro.android.ui.navigation.PendingFocus
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
+import dev.catzeyea.thorbro.android.ui.navigation.tryFocus
 import dev.catzeyea.thorbro.android.ui.theme.ThorBroTheme
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
@@ -165,6 +174,17 @@ fun ThorBroApp(
                 }
             }
 
+            // L1/R1: the new tab's content slides in from the side of the switch (ThorMotion.kt).
+            val transition = remember { ScreenTransition() }
+            val shownTab = remember { arrayOf(selectedTab) }
+            SideEffect {
+                val last = shownTab[0]
+                if (last != selectedTab) {
+                    shownTab[0] = selectedTab
+                    transition.start(if (selectedTab.ordinal > last.ordinal) EnterFrom.Right else EnterFrom.Left, motion)
+                }
+            }
+
             LaunchedEffect(state.notice) {
                 if (state.notice != null) {
                     delay(NOTICE_MILLIS)
@@ -191,8 +211,9 @@ fun ThorBroApp(
                             onActivateTab = activateTab,
                             onOpenMenu = { actions.onOpenSubScreen(SubScreen.Menu) },
                             contentEntry = contentEntry,
+                            motion = motion,
                         )
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                        Box(Modifier.weight(1f).fillMaxWidth().screenTransition(transition)) {
                             val covering = state.subScreens.lastOrNull { it != SubScreen.Menu }
                             when {
                                 covering != null -> SubScreenContent(covering, state, contentEntry, actions, controllers)
@@ -329,6 +350,7 @@ private fun Header(
     onActivateTab: (AppTab) -> Unit,
     onOpenMenu: () -> Unit,
     contentEntry: FocusRequester,
+    motion: Boolean,
 ) {
     Row(
         Modifier.fillMaxWidth(),
@@ -343,10 +365,25 @@ private fun Header(
             }
             Text("ThorBro", style = ThorType.brand())
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.du)) {
+        // With motion on, the orange plate of the active tab is drawn by the row and slides from tab
+        // to tab; with motion off, the active tab draws its own plate as before.
+        val plate = remember { TabPlate() }
+        Row(
+            Modifier.then(if (motion) Modifier.tabPlate(plate, selectedTab) else Modifier),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.du),
+        ) {
             KeyChip("L1", ThorShapes.ChipLeft, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
             AppTab.entries.forEach { tab ->
-                TabButton(tab, selected = tab == selectedTab, enabled = tabsEnabled, onActivate = { onActivateTab(tab) }, contentEntry)
+                TabButton(
+                    tab,
+                    selected = tab == selectedTab,
+                    enabled = tabsEnabled,
+                    onActivate = { onActivateTab(tab) },
+                    contentEntry = contentEntry,
+                    ownPlate = !motion,
+                    modifier = if (motion) Modifier.onPlaced { plate.bounds[tab] = it.boundsInParent() } else Modifier,
+                )
             }
             KeyChip("R1", ThorShapes.ChipRight, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
         }
@@ -400,16 +437,28 @@ private fun MenuButton(onOpen: () -> Unit, enabled: Boolean) {
 }
 
 @Composable
-private fun TabButton(tab: AppTab, selected: Boolean, enabled: Boolean, onActivate: () -> Unit, contentEntry: FocusRequester) {
+private fun TabButton(
+    tab: AppTab,
+    selected: Boolean,
+    enabled: Boolean,
+    onActivate: () -> Unit,
+    contentEntry: FocusRequester,
+    ownPlate: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val interaction = remember { MutableInteractionSource() }
     val shape = (if (selected) ThorShapes.TabActive else ThorShapes.TabIdle).shape()
+    val plated = selected && ownPlate
+    // With the sliding plate the label fades between cream and dark while the plate arrives.
+    val label = if (selected) ThorColors.OnAccent else ThorColors.Ink
+    val labelColor = if (ownPlate) label else animateColorAsState(label, tween(ThorMotion.TAB_PLATE_MILLIS), label = "tabLabel").value
     Box(
-        Modifier
+        modifier
             .then(if (selected) Modifier.rotate(ThorShapes.ACTIVE_TAB_ROTATION) else Modifier)
             .focusRing(shape)
-            .then(if (selected) Modifier.hardShadow(ThorShapes.ActiveTabShadow, shape) else Modifier)
-            .background(if (selected) ThorColors.Orange else Color.Transparent, shape)
-            .border(ThorDimens.Outline, if (selected) ThorColors.Ink else Color.Transparent, shape)
+            .then(if (plated) Modifier.hardShadow(ThorShapes.ActiveTabShadow, shape) else Modifier)
+            .background(if (plated) ThorColors.Orange else Color.Transparent, shape)
+            .border(ThorDimens.Outline, if (plated) ThorColors.Ink else Color.Transparent, shape)
             // D-pad Down from any tab goes to the current screen's first element.
             .focusProperties {
                 down = contentEntry
@@ -422,11 +471,7 @@ private fun TabButton(tab: AppTab, selected: Boolean, enabled: Boolean, onActiva
     ) {
         Text(
             tab.title,
-            style = ThorType.style(
-                19,
-                if (selected) FontWeight.Bold else FontWeight.Medium,
-                if (selected) ThorColors.OnAccent else ThorColors.Ink,
-            ),
+            style = ThorType.style(19, if (selected) FontWeight.Bold else FontWeight.Medium, labelColor),
         )
     }
 }
