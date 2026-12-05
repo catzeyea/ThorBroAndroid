@@ -29,6 +29,7 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
             val installed = appData.isDirectory || (emulator.askPackageManager && emulator.packageName in places.installed)
             if (!installed) continue
             installedEmulators += emulator
+            val titles = (emulator.names as? NameRule.CemuTitleList)?.let { CemuTitles.read(File(appData, it.path)) }.orEmpty()
             val roots = roots(emulator, androidData, places, notes)
             if (emulator.root.canChooseFolder) {
                 folderChoice += emulator
@@ -58,6 +59,7 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
                         NameRule.RomNextToSave -> rom?.let(GameNames::romTitle)?.takeIf { it.isNotEmpty() } ?: raw
                         NameRule.DiscRomHeader -> names[id] ?: bannerName(path) ?: emulator.unit.id.displayId(id)
                         is NameRule.MemoryCardSlot -> rule.name(id)
+                        is NameRule.CemuTitleList -> titles[id] ?: emulator.unit.id.displayId(id)
                         else -> names[id] ?: emulator.unit.id.displayId(id)
                     }
                     // A memory card is read (never written) for its state and the games on it.

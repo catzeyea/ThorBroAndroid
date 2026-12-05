@@ -167,6 +167,11 @@ sealed interface IdRule {
         private val HEX8_LOW = Regex("[0-9A-Fa-f]{8}")
     }
 
+    /** A Wii U game (`00050000`): Cemu's `mlc01/usr/save`. */
+    data object WiiUTitleId : SplitTitleId {
+        override val highs: List<String> = listOf("00050000")
+    }
+
     /** A Wii disc game (`00010000`) or WiiWare / Virtual Console title (`00010001`): Dolphin's `Wii/title`. */
     data object WiiTitleId : SplitTitleId {
         const val DISC = "00010000"
@@ -218,6 +223,12 @@ sealed interface NameRule {
      * `banner.bin`, else the game ID ([IdRule.displayId]).
      */
     data object DiscRomHeader : NameRule
+
+    /**
+     * Cemu: the game names in its game list cache, [path] below the emulator's `Android/data/<package>/`
+     * ([CemuTitles]). Without an entry, the save shows its title ID.
+     */
+    data class CemuTitleList(val path: String) : NameRule
 
     /**
      * A memory card, named after its slot: `Mcd001` -> "[label] 1", `Mcd002` -> "[label] 2" (the

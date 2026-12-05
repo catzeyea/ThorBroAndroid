@@ -101,13 +101,10 @@ class SaveConsolesTest {
         assertEquals(ConsoleState.NotInstalled, vita.state)
         assertEquals("no emulator installed", vita.status)
         assertFalse(vita.canOpen)
-        // 3DS has Azahar and PS2 AetherSX2 / NetherSX2 now: without them installed, the cards say so.
+        // 3DS has Azahar, PS2 AetherSX2 / NetherSX2 and Wii U Cemu now: without them installed, the cards say so.
         assertEquals(ConsoleState.NotInstalled, consoles.getValue(Console.N3ds).state)
         assertEquals(ConsoleState.NotInstalled, consoles.getValue(Console.Ps2).state)
-        val wiiU = consoles.getValue(Console.WiiU)
-        assertEquals(ConsoleState.ComingLater, wiiU.state)
-        assertEquals("coming later", wiiU.status)
-        assertFalse(wiiU.canOpen)
+        assertEquals(ConsoleState.NotInstalled, consoles.getValue(Console.WiiU).state)
     }
 
     @Test
