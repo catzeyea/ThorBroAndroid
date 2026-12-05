@@ -55,6 +55,22 @@ object ThorMotion {
     /** How far a new tab's content slides in from the side of the switch, in design units. */
     const val TAB_SLIDE_DU = 48
 
+    /** A level deeper (A on a console, a folder, a sub-screen): the new level grows from this scale. */
+    const val ZOOM_DEEPER_START = 0.96f
+
+    /** A level back (B): the level shrinks into place from this scale, as if stepping back out. */
+    const val ZOOM_BACK_START = 1.04f
+
+    /** Overlays (Y menu): pop open from their corner. */
+    const val OVERLAY_OPEN_MILLIS = 160
+    const val OVERLAY_START_SCALE = 0.9f
+
+    /** How far an overlay drops in from above while it opens, in design units. */
+    const val OVERLAY_DROP_DU = 8
+
+    /** The screen behind an open overlay is dimmed this much. */
+    const val OVERLAY_SCRIM_ALPHA = 0.35f
+
     /**
      * A new screen starts at this opacity, not at 0: its focus ring must be visible in the very first
      * frame (the rule above), so the screen is there at once and only settles into place.

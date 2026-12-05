@@ -84,6 +84,7 @@ import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
 import dev.catzeyea.thorbro.android.ui.components.ButtonGlyph
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
+import dev.catzeyea.thorbro.android.ui.components.EnterFrom
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.OptionButton
 import dev.catzeyea.thorbro.android.ui.components.OptionItem
@@ -92,6 +93,8 @@ import dev.catzeyea.thorbro.android.ui.components.controllerClickable
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.hardShadow
 import dev.catzeyea.thorbro.android.ui.components.panel
+import dev.catzeyea.thorbro.android.ui.components.rememberScreenTransition
+import dev.catzeyea.thorbro.android.ui.components.screenTransition
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
 import dev.catzeyea.thorbro.android.ui.navigation.FocusHold
 import dev.catzeyea.thorbro.android.ui.navigation.GridNavigation
@@ -100,19 +103,20 @@ import dev.catzeyea.thorbro.android.ui.navigation.SectionGridNavigation
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.navigation.focusEntry
 import dev.catzeyea.thorbro.android.ui.navigation.tryFocus
+import dev.catzeyea.thorbro.android.ui.theme.LocalMotion
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // ---------------------------------------------------------------------------------------------
 // Dates and placeholders
@@ -229,7 +233,15 @@ fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester
     Column(Modifier.fillMaxSize()) {
         if (!state.allFilesAccess) AccessBanner(actions)
         val console = consoles.firstOrNull { it.console == open }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        // A on a console: its games grow into place. B: the cards shrink back into place (ThorMotion.kt).
+        val level = rememberScreenTransition(open, LocalMotion.current) { old, new ->
+            when {
+                old == null && new != null -> EnterFrom.Deeper
+                old != null && new == null -> EnterFrom.Back
+                else -> null
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().screenTransition(level)) {
             if (console == null) {
                 ConsoleCards(consoles, saves, entry, onOpen = { card ->
                     if (card.canOpen) saves.browse = saves.browse.open(card)

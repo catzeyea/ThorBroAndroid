@@ -1,8 +1,8 @@
 package dev.catzeyea.thorbro.android.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -47,8 +47,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -105,11 +105,14 @@ import dev.catzeyea.thorbro.android.files.Protection
 import dev.catzeyea.thorbro.android.files.Renames
 import dev.catzeyea.thorbro.android.files.Transfer
 import dev.catzeyea.thorbro.android.files.TrashItem
-import dev.catzeyea.thorbro.android.ui.components.controllerClickable
+import dev.catzeyea.thorbro.android.ui.components.EnterFrom
 import dev.catzeyea.thorbro.android.ui.components.OptionButton
 import dev.catzeyea.thorbro.android.ui.components.OptionItem
+import dev.catzeyea.thorbro.android.ui.components.controllerClickable
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.panel
+import dev.catzeyea.thorbro.android.ui.components.rememberScreenTransition
+import dev.catzeyea.thorbro.android.ui.components.screenTransition
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
 import dev.catzeyea.thorbro.android.ui.navigation.GridNavigation
 import dev.catzeyea.thorbro.android.ui.navigation.ListNavigation
@@ -123,11 +126,11 @@ import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
+import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import java.io.File
-import java.util.Locale
 
 // The Files tab as a file manager (boards AndroidFM1-5): a narrow left bar (storages, pinned
 // folders, Trash), the open folder as a wide list, the options bar on the right (Up, Name, List,
@@ -577,7 +580,17 @@ private fun FolderPanel(
     ) {
         FolderHeader(files, entry)
         if (!state.allFilesAccess) AccessLine(actions)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        // Into a subfolder: the list grows into place; up (B): it shrinks back into place. A jump to
+        // another place (Places, a search result elsewhere) has no transition.
+        val level = rememberScreenTransition(dir, animations) { old, new ->
+            when {
+                old == null || new == null -> null
+                new.path.startsWith(old.path + File.separator) -> EnterFrom.Deeper
+                old.path.startsWith(new.path + File.separator) -> EnterFrom.Back
+                else -> null
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().screenTransition(level)) {
             when {
                 files.trashOpen -> TrashView(files, entry, area, listEntry, optionsEntry)
                 files.loading && files.entries.isEmpty() -> Text("Opening …", style = ThorType.body(), modifier = Modifier.padding(4.du))

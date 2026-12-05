@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
@@ -49,12 +50,13 @@ import dev.catzeyea.thorbro.android.ui.components.HintBar
 import dev.catzeyea.thorbro.android.ui.components.KeyChip
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.Notice
-import dev.catzeyea.thorbro.android.ui.components.ScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.TabPlate
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.hardShadow
+import dev.catzeyea.thorbro.android.ui.components.overlayPop
 import dev.catzeyea.thorbro.android.ui.components.panel
+import dev.catzeyea.thorbro.android.ui.components.rememberScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.screenTransition
 import dev.catzeyea.thorbro.android.ui.components.tabPlate
 import dev.catzeyea.thorbro.android.ui.navigation.AppTab
@@ -174,14 +176,17 @@ fun ThorBroApp(
                 }
             }
 
-            // L1/R1: the new tab's content slides in from the side of the switch (ThorMotion.kt).
-            val transition = remember { ScreenTransition() }
-            val shownTab = remember { arrayOf(selectedTab) }
-            SideEffect {
-                val last = shownTab[0]
-                if (last != selectedTab) {
-                    shownTab[0] = selectedTab
-                    transition.start(if (selectedTab.ordinal > last.ordinal) EnterFrom.Right else EnterFrom.Left, motion)
+            // L1/R1: the new tab's content slides in from the side of the switch. A sub-screen opening
+            // grows into place, closing one (B) shrinks back into the screen below (ThorMotion.kt).
+            // The Y menu is an overlay with its own pop-in, not a level.
+            val depth = state.subScreens.count { it != SubScreen.Menu }
+            val transition = rememberScreenTransition(selectedTab to depth, motion) { old, new ->
+                when {
+                    new.first.ordinal > old.first.ordinal -> EnterFrom.Right
+                    new.first.ordinal < old.first.ordinal -> EnterFrom.Left
+                    new.second > old.second -> EnterFrom.Deeper
+                    new.second < old.second -> EnterFrom.Back
+                    else -> null
                 }
             }
 
@@ -224,7 +229,11 @@ fun ThorBroApp(
                                     AppTab.Stream -> StreamScreen(state, contentEntry, actions)
                                 }
                             }
-                            if (menuOpen) MenuOverlay(menuEntry, actions, Modifier.align(Alignment.TopEnd))
+                            if (menuOpen) {
+                                // The screen behind the menu dims a little (only with motion on, so off looks as before).
+                                if (motion) Box(Modifier.matchParentSize().background(ThorColors.Shadow.copy(alpha = ThorMotion.OVERLAY_SCRIM_ALPHA)))
+                                MenuOverlay(menuEntry, actions, Modifier.align(Alignment.TopEnd).overlayPop(TransformOrigin(1f, 0f)))
+                            }
                         }
                         HintBar(hints = hintsFor(selectedTab, subScreen, controllers), notice = state.notice)
                     }
