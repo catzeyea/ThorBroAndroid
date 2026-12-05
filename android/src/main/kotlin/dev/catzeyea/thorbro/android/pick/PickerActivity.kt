@@ -16,12 +16,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.FileProvider
+import dev.catzeyea.thorbro.android.ui.AppSettings
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerKeys
 import dev.catzeyea.thorbro.android.ui.navigation.KeyRouter
 import dev.catzeyea.thorbro.android.ui.navigation.LocalKeyRouter
 import dev.catzeyea.thorbro.android.ui.theme.ThorBroTheme
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
+import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
 import java.io.File
 
 /** What the other app asked for. */
@@ -76,9 +78,12 @@ class PickerActivity : ComponentActivity() {
         val memory = PickMemory(applicationContext)
         val download = File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS)
 
+        // Same switch as in the app: Setup → Animations and Android's "Remove animations".
+        val motion = AppSettings(applicationContext).animations && ThorMotion.systemAnimationsOn()
+
         setContent {
             CompositionLocalProvider(LocalKeyRouter provides keyRouter) {
-                ThorBroTheme {
+                ThorBroTheme(motion = motion) {
                     PickFileScreen(
                         request = request,
                         remembered = memory.lastFolder(caller)?.let { File(it) },

@@ -59,6 +59,7 @@ import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.theme.ThorBroTheme
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
+import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
@@ -125,8 +126,11 @@ fun ThorBroApp(
     controllers: Controllers,
     keyRouter: KeyRouter,
 ) {
+    // Setup → Animations, and Android's "Remove animations". Read again whenever the root recomposes
+    // (e.g. a tab switch), so a changed system setting applies without restarting the app.
+    val motion = controllers.settings.animations && ThorMotion.systemAnimationsOn()
     CompositionLocalProvider(LocalKeyRouter provides keyRouter) {
-        ThorBroTheme {
+        ThorBroTheme(motion = motion) {
             val contentEntry = remember { FocusRequester() }
             val menuEntry = remember { FocusRequester() }
             // Bumped when a tab is activated again, so focus moves into its content even if the tab did not change.
@@ -194,7 +198,7 @@ fun ThorBroApp(
                                 covering != null -> SubScreenContent(covering, state, contentEntry, actions, controllers)
                                 else -> when (selectedTab) {
                                     AppTab.Start -> StartScreen(state, controllers.health)
-                                    AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, controllers.settings.animations)
+                                    AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, motion)
                                     AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
                                     AppTab.Stream -> StreamScreen(state, contentEntry, actions)
                                 }

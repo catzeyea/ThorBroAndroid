@@ -103,6 +103,6 @@ Apps that use Android's own picker (`ACTION_OPEN_DOCUMENT`, or `ACTION_OPEN_DOCU
 
 ## Menu (Y)
 
-- **Setup:** four steps to connect the PC, and **Animations** on or off (thumbnail fade-in, the actions menu popping in, smooth scrolling of the font license).
+- **Setup:** four steps to connect the PC, and **Animations** on or off (buttons and cards lifting on focus and sinking on A, thumbnail fade-in, menus popping in, smooth scrolling). Android's "Remove animations" turns them off as well.
 - **About:** app version, whether Moonlight and Tailscale are installed (with download links), profile details and the font license.
 - **How it works:** a short card per tab.

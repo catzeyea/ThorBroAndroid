@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerKeys
 import dev.catzeyea.thorbro.android.ui.theme.Corners
 import dev.catzeyea.thorbro.android.ui.theme.HardShadow
+import dev.catzeyea.thorbro.android.ui.theme.LocalMotion
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
@@ -74,11 +75,24 @@ import dev.catzeyea.thorbro.android.ui.theme.du
  * The focus state is written by `onFocusChanged` (called right when focus moves) and only read while
  * drawing. So a focus change only redraws, without a recomposition, and the outline appears in the
  * same frame as the focus change. (Going through `collectIsFocusedAsState` cost one extra frame.)
+ *
+ * With animations on ([LocalMotion]) the element also lifts while focused and sinks while pressed
+ * (see [focusLift] and ThorMotion.kt). The outline still appears at once; only the scale animates.
+ * [lift]: false for elements that should stay still (text fields). [press]: false for elements that
+ * do nothing on A (text cards, greyed-out buttons), so they don't pretend to react.
  */
 @Composable
-fun Modifier.focusRing(shape: Shape, outside: Boolean = false, width: Dp = ThorDimens.FocusRingWidth): Modifier {
+fun Modifier.focusRing(
+    shape: Shape,
+    outside: Boolean = false,
+    width: Dp = ThorDimens.FocusRingWidth,
+    lift: Boolean = true,
+    press: Boolean = true,
+): Modifier {
     val focused = remember { mutableStateOf(false) }
+    val lifter = if (LocalMotion.current && lift) rememberFocusLift() else null
     return this
+        .then(if (lifter != null) Modifier.focusLift(lifter, press) else Modifier)
         .drawWithCache {
             val width = width.toPx()
             val fill = shape.createOutline(size, layoutDirection, this)
@@ -95,7 +109,10 @@ fun Modifier.focusRing(shape: Shape, outside: Boolean = false, width: Dp = ThorD
                 }
             }
         }
-        .onFocusChanged { focused.value = it.isFocused }
+        .onFocusChanged {
+            focused.value = it.isFocused
+            lifter?.focus(it.isFocused)
+        }
 }
 
 /** A hard drop shadow (no blur): [shape] again, moved by the shadow's offset. Draws behind the element. */
@@ -195,7 +212,7 @@ fun Modifier.controllerClickable(
 fun Modifier.focusableCard(shape: Shape, interactionSource: MutableInteractionSource): Modifier {
     val requester = remember { FocusRequester() }
     return this
-        .focusRing(shape)
+        .focusRing(shape, press = false)
         .focusRequester(requester)
         .focusable(interactionSource = interactionSource)
         .pointerInput(Unit) { detectTapGestures(onTap = { requester.requestFocus() }) }
@@ -274,7 +291,7 @@ fun ThorButton(
 
     Row(
         modifier
-            .focusRing(shape)
+            .focusRing(shape, press = enabled)
             .then(surface)
             .controllerClickable(interaction, { if (enabled) onClick() })
             .heightIn(min = height)

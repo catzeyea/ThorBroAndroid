@@ -318,7 +318,7 @@ private fun ConsoleCard(card: ConsoleSaves, onOpen: () -> Unit, onFocused: () ->
     val usable = card.canOpen
     Column(
         modifier
-            .focusRing(shape, outside = true, width = SavesFocusWidth)
+            .focusRing(shape, outside = true, width = SavesFocusWidth, press = usable)
             .hardShadow(ThorShapes.PcCardShadow, shape)
             .background(ThorColors.Panel, shape)
             .border(ThorDimens.Outline, if (usable) ThorColors.InkLine else ThorColors.InkHairline, shape)

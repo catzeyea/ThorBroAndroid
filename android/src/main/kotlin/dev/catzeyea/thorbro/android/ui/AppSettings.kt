@@ -15,7 +15,7 @@ class AppSettings(context: Context) {
 
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** Exactly three things: thumbnail fade-in, Files actions menu pop-in, smooth font license scroll. Off = they appear or move at once. Default on. */
+    /** All motion of the app (see ThorMotion.kt): focus lift and press, thumbnail fade-in, menu pop-in, smooth scrolling. Off = everything appears or moves at once. Default on. */
     var animations by mutableStateOf(prefs.getBoolean(KEY_ANIMATIONS, true))
         private set
 

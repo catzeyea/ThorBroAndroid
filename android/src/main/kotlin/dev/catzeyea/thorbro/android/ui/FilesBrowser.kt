@@ -739,7 +739,7 @@ private fun SearchField(files: FilesController, requester: FocusRequester, onDon
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier
             .fillMaxSize()
-            .focusRing(shape)
+            .focusRing(shape, lift = false)
             .focusRequester(requester)
             .border(ThorDimens.Outline, ThorColors.Orange, shape)
             .padding(horizontal = 12.du),
@@ -1740,7 +1740,7 @@ private fun NewFolderPanel(files: FilesController, onClose: () -> Unit, modifier
             keyboardActions = KeyboardActions(onDone = { done() }),
             modifier = Modifier
                 .fillMaxWidth()
-                .focusRing(shape)
+                .focusRing(shape, lift = false)
                 .focusRequester(field)
                 .onFocusChanged { if (it.isFocused) focusedIndex.value = 0 }
                 .border(ThorDimens.Outline, ThorColors.Orange, shape)
@@ -1809,7 +1809,7 @@ private fun RenamePanel(target: File, files: FilesController, onClose: () -> Uni
             keyboardActions = KeyboardActions(onDone = { done() }),
             modifier = Modifier
                 .fillMaxWidth()
-                .focusRing(shape)
+                .focusRing(shape, lift = false)
                 .focusRequester(field)
                 .onFocusChanged { if (it.isFocused) focusedIndex.value = 0 }
                 .border(ThorDimens.Outline, ThorColors.Orange, shape)
