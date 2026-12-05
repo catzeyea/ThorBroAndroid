@@ -16,6 +16,8 @@ object Emulators {
 
     const val AETHERSX2_PACKAGE = "xyz.aethersx2.android"
 
+    const val CEMU_PACKAGE = "info.cemu.cemu"
+
     const val PS2_RESTORE_WARNING = "A memory card holds the saves of all games on it. Restore replaces all of them."
 
     /**
@@ -78,6 +80,14 @@ object Emulators {
             RootRule.AppData("files/memcards"), UnitRule.MemoryCard(".ps2"), NameRule.MemoryCardSlot("PS2 Memory Card"),
             restoreWarning = PS2_RESTORE_WARNING,
             closeNote = PS2_CLOSE_NOTE,
+        ),
+        // Cemu (Wii U): files/mlc01/usr/save/00050000/<low>, with user/ and meta/ in it; the whole
+        // folder is the save. Names from Cemu's game list (files/title_list_cache.xml). An mlc01
+        // folder the user moved elsewhere in Cemu's settings is not read.
+        EmulatorSpec(
+            CEMU_PACKAGE, "Cemu", "wiiu",
+            RootRule.AppData("files/mlc01/usr/save"), UnitRule.FolderPerId(IdRule.WiiUTitleId),
+            NameRule.CemuTitleList("files/title_list_cache.xml"),
         ),
     )
 }
