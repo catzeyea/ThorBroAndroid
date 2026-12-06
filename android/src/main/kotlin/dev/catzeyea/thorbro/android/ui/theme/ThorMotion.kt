@@ -71,6 +71,42 @@ object ThorMotion {
     /** The screen behind an open overlay is dimmed this much. */
     const val OVERLAY_SCRIM_ALPHA = 0.35f
 
+    /** Entrance: cards and rows of a new screen arrive one after another, this far apart. */
+    const val ENTRANCE_STAGGER_MILLIS = 30
+
+    /** Each card or row takes this long to arrive. */
+    const val ENTRANCE_ITEM_MILLIS = 180
+
+    /** Only the first few are staggered; the rest arrive with the last of them. */
+    const val ENTRANCE_MAX_ITEMS = 8
+
+    /** How far a card or row rises while it arrives, in design units. */
+    const val ENTRANCE_RISE_DU = 12
+
+    /** Glow: big cards and main buttons get a warm orange glow while focused, breathing slowly. */
+    const val GLOW_IN_MILLIS = 200
+    const val GLOW_BREATH_MILLIS = 1800
+
+    /** The glow breathes between this strength and full. */
+    const val GLOW_LOW = 0.55f
+
+    /** How far the glow reaches beyond the element's edge, in design units, and how strong it is at the edge. */
+    const val GLOW_REACH_DU = 14
+    const val GLOW_MAX_ALPHA = 0.28f
+
+    /** Edge nudge: D-pad against the end of a list or grid moves the element this far and back. */
+    const val NUDGE_DU = 6
+    const val NUDGE_MILLIS = 160
+
+    /** Frames to wait before deciding that a D-pad press did not move focus (lazy lists may need a few). */
+    const val NUDGE_WAIT_FRAMES = 4
+
+    /** Hint bar: new hints fade up from [HINTS_START_ALPHA]; a notice rises this far. */
+    const val HINTS_MILLIS = 120
+    const val HINTS_START_ALPHA = 0.3f
+    const val NOTICE_MILLIS = 160
+    const val NOTICE_RISE_DU = 8
+
     /**
      * A new screen starts at this opacity, not at 0: its focus ring must be visible in the very first
      * frame (the rule above), so the screen is there at once and only settles into place.

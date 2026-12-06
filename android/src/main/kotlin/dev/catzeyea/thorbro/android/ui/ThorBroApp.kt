@@ -27,6 +27,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -45,13 +46,17 @@ import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.InstalledApp
 import dev.catzeyea.thorbro.android.profile.StoredProfile
 import dev.catzeyea.thorbro.android.ui.components.EnterFrom
+import dev.catzeyea.thorbro.android.ui.components.FocusTracker
 import dev.catzeyea.thorbro.android.ui.components.Hint
 import dev.catzeyea.thorbro.android.ui.components.HintBar
 import dev.catzeyea.thorbro.android.ui.components.KeyChip
 import dev.catzeyea.thorbro.android.ui.components.ListRow
+import dev.catzeyea.thorbro.android.ui.components.LocalFocusTracker
+import dev.catzeyea.thorbro.android.ui.components.LocalScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.Notice
 import dev.catzeyea.thorbro.android.ui.components.TabPlate
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
+import dev.catzeyea.thorbro.android.ui.components.edgeNudge
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.hardShadow
 import dev.catzeyea.thorbro.android.ui.components.overlayPop
@@ -200,10 +205,14 @@ fun ThorBroApp(
             // System back gesture / button: closes a sub-screen. On the main tabs it keeps Android's default.
             BackHandler(enabled = subScreen != null) { actions.onCloseSubScreen() }
 
-            CompositionLocalProvider(LocalPendingFocus provides pendingFocus) {
+            // Edge nudge: a D-pad press that doesn't move focus nudges the focused element (ThorMotion.kt).
+            val scope = rememberCoroutineScope()
+            val tracker = remember(scope) { FocusTracker(scope) }
+            CompositionLocalProvider(LocalPendingFocus provides pendingFocus, LocalFocusTracker provides tracker) {
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .then(if (motion) Modifier.edgeNudge(tracker) else Modifier)
                         .background(ThorColors.Bg)
                         .safeDrawingPadding()
                         .padding(start = 40.du, end = 40.du, top = 20.du, bottom = 18.du),
@@ -220,13 +229,15 @@ fun ThorBroApp(
                         )
                         Box(Modifier.weight(1f).fillMaxWidth().screenTransition(transition)) {
                             val covering = state.subScreens.lastOrNull { it != SubScreen.Menu }
-                            when {
-                                covering != null -> SubScreenContent(covering, state, contentEntry, actions, controllers)
-                                else -> when (selectedTab) {
-                                    AppTab.Start -> StartScreen(state, controllers.health)
-                                    AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, motion)
-                                    AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
-                                    AppTab.Stream -> StreamScreen(state, contentEntry, actions)
+                            CompositionLocalProvider(LocalScreenTransition provides transition) {
+                                when {
+                                    covering != null -> SubScreenContent(covering, state, contentEntry, actions, controllers)
+                                    else -> when (selectedTab) {
+                                        AppTab.Start -> StartScreen(state, controllers.health)
+                                        AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, motion)
+                                        AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
+                                        AppTab.Stream -> StreamScreen(state, contentEntry, actions)
+                                    }
                                 }
                             }
                             if (menuOpen) {
