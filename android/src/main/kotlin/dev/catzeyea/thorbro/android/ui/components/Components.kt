@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.ui.components
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -14,7 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -33,10 +40,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -48,8 +57,10 @@ import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerKeys
 import dev.catzeyea.thorbro.android.ui.theme.Corners
 import dev.catzeyea.thorbro.android.ui.theme.HardShadow
+import dev.catzeyea.thorbro.android.ui.theme.LocalMotion
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
+import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
@@ -74,11 +85,26 @@ import dev.catzeyea.thorbro.android.ui.theme.du
  * The focus state is written by `onFocusChanged` (called right when focus moves) and only read while
  * drawing. So a focus change only redraws, without a recomposition, and the outline appears in the
  * same frame as the focus change. (Going through `collectIsFocusedAsState` cost one extra frame.)
+ *
+ * With animations on ([LocalMotion]) the element also lifts while focused and sinks while pressed
+ * (see [focusLift] and ThorMotion.kt). The outline still appears at once; only the scale animates.
+ * [lift]: false for elements that should stay still (text fields). [press]: false for elements that
+ * do nothing on A (text cards, greyed-out buttons), so they don't pretend to react. [glow]: a warm
+ * glow breathes around big cards and main buttons while they are focused.
  */
 @Composable
-fun Modifier.focusRing(shape: Shape, outside: Boolean = false, width: Dp = ThorDimens.FocusRingWidth): Modifier {
+fun Modifier.focusRing(
+    shape: Shape,
+    outside: Boolean = false,
+    width: Dp = ThorDimens.FocusRingWidth,
+    lift: Boolean = true,
+    press: Boolean = true,
+    glow: Boolean = false,
+): Modifier {
     val focused = remember { mutableStateOf(false) }
+    val lifter = if (LocalMotion.current && lift) rememberFocusLift() else null
     return this
+        .then(if (lifter != null) Modifier.focusLift(lifter, press, glow, shape) else Modifier)
         .drawWithCache {
             val width = width.toPx()
             val fill = shape.createOutline(size, layoutDirection, this)
@@ -95,7 +121,10 @@ fun Modifier.focusRing(shape: Shape, outside: Boolean = false, width: Dp = ThorD
                 }
             }
         }
-        .onFocusChanged { focused.value = it.isFocused }
+        .onFocusChanged {
+            focused.value = it.isFocused
+            lifter?.focus(it.isFocused)
+        }
 }
 
 /** A hard drop shadow (no blur): [shape] again, moved by the shadow's offset. Draws behind the element. */
@@ -195,7 +224,7 @@ fun Modifier.controllerClickable(
 fun Modifier.focusableCard(shape: Shape, interactionSource: MutableInteractionSource): Modifier {
     val requester = remember { FocusRequester() }
     return this
-        .focusRing(shape)
+        .focusRing(shape, press = false)
         .focusRequester(requester)
         .focusable(interactionSource = interactionSource)
         .pointerInput(Unit) { detectTapGestures(onTap = { requester.requestFocus() }) }
@@ -274,7 +303,7 @@ fun ThorButton(
 
     Row(
         modifier
-            .focusRing(shape)
+            .focusRing(shape, press = enabled, glow = enabled && kind == ButtonKind.Main)
             .then(surface)
             .controllerClickable(interaction, { if (enabled) onClick() })
             .heightIn(min = height)
@@ -376,13 +405,19 @@ data class Notice(val text: String, val isError: Boolean, val id: Long)
 
 @Composable
 fun HintBar(hints: List<Hint>, notice: Notice?, modifier: Modifier = Modifier) {
+    val motion = LocalMotion.current
+    // New hints fade up; a new notice rises into place (ThorMotion.kt). 1 = just changed, 0 = at rest.
+    val hintsArrival = rememberArrival(hints, motion, ThorMotion.HINTS_MILLIS)
+    val noticeArrival = rememberArrival(notice?.id, motion, ThorMotion.NOTICE_MILLIS)
+    val risePx = with(LocalDensity.current) { ThorMotion.NOTICE_RISE_DU.du.toPx() }
+    val hintsLayer = Modifier.graphicsLayer { alpha = 1f - hintsArrival.floatValue * (1f - ThorMotion.HINTS_START_ALPHA) }
     Row(
         modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(30.du),
     ) {
         hints.forEach { hint ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.du)) {
+            Row(hintsLayer, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.du)) {
                 hint.keys.forEachIndexed { index, key ->
                     // Face buttons (A, B, X, Y) are round; everything else ("Select", "L1", "▶") is a chip.
                     if (key.length == 1 && key[0].isLetter()) {
@@ -401,7 +436,14 @@ fun HintBar(hints: List<Hint>, notice: Notice?, modifier: Modifier = Modifier) {
             }
         }
         if (notice != null) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            Box(
+                Modifier.weight(1f).graphicsLayer {
+                    val p = noticeArrival.floatValue
+                    alpha = 1f - p
+                    translationY = p * risePx
+                },
+                contentAlignment = Alignment.CenterEnd,
+            ) {
                 val shape = ThorShapes.StatusChip.shape()
                 val color = if (notice.isError) ThorColors.Danger else ThorColors.Sage
                 Text(
@@ -412,4 +454,29 @@ fun HintBar(hints: List<Hint>, notice: Notice?, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/**
+ * 1 right when [key] changes (set before that frame is drawn), then eases to 0 in [millis].
+ * Only read it while drawing (graphicsLayer), so it never recomposes. Stays 0 with [motion] off.
+ */
+@Composable
+private fun rememberArrival(key: Any?, motion: Boolean, millis: Int): FloatState {
+    val progress = remember { mutableFloatStateOf(0f) }
+    val last = remember { arrayOf(key) }
+    var runs by remember { mutableIntStateOf(0) }
+    SideEffect {
+        if (last[0] != key) {
+            last[0] = key
+            if (motion) {
+                progress.floatValue = 1f
+                runs++
+            }
+        }
+    }
+    LaunchedEffect(runs) {
+        if (runs == 0) return@LaunchedEffect
+        animate(1f, 0f, animationSpec = tween(millis, easing = ThorMotion.EaseOut)) { value, _ -> progress.floatValue = value }
+    }
+    return progress
 }

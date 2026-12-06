@@ -241,9 +241,11 @@ private fun thorColorScheme() = darkColorScheme(
  * Applies the ThorBro look: dark colors, JetBrains Mono everywhere, and the design scale for this window.
  * Material3 is only used for Text; its typography is set to JetBrains Mono as well so nothing falls back
  * to the system font.
+ *
+ * [motion]: animations on or off for everything below (see ThorMotion.kt and [LocalMotion]).
  */
 @Composable
-fun ThorBroTheme(content: @Composable () -> Unit) {
+fun ThorBroTheme(motion: Boolean = true, content: @Composable () -> Unit) {
     BoxWithConstraints {
         val scale = DesignScale.forWindow(maxWidth.value, maxHeight.value)
         // Created once: a new color scheme on every recomposition (e.g. every tab switch) would make
@@ -254,6 +256,7 @@ fun ThorBroTheme(content: @Composable () -> Unit) {
             CompositionLocalProvider(
                 LocalDesignScale provides scale,
                 LocalContentColor provides ThorColors.Ink,
+                LocalMotion provides motion,
             ) {
                 ProvideTextStyle(ThorType.style(16, color = ThorColors.Ink), content)
             }

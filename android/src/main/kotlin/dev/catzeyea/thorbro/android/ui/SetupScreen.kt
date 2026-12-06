@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.StepNumber
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
-import dev.catzeyea.thorbro.android.ui.components.panel
+import dev.catzeyea.thorbro.android.ui.components.entrance
 import dev.catzeyea.thorbro.android.ui.components.focusableCard
 import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
@@ -109,6 +109,7 @@ fun SetupScreen(entry: FocusRequester, settings: AppSettings) {
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                .entrance(index)
                                 .then(if (index == 0) Modifier.focusRequester(entry) else Modifier),
                         )
                     }
@@ -119,7 +120,7 @@ fun SetupScreen(entry: FocusRequester, settings: AppSettings) {
     }
 }
 
-/** Setup → Animations: thumbnail fade, Files actions menu pop-in, font license scroll. Default on. */
+/** Setup → Animations: every motion of the app (see ThorMotion.kt). Default on. */
 @Composable
 private fun AnimationsSetting(settings: AppSettings) {
     Row(
@@ -132,7 +133,7 @@ private fun AnimationsSetting(settings: AppSettings) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.du)) {
             Text("Animations", style = ThorType.style(22, FontWeight.Bold))
-            Text("Turns three things on or off: thumbnails fading in, the Files actions menu popping in, and smooth scrolling of the font license. Off: they appear or move at once.", style = ThorType.style(15, color = ThorColors.Body))
+            Text("Turns all motion on or off: buttons and cards lifting when they get focus and sinking when you press A, thumbnails fading in, menus popping in, smooth scrolling. Off: everything appears or moves at once. Android's \"Remove animations\" also turns it off.", style = ThorType.style(15, color = ThorColors.Body))
         }
         ThorButton(if (settings.animations) "On" else "Off", { settings.updateAnimations(!settings.animations) }, kind = ButtonKind.Secondary, fontSize = 18)
     }

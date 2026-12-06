@@ -44,7 +44,7 @@ fun OptionButton(item: OptionItem, onFocused: () -> Unit, modifier: Modifier) {
         modifier
             .fillMaxWidth()
             .height(OPTION_HEIGHT.du)
-            .focusRing(shape)
+            .focusRing(shape, press = enabled)
             .drawBehind {
                 val outline = shape.createOutline(size, layoutDirection, this)
                 if (active) drawOutline(outline, ThorColors.Orange)

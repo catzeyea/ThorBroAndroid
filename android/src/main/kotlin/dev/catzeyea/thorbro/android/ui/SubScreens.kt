@@ -33,6 +33,7 @@ import dev.catzeyea.thorbro.android.ui.components.focusableCard
 import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.navigation.OnControllerKeys
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
+import dev.catzeyea.thorbro.android.ui.theme.LocalMotion
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
@@ -44,7 +45,7 @@ import kotlinx.coroutines.launch
 fun SubScreenContent(subScreen: SubScreen, state: AppUiState, entry: FocusRequester, actions: AppActions, controllers: Controllers) {
     when (subScreen) {
         is SubScreen.LaunchError -> LaunchErrorScreen(subScreen.message, entry, actions.onCloseSubScreen)
-        is SubScreen.FontLicense -> FontLicenseScreen(subScreen.text, entry, actions.onCloseSubScreen, controllers.settings.animations)
+        is SubScreen.FontLicense -> FontLicenseScreen(subScreen.text, entry, actions.onCloseSubScreen, LocalMotion.current)
         SubScreen.Setup -> {
             OnControllerKeys { false }
             SetupScreen(entry, controllers.settings)
