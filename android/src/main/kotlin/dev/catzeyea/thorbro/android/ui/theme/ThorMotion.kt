@@ -107,6 +107,16 @@ object ThorMotion {
     const val NOTICE_MILLIS = 160
     const val NOTICE_RISE_DU = 8
 
+    /** D-pad held: first repeat after this pause, then this often, and faster after a second. */
+    const val HOLD_FIRST_DELAY_MILLIS = 300L
+    const val HOLD_INTERVAL_MILLIS = 90L
+    const val HOLD_FAST_AFTER_MILLIS = 1000L
+    const val HOLD_FAST_INTERVAL_MILLIS = 50L
+
+    /** Start tab: ThorBro breathes, growing to this scale and back in [BREATH_MILLIS]. */
+    const val BREATH_SCALE = 1.03f
+    const val BREATH_MILLIS = 3000
+
     /**
      * A new screen starts at this opacity, not at 0: its focus ring must be visible in the very first
      * frame (the rule above), so the screen is there at once and only settles into place.

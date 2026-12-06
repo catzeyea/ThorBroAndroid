@@ -3,9 +3,11 @@ package dev.catzeyea.thorbro.android.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +48,7 @@ import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.InstalledApp
 import dev.catzeyea.thorbro.android.profile.StoredProfile
 import dev.catzeyea.thorbro.android.ui.components.EnterFrom
+import dev.catzeyea.thorbro.android.ui.components.FocusScroll
 import dev.catzeyea.thorbro.android.ui.components.FocusTracker
 import dev.catzeyea.thorbro.android.ui.components.Hint
 import dev.catzeyea.thorbro.android.ui.components.HintBar
@@ -133,6 +136,7 @@ private const val NOTICE_MILLIS = 4_000L
  * that is drawn from focus state at draw time, the ring appears in the same frame as the new screen.
  * Measured on a Thor: ring in the 1st drawn frame after L1/R1 (before this: the 3rd).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ThorBroApp(
     state: AppUiState,
@@ -208,7 +212,13 @@ fun ThorBroApp(
             // Edge nudge: a D-pad press that doesn't move focus nudges the focused element (ThorMotion.kt).
             val scope = rememberCoroutineScope()
             val tracker = remember(scope) { FocusTracker(scope) }
-            CompositionLocalProvider(LocalPendingFocus provides pendingFocus, LocalFocusTracker provides tracker) {
+            // Lists scroll with focus and keep a row of room to the edge (FocusScroll); off = Compose's default.
+            val scrollSpec = if (motion) FocusScroll else LocalBringIntoViewSpec.current
+            CompositionLocalProvider(
+                LocalPendingFocus provides pendingFocus,
+                LocalFocusTracker provides tracker,
+                LocalBringIntoViewSpec provides scrollSpec,
+            ) {
                 Box(
                     Modifier
                         .fillMaxSize()
