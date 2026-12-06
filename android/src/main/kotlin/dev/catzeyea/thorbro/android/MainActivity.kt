@@ -49,10 +49,12 @@ import dev.catzeyea.thorbro.android.ui.components.Notice
 import dev.catzeyea.thorbro.android.ui.navigation.AppTab
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerNavigation
+import dev.catzeyea.thorbro.android.ui.navigation.DpadRepeat
 import dev.catzeyea.thorbro.android.ui.navigation.KeyRouter
 import dev.catzeyea.thorbro.android.ui.navigation.NavCommand
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
+import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
 import java.io.File
 import java.io.IOException
 
@@ -96,6 +98,9 @@ class MainActivity : ComponentActivity() {
     )
 
     private var selectedTab by mutableStateOf(AppTab.START)
+
+    /** Even D-pad repeat; its repeats go through dispatchKeyEvent like real ones. */
+    private val dpadRepeat = DpadRepeat { dispatchKeyEvent(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Draw behind transparent system bars in the app's background color (the UI pads itself).
@@ -154,6 +159,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // The key-up of a held D-pad can get lost when another window takes focus.
+        if (!hasFocus) dpadRepeat.stop()
+    }
+
+    override fun onPause() {
+        dpadRepeat.stop()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         usbReceiver?.let { unregisterReceiver(it) }
         usbReceiver = null
@@ -189,6 +205,9 @@ class MainActivity : ComponentActivity() {
      * and the focused element handles A.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // D-pad held: our own even repeat instead of Android's (DpadRepeat).
+        val motion = controllers.settings.animations && ThorMotion.systemAnimationsOn()
+        if (dpadRepeat.onKey(event, enabled = motion)) return true
         val command = ControllerNavigation.commandFor(
             keyCode = event.keyCode,
             currentTab = selectedTab,

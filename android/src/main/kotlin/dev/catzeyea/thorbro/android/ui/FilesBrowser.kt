@@ -38,6 +38,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -106,9 +107,11 @@ import dev.catzeyea.thorbro.android.files.Renames
 import dev.catzeyea.thorbro.android.files.Transfer
 import dev.catzeyea.thorbro.android.files.TrashItem
 import dev.catzeyea.thorbro.android.ui.components.EnterFrom
+import dev.catzeyea.thorbro.android.ui.components.LocalScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.OptionButton
 import dev.catzeyea.thorbro.android.ui.components.OptionItem
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
+import dev.catzeyea.thorbro.android.ui.components.entrance
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.components.rememberScreenTransition
@@ -591,12 +594,14 @@ private fun FolderPanel(
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth().screenTransition(level)) {
-            when {
-                files.trashOpen -> TrashView(files, entry, area, listEntry, optionsEntry)
-                files.loading && files.entries.isEmpty() -> Text("Opening …", style = ThorType.body(), modifier = Modifier.padding(4.du))
-                files.listError != null -> Text(files.listError ?: "", style = ThorType.body(), modifier = Modifier.padding(4.du))
-                files.grid -> key(dir) { EntryGrid(files, entry, actions, area, animations, listEntry, optionsEntry) }
-                else -> key(dir) { EntryList(files, entry, actions, area, animations, listEntry, optionsEntry) }
+            CompositionLocalProvider(LocalScreenTransition provides level) {
+                when {
+                    files.trashOpen -> TrashView(files, entry, area, listEntry, optionsEntry)
+                    files.loading && files.entries.isEmpty() -> Text("Opening …", style = ThorType.body(), modifier = Modifier.padding(4.du))
+                    files.listError != null -> Text(files.listError ?: "", style = ThorType.body(), modifier = Modifier.padding(4.du))
+                    files.grid -> key(dir) { EntryGrid(files, entry, actions, area, animations, listEntry, optionsEntry) }
+                    else -> key(dir) { EntryList(files, entry, actions, area, animations, listEntry, optionsEntry) }
+                }
             }
         }
     }
@@ -1011,7 +1016,10 @@ private fun EntryList(
                             area.value = FocusArea.List
                         }
                     },
-                    modifier =Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
+                    modifier = Modifier
+                        .entrance { index - listState.firstVisibleItemIndex }
+                        .focusRequester(requester)
+                        .then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
                 )
             }
         }
@@ -1113,25 +1121,27 @@ private fun EntryGrid(
                 val isEntry by remember(index) { derivedStateOf { files.focusIndex == index } }
                 val requester = rememberItemRequester(focus, index)
                 val marked by remember(e.file) { derivedStateOf { e.file in files.marked } }
-                GridTile(
-                    e,
-                    marked,
-                    styles,
-                    measurer,
-                    details,
-                    files.thumbnails,
-                    animations,
-                    onActivate = { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) },
-                    onTap = { files.tapEntry(e) { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) } },
-                    onLongPress = { files.toggleMark(e.file) },
-                    onFocused = {
-                        if (files.entryFocused(index)) {
-                            files.focusedFolder = if (e.isDir) e.file else null
-                            area.value = FocusArea.List
-                        }
-                    },
-                    focusModifier =Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
-                )
+                Box(Modifier.entrance { index - gridState.firstVisibleItemIndex }) {
+                    GridTile(
+                        e,
+                        marked,
+                        styles,
+                        measurer,
+                        details,
+                        files.thumbnails,
+                        animations,
+                        onActivate = { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) },
+                        onTap = { files.tapEntry(e) { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) } },
+                        onLongPress = { files.toggleMark(e.file) },
+                        onFocused = {
+                            if (files.entryFocused(index)) {
+                                files.focusedFolder = if (e.isDir) e.file else null
+                                area.value = FocusArea.List
+                            }
+                        },
+                        focusModifier =Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
+                    )
+                }
             }
         }
         Footer(list.size, files.query) {
