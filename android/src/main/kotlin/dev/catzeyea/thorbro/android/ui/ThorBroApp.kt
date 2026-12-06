@@ -3,9 +3,11 @@ package dev.catzeyea.thorbro.android.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -36,6 +39,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
@@ -44,17 +48,23 @@ import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.InstalledApp
 import dev.catzeyea.thorbro.android.profile.StoredProfile
 import dev.catzeyea.thorbro.android.ui.components.EnterFrom
+import dev.catzeyea.thorbro.android.ui.components.FocusScroll
+import dev.catzeyea.thorbro.android.ui.components.FocusTracker
 import dev.catzeyea.thorbro.android.ui.components.Hint
 import dev.catzeyea.thorbro.android.ui.components.HintBar
 import dev.catzeyea.thorbro.android.ui.components.KeyChip
 import dev.catzeyea.thorbro.android.ui.components.ListRow
+import dev.catzeyea.thorbro.android.ui.components.LocalFocusTracker
+import dev.catzeyea.thorbro.android.ui.components.LocalScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.Notice
-import dev.catzeyea.thorbro.android.ui.components.ScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.TabPlate
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
+import dev.catzeyea.thorbro.android.ui.components.edgeNudge
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.hardShadow
+import dev.catzeyea.thorbro.android.ui.components.overlayPop
 import dev.catzeyea.thorbro.android.ui.components.panel
+import dev.catzeyea.thorbro.android.ui.components.rememberScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.screenTransition
 import dev.catzeyea.thorbro.android.ui.components.tabPlate
 import dev.catzeyea.thorbro.android.ui.navigation.AppTab
@@ -126,6 +136,7 @@ private const val NOTICE_MILLIS = 4_000L
  * that is drawn from focus state at draw time, the ring appears in the same frame as the new screen.
  * Measured on a Thor: ring in the 1st drawn frame after L1/R1 (before this: the 3rd).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ThorBroApp(
     state: AppUiState,
@@ -174,14 +185,17 @@ fun ThorBroApp(
                 }
             }
 
-            // L1/R1: the new tab's content slides in from the side of the switch (ThorMotion.kt).
-            val transition = remember { ScreenTransition() }
-            val shownTab = remember { arrayOf(selectedTab) }
-            SideEffect {
-                val last = shownTab[0]
-                if (last != selectedTab) {
-                    shownTab[0] = selectedTab
-                    transition.start(if (selectedTab.ordinal > last.ordinal) EnterFrom.Right else EnterFrom.Left, motion)
+            // L1/R1: the new tab's content slides in from the side of the switch. A sub-screen opening
+            // grows into place, closing one (B) shrinks back into the screen below (ThorMotion.kt).
+            // The Y menu is an overlay with its own pop-in, not a level.
+            val depth = state.subScreens.count { it != SubScreen.Menu }
+            val transition = rememberScreenTransition(selectedTab to depth, motion) { old, new ->
+                when {
+                    new.first.ordinal > old.first.ordinal -> EnterFrom.Right
+                    new.first.ordinal < old.first.ordinal -> EnterFrom.Left
+                    new.second > old.second -> EnterFrom.Deeper
+                    new.second < old.second -> EnterFrom.Back
+                    else -> null
                 }
             }
 
@@ -195,10 +209,20 @@ fun ThorBroApp(
             // System back gesture / button: closes a sub-screen. On the main tabs it keeps Android's default.
             BackHandler(enabled = subScreen != null) { actions.onCloseSubScreen() }
 
-            CompositionLocalProvider(LocalPendingFocus provides pendingFocus) {
+            // Edge nudge: a D-pad press that doesn't move focus nudges the focused element (ThorMotion.kt).
+            val scope = rememberCoroutineScope()
+            val tracker = remember(scope) { FocusTracker(scope) }
+            // Lists scroll with focus and keep a row of room to the edge (FocusScroll); off = Compose's default.
+            val scrollSpec = if (motion) FocusScroll else LocalBringIntoViewSpec.current
+            CompositionLocalProvider(
+                LocalPendingFocus provides pendingFocus,
+                LocalFocusTracker provides tracker,
+                LocalBringIntoViewSpec provides scrollSpec,
+            ) {
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .then(if (motion) Modifier.edgeNudge(tracker) else Modifier)
                         .background(ThorColors.Bg)
                         .safeDrawingPadding()
                         .padding(start = 40.du, end = 40.du, top = 20.du, bottom = 18.du),
@@ -215,16 +239,22 @@ fun ThorBroApp(
                         )
                         Box(Modifier.weight(1f).fillMaxWidth().screenTransition(transition)) {
                             val covering = state.subScreens.lastOrNull { it != SubScreen.Menu }
-                            when {
-                                covering != null -> SubScreenContent(covering, state, contentEntry, actions, controllers)
-                                else -> when (selectedTab) {
-                                    AppTab.Start -> StartScreen(state, controllers.health)
-                                    AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, motion)
-                                    AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
-                                    AppTab.Stream -> StreamScreen(state, contentEntry, actions)
+                            CompositionLocalProvider(LocalScreenTransition provides transition) {
+                                when {
+                                    covering != null -> SubScreenContent(covering, state, contentEntry, actions, controllers)
+                                    else -> when (selectedTab) {
+                                        AppTab.Start -> StartScreen(state, controllers.health)
+                                        AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, motion)
+                                        AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
+                                        AppTab.Stream -> StreamScreen(state, contentEntry, actions)
+                                    }
                                 }
                             }
-                            if (menuOpen) MenuOverlay(menuEntry, actions, Modifier.align(Alignment.TopEnd))
+                            if (menuOpen) {
+                                // The screen behind the menu dims a little (only with motion on, so off looks as before).
+                                if (motion) Box(Modifier.matchParentSize().background(ThorColors.Shadow.copy(alpha = ThorMotion.OVERLAY_SCRIM_ALPHA)))
+                                MenuOverlay(menuEntry, actions, Modifier.align(Alignment.TopEnd).overlayPop(TransformOrigin(1f, 0f)))
+                            }
                         }
                         HintBar(hints = hintsFor(selectedTab, subScreen, controllers), notice = state.notice)
                     }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -84,14 +85,19 @@ import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
 import dev.catzeyea.thorbro.android.ui.components.ButtonGlyph
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
+import dev.catzeyea.thorbro.android.ui.components.EnterFrom
 import dev.catzeyea.thorbro.android.ui.components.ListRow
+import dev.catzeyea.thorbro.android.ui.components.LocalScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.OptionButton
 import dev.catzeyea.thorbro.android.ui.components.OptionItem
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
+import dev.catzeyea.thorbro.android.ui.components.entrance
 import dev.catzeyea.thorbro.android.ui.components.focusRing
 import dev.catzeyea.thorbro.android.ui.components.hardShadow
 import dev.catzeyea.thorbro.android.ui.components.panel
+import dev.catzeyea.thorbro.android.ui.components.rememberScreenTransition
+import dev.catzeyea.thorbro.android.ui.components.screenTransition
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
 import dev.catzeyea.thorbro.android.ui.navigation.FocusHold
 import dev.catzeyea.thorbro.android.ui.navigation.GridNavigation
@@ -100,19 +106,20 @@ import dev.catzeyea.thorbro.android.ui.navigation.SectionGridNavigation
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.navigation.focusEntry
 import dev.catzeyea.thorbro.android.ui.navigation.tryFocus
+import dev.catzeyea.thorbro.android.ui.theme.LocalMotion
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // ---------------------------------------------------------------------------------------------
 // Dates and placeholders
@@ -229,13 +236,23 @@ fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester
     Column(Modifier.fillMaxSize()) {
         if (!state.allFilesAccess) AccessBanner(actions)
         val console = consoles.firstOrNull { it.console == open }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (console == null) {
-                ConsoleCards(consoles, saves, entry, onOpen = { card ->
-                    if (card.canOpen) saves.browse = saves.browse.open(card)
-                })
-            } else {
-                ConsoleGames(console, saves, entry, actions, onBack = { back() })
+        // A on a console: its games grow into place. B: the cards shrink back into place (ThorMotion.kt).
+        val level = rememberScreenTransition(open, LocalMotion.current) { old, new ->
+            when {
+                old == null && new != null -> EnterFrom.Deeper
+                old != null && new == null -> EnterFrom.Back
+                else -> null
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().screenTransition(level)) {
+            CompositionLocalProvider(LocalScreenTransition provides level) {
+                if (console == null) {
+                    ConsoleCards(consoles, saves, entry, onOpen = { card ->
+                        if (card.canOpen) saves.browse = saves.browse.open(card)
+                    })
+                } else {
+                    ConsoleGames(console, saves, entry, actions, onBack = { back() })
+                }
             }
         }
         if (saves.notes.isNotEmpty()) Text(saves.notes.joinToString(" "), style = ThorType.small())
@@ -298,6 +315,7 @@ private fun ConsoleCards(consoles: List<ConsoleSaves>, saves: SavesController, e
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .entrance(index)
                             .focusRequester(requesters[index])
                             // focusEntry: on the first visit the cards appear only after the scan, later than the tab.
                             .then(if (index == focusIndex) Modifier.focusEntry(entry) else Modifier),
@@ -318,7 +336,7 @@ private fun ConsoleCard(card: ConsoleSaves, onOpen: () -> Unit, onFocused: () ->
     val usable = card.canOpen
     Column(
         modifier
-            .focusRing(shape, outside = true, width = SavesFocusWidth, press = usable)
+            .focusRing(shape, outside = true, width = SavesFocusWidth, press = usable, glow = usable)
             .hardShadow(ThorShapes.PcCardShadow, shape)
             .background(ThorColors.Panel, shape)
             .border(ThorDimens.Outline, if (usable) ThorColors.InkLine else ThorColors.InkHairline, shape)
@@ -525,6 +543,7 @@ private fun GamesGrid(console: ConsoleSaves, saves: SavesController, entry: Focu
                                 val marked by remember(save.key) { derivedStateOf { save.key in saves.browse.marked } }
                                 SaveTile(
                                     save,
+                                    entranceIndex = index,
                                     saves.coverFiles[save.key],
                                     saves.covers,
                                     size = cell,
@@ -584,6 +603,7 @@ private val TILE: Dp @Composable get() = 150.du
 @Composable
 private fun SaveTile(
     save: SaveEntry,
+    entranceIndex: Int,
     cover: CoverRef?,
     loader: CoverLoader,
     size: Dp,
@@ -604,6 +624,7 @@ private fun SaveTile(
     Column(
         Modifier
             .width(size)
+            .entrance(entranceIndex)
             .bringIntoViewRequester(viewRequester)
             .onSizeChanged { tileSize = it },
         verticalArrangement = Arrangement.spacedBy(4.du),

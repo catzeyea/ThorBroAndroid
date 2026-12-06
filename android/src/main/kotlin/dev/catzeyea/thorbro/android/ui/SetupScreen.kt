@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.StepNumber
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
-import dev.catzeyea.thorbro.android.ui.components.panel
+import dev.catzeyea.thorbro.android.ui.components.entrance
 import dev.catzeyea.thorbro.android.ui.components.focusableCard
 import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
@@ -109,6 +109,7 @@ fun SetupScreen(entry: FocusRequester, settings: AppSettings) {
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                .entrance(index)
                                 .then(if (index == 0) Modifier.focusRequester(entry) else Modifier),
                         )
                     }

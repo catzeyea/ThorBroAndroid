@@ -55,6 +55,68 @@ object ThorMotion {
     /** How far a new tab's content slides in from the side of the switch, in design units. */
     const val TAB_SLIDE_DU = 48
 
+    /** A level deeper (A on a console, a folder, a sub-screen): the new level grows from this scale. */
+    const val ZOOM_DEEPER_START = 0.96f
+
+    /** A level back (B): the level shrinks into place from this scale, as if stepping back out. */
+    const val ZOOM_BACK_START = 1.04f
+
+    /** Overlays (Y menu): pop open from their corner. */
+    const val OVERLAY_OPEN_MILLIS = 160
+    const val OVERLAY_START_SCALE = 0.9f
+
+    /** How far an overlay drops in from above while it opens, in design units. */
+    const val OVERLAY_DROP_DU = 8
+
+    /** The screen behind an open overlay is dimmed this much. */
+    const val OVERLAY_SCRIM_ALPHA = 0.35f
+
+    /** Entrance: cards and rows of a new screen arrive one after another, this far apart. */
+    const val ENTRANCE_STAGGER_MILLIS = 30
+
+    /** Each card or row takes this long to arrive. */
+    const val ENTRANCE_ITEM_MILLIS = 180
+
+    /** Only the first few are staggered; the rest arrive with the last of them. */
+    const val ENTRANCE_MAX_ITEMS = 8
+
+    /** How far a card or row rises while it arrives, in design units. */
+    const val ENTRANCE_RISE_DU = 12
+
+    /** Glow: big cards and main buttons get a warm orange glow while focused, breathing slowly. */
+    const val GLOW_IN_MILLIS = 200
+    const val GLOW_BREATH_MILLIS = 1800
+
+    /** The glow breathes between this strength and full. */
+    const val GLOW_LOW = 0.55f
+
+    /** How far the glow reaches beyond the element's edge, in design units, and how strong it is at the edge. */
+    const val GLOW_REACH_DU = 14
+    const val GLOW_MAX_ALPHA = 0.28f
+
+    /** Edge nudge: D-pad against the end of a list or grid moves the element this far and back. */
+    const val NUDGE_DU = 6
+    const val NUDGE_MILLIS = 160
+
+    /** Frames to wait before deciding that a D-pad press did not move focus (lazy lists may need a few). */
+    const val NUDGE_WAIT_FRAMES = 4
+
+    /** Hint bar: new hints fade up from [HINTS_START_ALPHA]; a notice rises this far. */
+    const val HINTS_MILLIS = 120
+    const val HINTS_START_ALPHA = 0.3f
+    const val NOTICE_MILLIS = 160
+    const val NOTICE_RISE_DU = 8
+
+    /** D-pad held: first repeat after this pause, then this often, and faster after a second. */
+    const val HOLD_FIRST_DELAY_MILLIS = 300L
+    const val HOLD_INTERVAL_MILLIS = 90L
+    const val HOLD_FAST_AFTER_MILLIS = 1000L
+    const val HOLD_FAST_INTERVAL_MILLIS = 50L
+
+    /** Start tab: ThorBro breathes, growing to this scale and back in [BREATH_MILLIS]. */
+    const val BREATH_SCALE = 1.03f
+    const val BREATH_MILLIS = 3000
+
     /**
      * A new screen starts at this opacity, not at 0: its focus ring must be visible in the very first
      * frame (the rule above), so the screen is there at once and only settles into place.

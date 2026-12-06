@@ -1,5 +1,10 @@
 package dev.catzeyea.thorbro.android.ui
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,11 +17,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import dev.catzeyea.thorbro.android.R
@@ -25,8 +33,11 @@ import dev.catzeyea.thorbro.android.health.HealthReading
 import dev.catzeyea.thorbro.android.health.MoodKey
 import dev.catzeyea.thorbro.android.health.MoodLimits
 import dev.catzeyea.thorbro.android.health.Moods
+import dev.catzeyea.thorbro.android.ui.components.entrance
 import dev.catzeyea.thorbro.android.ui.navigation.OnControllerKeys
+import dev.catzeyea.thorbro.android.ui.theme.LocalMotion
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
+import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
 import java.util.Locale
@@ -43,7 +54,7 @@ fun StartScreen(state: AppUiState, health: HealthController) {
 
     Column(Modifier.fillMaxSize().padding(top = 4.du), verticalArrangement = Arrangement.spacedBy(44.du)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(32.du)) {
-            Image(painterResource(moodImage(mood.key)), contentDescription = null, modifier = Modifier.size(170.du))
+            Image(painterResource(moodImage(mood.key)), contentDescription = null, modifier = Modifier.size(170.du).breathe())
             Column(verticalArrangement = Arrangement.spacedBy(6.du)) {
                 Text(mood.head, style = ThorType.style(46, FontWeight.Bold))
                 Text(mood.line, style = ThorType.style(17, color = ThorColors.Body))
@@ -55,6 +66,7 @@ fun StartScreen(state: AppUiState, health: HealthController) {
                 Box(
                     Modifier
                         .weight(1f)
+                        .entrance(index)
                         .then(if (index > 0) Modifier.dashedLeftLine() else Modifier)
                         .padding(start = if (index > 0) 24.du else 0.du),
                 ) { GaugeFor(gauge, reading, cpuPct, health.cpuHistory) }
@@ -129,5 +141,23 @@ private fun GaugeFor(gauge: Gauge, reading: HealthReading, cpuPct: Int?, history
             }
             GaugeColumn("temperature", "${c.roundToInt()}", " °C", sub) { TempDrawing(c) }
         }
+    }
+}
+
+/** ThorBro breathes quietly (animations on): grows a little from its feet and back, slowly. */
+@Composable
+private fun Modifier.breathe(): Modifier {
+    if (!LocalMotion.current) return this
+    val breath by rememberInfiniteTransition(label = "breath").animateFloat(
+        initialValue = 1f,
+        targetValue = ThorMotion.BREATH_SCALE,
+        animationSpec = infiniteRepeatable(tween(ThorMotion.BREATH_MILLIS), RepeatMode.Reverse),
+        label = "breathScale",
+    )
+    // Read in the graphics layer only: the breath redraws ThorBro, it doesn't recompose the screen.
+    return graphicsLayer {
+        transformOrigin = TransformOrigin(0.5f, 1f)
+        scaleX = breath
+        scaleY = breath
     }
 }
