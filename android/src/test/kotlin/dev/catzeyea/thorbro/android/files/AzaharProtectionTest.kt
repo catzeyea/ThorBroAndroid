@@ -1,6 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -20,8 +21,8 @@ class AzaharProtectionTest {
     private val locked = listOf("config", "nand", "sdmc", "sysdata", "shaders", "log", "gpu_drivers", "dump", "states")
     private val open = listOf("load", "cheats")
 
-    private val cutText = "Azahar data is protected"
-    private val pasteText = "Nothing can be put into Azahar data"
+    private val cutText = "This is Azahar's data (nand, sdmc, config …). Changing it can lose game saves or break the emulator."
+    private val pasteText = cutText
 
     private fun dir(path: String) = File(root, path).apply { mkdirs() }
 
@@ -39,10 +40,10 @@ class AzaharProtectionTest {
         for (name in locked + open) file("$base/$name/sub/data.bin")
     }
 
-    private fun cut(path: String) = Protection.cutRefusal(File(root, path), roots)
-    private fun rename(path: String) = Protection.renameRefusal(File(root, path), roots)
-    private fun trash(path: String) = Protection.trashRefusal(File(root, path), roots)
-    private fun paste(path: String) = Protection.pasteRefusal(File(root, path), roots)
+    private fun cut(path: String) = Protection.cutWarning(File(root, path), roots)
+    private fun rename(path: String) = Protection.cutWarning(File(root, path), roots)
+    private fun trash(path: String) = Protection.cutWarning(File(root, path), roots)
+    private fun paste(path: String) = Protection.pasteWarning(File(root, path), roots)
     private fun scan(path: String) = Protection.scanRefusal(File(root, path), roots)
 
     private fun assertCantTakeAway(path: String) {
@@ -123,7 +124,7 @@ class AzaharProtectionTest {
         assertFree("ROMs/n3ds/logs")
         assertNull(paste("ROMs/n3ds"))
         assertNull(scan("ROMs/n3ds"))
-        assertEquals("Things directly in ROMs are protected", cut("ROMs/n3ds"))
+        assertNotNull(cut("ROMs/n3ds"))
     }
 
     @Test
@@ -232,35 +233,42 @@ class AzaharProtectionTest {
         val card = tmp.newFolder("card")
         File(card, "ROMs/n3ds/nand").mkdirs()
         File(card, "ROMs/n3ds/sdmc").mkdirs()
-        assertEquals(cutText, Protection.cutRefusal(File(card, "ROMs/n3ds/sdmc"), listOf(root, card)))
+        assertEquals(cutText, Protection.cutWarning(File(card, "ROMs/n3ds/sdmc"), listOf(root, card)))
     }
 
-    // --- Paste checks its sources again ----------------------------------------------------------
+    // --- Warnings instead of blocks --------------------------------------------------------------
 
     @Test
-    fun `paste is refused if a cut source is protected by now`() {
+    fun `a cut source in Azahar's data is a warning, not a refusal`() {
         val save = file("ROMs/n3ds/sdmc/save.bin")
         val game = file("ROMs/n3ds/Pokemon X.3ds")
         val items = listOf(game, save)
-        // Cut was allowed: the folder was no user folder yet.
-        assertNull(Protection.pasteSourcesRefusal(items, Transfer.Mode.Cut, roots))
+        // No user folder yet: nothing to warn about.
+        assertEquals(emptyList<String>(), Protection.warnings(items, File(root, "Download"), roots))
         dir("ROMs/n3ds/nand")
-        assertEquals("save.bin: $cutText", Protection.pasteSourcesRefusal(items, Transfer.Mode.Cut, roots))
+        assertEquals(listOf(cutText), Protection.warnings(items, File(root, "Download"), roots))
+        assertNull(Protection.cutRefusal(save, roots))
     }
 
     @Test
-    fun `copied sources and free cut sources can be pasted`() {
+    fun `putting into Azahar's data warns, load and games do not`() {
         userFolder("ROMs/n3ds")
-        val protected = File(root, "ROMs/n3ds/sdmc")
-        assertNull(Protection.pasteSourcesRefusal(listOf(protected), Transfer.Mode.Copy, roots))
+        assertEquals(listOf(pasteText), Protection.warnings(emptyList(), File(root, "ROMs/n3ds/sdmc"), roots))
+        assertNull(Protection.pasteRefusal(File(root, "ROMs/n3ds/sdmc"), roots))
         val free = listOf(file("ROMs/n3ds/Pokemon X.3ds"), File(root, "ROMs/n3ds/load/sub/data.bin"))
-        assertNull(Protection.pasteSourcesRefusal(free, Transfer.Mode.Cut, roots))
+        assertEquals(emptyList<String>(), Protection.warnings(free, File(root, "Download"), roots))
     }
 
     @Test
-    fun `the source check covers the other protected places too`() {
+    fun `Android, ThorBro and the library warn, only a storage root is refused`() {
         val log = file("ThorBro/logs/x.log")
-        assertEquals("x.log: ThorBro/ is protected", Protection.pasteSourcesRefusal(listOf(log), Transfer.Mode.Cut, roots))
+        assertEquals(1, Protection.warnings(listOf(log), File(root, "Download"), roots).size)
+        assertEquals(1, Protection.warnings(emptyList(), File(root, "Android/data"), roots).size)
+        assertEquals(1, Protection.warnings(listOf(file("ROMs/loose.txt")), null, roots).size)
+        assertEquals(1, Protection.warnings(listOf(dir("ROMs/snes")), null, roots).size)
+        assertNull(Protection.cutRefusal(log, roots))
+        assertNotNull(Protection.cutRefusal(root, roots))
+        assertEquals(emptyList<String>(), Protection.warnings(listOf(root), null, roots))
     }
 
     // --- Trash -----------------------------------------------------------------------------------
@@ -268,36 +276,38 @@ class AzaharProtectionTest {
     private val sameFs: (File, File) -> Boolean = { _, _ -> true }
 
     @Test
-    fun `the Trash refuses locked items and takes files out of load`() {
+    fun `the Trash takes Azahar's data after the warning, and puts it back`() {
         userFolder("ROMs/n3ds")
         val trash = Trash(sameFs)
         val save = File(root, "ROMs/n3ds/sdmc/sub/data.bin")
-        assertTrue(trash.moveIn(save, roots) is Trash.Result.Refused)
-        assertTrue(save.exists())
-        val mod = File(root, "ROMs/n3ds/load/sub/data.bin")
-        val result = trash.moveIn(mod, roots)
+        val result = trash.moveIn(save, roots)
         assertTrue(result is Trash.Result.Trashed)
-        // And back to where it was.
         assertTrue(trash.restore((result as Trash.Result.Trashed).item, roots) is Trash.Result.Restored)
-        assertTrue(mod.exists())
+        assertTrue(save.exists())
     }
 
     @Test
-    fun `nothing is restored into locked folders`() {
+    fun `the Trash is not put into itself`() {
+        val trash = Trash(sameFs)
+        val item = (trash.moveIn(file("Download/a.bin"), roots) as Trash.Result.Trashed).item
+        assertTrue(trash.moveIn(item.file, roots) is Trash.Result.Refused)
+        assertTrue(trash.moveIn(File(root, "ThorBro/trash"), roots) is Trash.Result.Refused)
+    }
+
+    @Test
+    fun `items can be restored into Azahar's data, but not onto a storage root`() {
         userFolder("ROMs/n3ds")
         val trash = Trash(sameFs)
         val item = (trash.moveIn(file("Download/a.bin"), roots) as Trash.Result.Trashed).item
-        val result = trash.restoreTo(item, File(root, "ROMs/n3ds/sdmc"), roots)
-        assertEquals(pasteText, (result as Trash.Result.Refused).reason)
-        assertEquals(pasteText, Protection.restoreRefusal(File(root, "ROMs/n3ds/sdmc/a.bin").path, root, roots))
-        assertNull(Protection.restoreRefusal(File(root, "ROMs/n3ds/cheats/a.txt").path, root, roots))
+        assertTrue(trash.restoreTo(item, File(root, "ROMs/n3ds/sdmc"), roots) is Trash.Result.Restored)
+        assertNull(Protection.restoreRefusal(File(root, "ROMs/n3ds/sdmc/a.bin").path, root, roots))
+        assertNotNull(Protection.restoreRefusal(root.path, root, roots))
     }
 
     @Test
     fun `undo of a copy can take back what the paste created`() {
         dir("ROMs/n3ds/nand")
         dir("ROMs/n3ds/sdmc")
-        // A folder with a protected name that did not exist, and a copy that is a user folder itself.
         val dump = File(dir("Download"), "dump").apply { mkdirs() }
         userFolder("Download/backup")
         val log = MoveLog.create(File(tmp.root, "logs"), 1_700_000_000_000)
@@ -308,9 +318,6 @@ class AzaharProtectionTest {
         transfer.run(File(root, "Download/backup"), target, Transfer.Mode.Copy)
         val created = CopyUndo.created(log)
         assertEquals(listOf(File(target, "dump"), File(target, "backup")), created)
-        // Without the log's proof both are protected.
-        created.forEach { assertEquals(cutText, trash(it.relativeTo(root).path)) }
-
         val trashBin = Trash(sameFs)
         assertTrue(created.all { trashBin.moveIn(it, roots, createdByBatch = true) is Trash.Result.Trashed })
         assertTrue(File(root, "ROMs/n3ds/sdmc").exists())

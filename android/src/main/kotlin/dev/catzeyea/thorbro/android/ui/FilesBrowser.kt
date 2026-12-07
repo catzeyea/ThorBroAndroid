@@ -275,6 +275,11 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
         scope.launch { focusSoon(entry) }
         Unit
     }
+    val closeProtectionAsk = {
+        files.cancelProtectionAsk()
+        scope.launch { focusSoon(entry) }
+        Unit
+    }
     val closeTrashConfirm = {
         files.cancelTrash()
         scope.launch { focusSoon(entry) }
@@ -288,6 +293,10 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
     // Controller buttons. B is also System Back, Select the Actions button. In the options bar B goes
     // back to the list; the Up button there is B without that rule ([fromUpButton]), so it goes up.
     fun handleButton(button: ControllerButton, fromUpButton: Boolean): Boolean {
+        if (files.protectionAsk != null) {
+            if (button == ControllerButton.B) closeProtectionAsk()
+            return button == ControllerButton.B
+        }
         if (files.trashConfirm != null) {
             if (button == ControllerButton.B) closeTrashConfirm()
             return button == ControllerButton.B
@@ -419,6 +428,9 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
         }
         files.emptyConfirm?.let { items ->
             EmptyTrashPanel(items, files, closeEmpty, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
+        }
+        files.protectionAsk?.let { ask ->
+            ProtectionAskPanel(ask, files, closeProtectionAsk, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
         }
         files.trashConfirm?.let { items ->
             MoveToTrashPanel(items, files, closeTrashConfirm, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
@@ -1956,6 +1968,19 @@ private fun EmptyTrashPanel(items: List<TrashItem>, files: FilesController, onCl
     PanelWithButtons("empty trash", "Delete everything in the Trash?", lines, buttons, focusKey = items, modifier = modifier)
 }
 
+/** A special place (emulator data, the library, Azahar, ThorBro/) asks first: a warning, not a block. Cancel has the focus. */
+@Composable
+private fun ProtectionAskPanel(ask: FilesController.ProtectionAsk, files: FilesController, onClose: () -> Unit, modifier: Modifier) {
+    val buttons = listOf<Pair<String, () -> Unit>>(
+        "Cancel" to onClose,
+        ask.goLabel to {
+            files.confirmProtectionAsk()
+            onClose()
+        },
+    )
+    PanelWithButtons("careful", ask.title, ask.lines, buttons, focusKey = ask, modifier = modifier)
+}
+
 /**
  * Move to Trash asks first, for touch and controller alike, so one stray tap or press moves nothing.
  * Cancel has the focus.
@@ -1965,6 +1990,7 @@ private fun MoveToTrashPanel(items: List<File>, files: FilesController, onClose:
     val title = items.singleOrNull()?.let { "Move ${it.name} to the Trash?" } ?: "Move ${items.size} items to the Trash?"
     val lines = buildList {
         if (items.size > 1) add(items.take(3).joinToString(", ") { it.name } + if (items.size > 3) " and ${items.size - 3} more" else "")
+        addAll(Protection.warnings(items, null, files.roots))
         add("Restore in the Trash puts ${if (items.size == 1) "it" else "them"} back.")
     }
     val buttons = listOf<Pair<String, () -> Unit>>(

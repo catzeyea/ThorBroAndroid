@@ -370,7 +370,7 @@ class FilesController(private val context: Context, private val scope: Coroutine
 
     /** A menu or panel is over the list: it keeps the focus (a re-read list must not take it). */
     val overlayOpen: Boolean get() = actions != null || properties != null || paste != PasteState.Idle || newFolderOpen || renaming != null ||
-        trashMenu != null || emptyConfirm != null || trashConfirm != null
+        trashMenu != null || emptyConfirm != null || trashConfirm != null || protectionAsk != null
 
     /** A touch tap on an entry: while something is marked it marks or unmarks, else it opens ([open]). */
     fun tapEntry(e: FileEntry, open: () -> Unit) {
@@ -383,6 +383,23 @@ class FilesController(private val context: Context, private val scope: Coroutine
         clipboard = Clipboard(items, Transfer.Mode.Copy)
         marked = emptySet()
         notify(clipboardNotice("Copy", items), false)
+    }
+
+    /** A warning about a special place (see [Protection.warnings]) waiting for the user's yes: [go] runs on it. */
+    class ProtectionAsk(val title: String, val lines: List<String>, val goLabel: String, val go: () -> Unit)
+
+    var protectionAsk by mutableStateOf<ProtectionAsk?>(null)
+        private set
+
+    fun cancelProtectionAsk() {
+        protectionAsk = null
+    }
+
+    /** The user confirmed the warning. */
+    fun confirmProtectionAsk() {
+        val ask = protectionAsk ?: return
+        protectionAsk = null
+        ask.go()
     }
 
     /** Cut: like Copy, but Paste moves. Refused as a whole if one item is protected. */
@@ -403,7 +420,7 @@ class FilesController(private val context: Context, private val scope: Coroutine
     }
 
     /** Pastes the clipboard into [targetDir]: checks room first, never overwrites, logs every step. */
-    fun pasteInto(targetDir: File) {
+    fun pasteInto(targetDir: File, confirmed: Boolean = false) {
         val clip = clipboard ?: return
         if (pasting || paste is PasteState.Undoing) return
         Protection.pasteRefusal(targetDir, roots)?.let {
@@ -413,6 +430,13 @@ class FilesController(private val context: Context, private val scope: Coroutine
         Protection.pasteSourcesRefusal(clip.items, clip.mode, roots)?.let {
             notify("Can't paste. $it.", true)
             return
+        }
+        if (!confirmed) {
+            val warnings = Protection.warnings(if (clip.mode == Transfer.Mode.Cut) clip.items else emptyList(), targetDir, roots)
+            if (warnings.isNotEmpty()) {
+                protectionAsk = ProtectionAsk("Paste into ${targetDir.name}?", warnings, "Paste anyway") { pasteInto(targetDir, confirmed = true) }
+                return
+            }
         }
         pasting = true
         pasteStop.set(false)
@@ -619,7 +643,12 @@ class FilesController(private val context: Context, private val scope: Coroutine
             notify("Can't rename ${file.name}. $it.", true)
             return
         }
-        renaming = file
+        val warnings = Protection.warnings(listOf(file), null, roots)
+        if (warnings.isEmpty()) {
+            renaming = file
+        } else {
+            protectionAsk = ProtectionAsk("Rename ${file.name}?", warnings, "Rename anyway") { renaming = file }
+        }
     }
 
     fun closeRename() {

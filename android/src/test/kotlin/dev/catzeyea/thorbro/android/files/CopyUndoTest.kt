@@ -59,9 +59,6 @@ class CopyUndoTest {
         assertTrue(systems.exists())
         assertFalse(File(roms, "snes (2)").exists())
         assertEquals(setOf("snes (2)", "systems (2).txt"), File(root, "ThorBro/trash/files").list()!!.toSet())
-        // Without the log's proof the same places stay protected.
-        assertTrue(trash.moveIn(snes, listOf(root)) is Trash.Result.Refused)
-        assertTrue(trash.moveIn(systems, listOf(root)) is Trash.Result.Refused)
     }
 
     @Test

@@ -97,11 +97,9 @@ class TrashTest {
     }
 
     @Test
-    fun `protected places are refused before anything is touched`() {
-        val roms = File(internal, "ROMs").apply { mkdirs() }
-        val snes = File(roms, "snes").apply { mkdirs() }
-        val systems = TestFiles.file(roms, "systems.txt")
-        for (f in listOf(internal, roms, snes, systems, File(internal, "Android").apply { mkdirs() }, File(internal, "ThorBro").apply { mkdirs() })) {
+    fun `what can't be trashed is refused before anything is touched`() {
+        // A storage root, and the folder that holds the Trash. Special places (ROMs, Android) only warn.
+        for (f in listOf(internal, File(internal, "ThorBro").apply { mkdirs() })) {
             assertTrue(f.path, trash().moveIn(f, roots) is Trash.Result.Refused)
             assertTrue(f.exists())
         }
@@ -246,8 +244,6 @@ class TrashTest {
             "${internal.path}/Download/../Android/a.txt",
             "${internal.path}/./a.txt",
             "Download/a.txt",
-            "${internal.path}/Android/data/a.txt",
-            "${internal.path}/ThorBro/a.txt",
             "${internal.path}/thorbro/trash/files/a.txt",
             "${sd.path}/a.txt",
             "/etc/a.txt",
@@ -272,7 +268,7 @@ class TrashTest {
         val item = trash().list(roots).single()
         assertTrue(trash().restore(item, roots) is Trash.Result.NeedsLocation)
         val here = File(internal, "Download").apply { mkdirs() }
-        assertTrue(trash().restoreTo(item, File(internal, "Android").apply { mkdirs() }, roots) is Trash.Result.Refused)
+        assertTrue(trash().restoreTo(item, File(internal, "ThorBro/trash/files"), roots) is Trash.Result.Refused)
         assertTrue(trash().restoreTo(item, File(sd, "x").apply { mkdirs() }, roots) is Trash.Result.Refused)
         assertEquals(Trash.Result.Restored(File(here, "lost.bin")), trash().restoreTo(item, here, roots))
     }

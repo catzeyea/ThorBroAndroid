@@ -3,23 +3,19 @@ package dev.catzeyea.thorbro.android.files
 import java.io.File
 
 /**
- * Places the Files tab must not take things away from (Cut) or put things into (Paste, New folder).
- * Path based (Azahar's data is also detected on disk), case-insensitive like the Thor's shared
- * storage. Protected from Cut:
- * - storage roots,
- * - `Android/` and `ThorBro/` (logs, save backups, Trash) and everything in them,
- * - the library: `ROMs` itself, its direct sub folders (systems) and loose files directly in it.
- *   Games deeper down (`ROMs/switch/x.nsp`) can be cut,
- * - Azahar's data in the 3DS folder ([AzaharData]); inside its `load` and `cheats` things can be cut.
- * Paste and New folder are refused inside `Android/`, `ThorBro/` and Azahar's data apart from `load`
- * and `cheats`. Copying from anywhere is fine. Nothing in Azahar's data is scanned.
- * Move to Trash and Rename use the Cut list; Restore uses the Paste list for its target.
+ * Special places in the Files tab: `Android/` (emulator data), `ThorBro/` (logs, save backups, Trash),
+ * the library (`ROMs` itself, its system folders and loose files in it) and Azahar's data in the 3DS
+ * folder ([AzaharData]; `load` and `cheats` contents are free). Path based, case-insensitive like the
+ * Thor's shared storage.
+ *
+ * Nothing there is blocked: [cutWarning] and [pasteWarning] say what can go wrong and the Files tab
+ * asks once before moving, renaming, trashing or pasting ([warnings]). Only what can't be done is
+ * refused ([cutRefusal], [pasteRefusal]): a storage root, a path on no known storage.
+ * Copying from anywhere is fine. Nothing in Azahar's data is scanned ([scanRefusal]).
  */
 object Protection {
     const val ANDROID = "Android"
     const val THORBRO = "ThorBro"
-    private const val AZAHAR_CUT = "Azahar data is protected"
-    private const val AZAHAR_PASTE = "Nothing can be put into Azahar data"
     private const val AZAHAR_SCAN = "Azahar data is not sorted"
 
     /** The storage root [file] is on (the longest matching one), or null. */
@@ -37,45 +33,57 @@ object Protection {
         return AzaharData.area(root, parts)
     }
 
-    /** Why [file] can't be cut (moved away), or null. */
-    fun cutRefusal(file: File, roots: List<File>): String? {
-        val parts = partsOf(file, roots) ?: return "Not on a known storage"
-        val top = parts.firstOrNull() ?: return "A storage can't be moved"
+    private const val WARN_ANDROID = "Android/ holds the emulators' data. Changing it can break an emulator or lose its saves and settings."
+    private const val WARN_THORBRO = "ThorBro/ holds this app's logs, save backups and the Trash. Changing it can lose backups or Trash items."
+    private const val WARN_LIBRARY = "This is part of your games library (ROMs, a system folder or a file next to them). Moving or deleting it can make the frontend and the emulators lose their games."
+    private const val WARN_AZAHAR = "This is Azahar's data (nand, sdmc, config …). Changing it can lose game saves or break the emulator."
+
+    /** What can go wrong when [file] is taken away (moved, renamed, trashed), or null if nothing is special. */
+    fun cutWarning(file: File, roots: List<File>): String? {
+        val parts = partsOf(file, roots) ?: return null
+        val top = parts.firstOrNull() ?: return null
         val azahar = azaharArea(file, roots)
         return when {
-            top.equals(ANDROID, ignoreCase = true) -> "Android/ is protected"
-            top.equals(THORBRO, ignoreCase = true) -> "ThorBro/ is protected"
-            top.equals(Libraries.ROMS, ignoreCase = true) && parts.size == 1 -> "The ROMs folder is protected"
-            top.equals(Libraries.ROMS, ignoreCase = true) && parts.size == 2 -> "Things directly in ROMs are protected"
-            azahar == AzaharData.Area.Locked || azahar == AzaharData.Area.OpenFolder -> AZAHAR_CUT
+            top.equals(ANDROID, ignoreCase = true) -> WARN_ANDROID
+            top.equals(THORBRO, ignoreCase = true) -> WARN_THORBRO
+            top.equals(Libraries.ROMS, ignoreCase = true) && parts.size <= 2 -> WARN_LIBRARY
+            azahar == AzaharData.Area.Locked || azahar == AzaharData.Area.OpenFolder -> WARN_AZAHAR
             else -> null
         }
     }
 
-    /** Why nothing can be put into [dir] (Paste, New folder), or null. */
-    fun pasteRefusal(dir: File, roots: List<File>): String? {
-        val parts = partsOf(dir, roots) ?: return "Not on a known storage"
+    /** What can go wrong when things are put into [dir], or null. */
+    fun pasteWarning(dir: File, roots: List<File>): String? {
+        val parts = partsOf(dir, roots) ?: return null
         val top = parts.firstOrNull() ?: return null
         return when {
-            top.equals(ANDROID, ignoreCase = true) -> "Nothing can be put into Android/"
-            top.equals(THORBRO, ignoreCase = true) -> "Nothing can be put into ThorBro/"
-            azaharArea(dir, roots) == AzaharData.Area.Locked -> AZAHAR_PASTE
+            top.equals(ANDROID, ignoreCase = true) -> WARN_ANDROID
+            top.equals(THORBRO, ignoreCase = true) -> WARN_THORBRO
+            azaharArea(dir, roots) == AzaharData.Area.Locked -> WARN_AZAHAR
             else -> null
         }
     }
 
     /**
-     * Why [file] can't go to the Trash, or null. Same list as Cut. [createdByBatch]: the move log
-     * proves the app created exactly this path (undo of a copy), so it may sit directly in `ROMs/`
-     * or count as Azahar data; storage roots, `ROMs` itself, `Android/` and `ThorBro/` stay protected.
+     * What to confirm before an action: [takenAway] (Cut/Paste, Rename, Trash) warns about the places
+     * they are in, [into] (Paste) about the place they go to. One line per kind, no duplicates.
      */
-    fun trashRefusal(file: File, roots: List<File>, createdByBatch: Boolean = false): String? {
-        val refusal = cutRefusal(file, roots) ?: return null
-        if (createdByBatch && refusal == AZAHAR_CUT) return null
-        val parts = partsOf(file, roots) ?: return refusal
-        val directlyInRoms = parts.size == 2 && parts[0].equals(Libraries.ROMS, ignoreCase = true)
-        return if (createdByBatch && directlyInRoms) null else refusal
+    fun warnings(takenAway: List<File>, into: File?, roots: List<File>): List<String> =
+        (takenAway.mapNotNull { if (cutRefusal(it, roots) == null) cutWarning(it, roots) else null } +
+            listOfNotNull(into?.let { pasteWarning(it, roots) })).distinct()
+
+    /** Why [file] can't be moved away at all, or null. Only a storage root or a path on no known storage. */
+    fun cutRefusal(file: File, roots: List<File>): String? {
+        val parts = partsOf(file, roots) ?: return "Not on a known storage"
+        return if (parts.isEmpty()) "A storage can't be moved" else null
     }
+
+    /** Why nothing can be put into [dir], or null. Only a path on no known storage. */
+    fun pasteRefusal(dir: File, roots: List<File>): String? =
+        if (partsOf(dir, roots) == null) "Not on a known storage" else null
+
+    /** Why [file] can't go to the Trash, or null. Same as [cutRefusal]. */
+    fun trashRefusal(file: File, roots: List<File>, createdByBatch: Boolean = false): String? = cutRefusal(file, roots)
 
     /** Why nothing in [dir] is offered to be moved by a scan, or null. Includes `load` and `cheats`. */
     fun scanRefusal(dir: File, roots: List<File>): String? =
@@ -90,13 +98,12 @@ object Protection {
         return items.firstNotNullOfOrNull { item -> cutRefusal(item, roots)?.let { "${item.name}: $it" } }
     }
 
-    /** Why [file] can't be renamed, or null. Same list as Cut. */
+    /** Why [file] can't be renamed, or null. Same as [cutRefusal]. */
     fun renameRefusal(file: File, roots: List<File>): String? = cutRefusal(file, roots)
 
     /**
      * Why an item can't be restored to the saved [origin] (an absolute path from the Trash json), or
-     * null: no `.` or `..` steps, on [storageRoot] (the storage of its Trash), not a storage root, and
-     * not into `Android/` or `ThorBro/`.
+     * null: no `.` or `..` steps, on [storageRoot] (the storage of its Trash), not a storage root.
      */
     fun restoreRefusal(origin: String, storageRoot: File, roots: List<File>): String? {
         val file = File(origin)
@@ -104,6 +111,8 @@ object Protection {
         if (rootOf(file, roots) != storageRoot) return "It came from another storage"
         val parent = file.parentFile ?: return "The saved place is not valid"
         if (file.absoluteFile.normalize() == storageRoot.absoluteFile.normalize()) return "The saved place is not valid"
+        val parts = partsOf(parent, roots)
+        if (parts != null && parts.size >= 2 && parts[0].equals(THORBRO, true) && parts[1].equals("trash", true)) return "The saved place is in the Trash"
         return pasteRefusal(parent, roots)
     }
 }

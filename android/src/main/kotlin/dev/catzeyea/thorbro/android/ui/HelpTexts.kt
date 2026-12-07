@@ -45,7 +45,7 @@ object HelpTexts {
     /** Kept short: the Files card of "How it works" doesn't scroll, and the Scan points follow below. */
     const val FILES = "Browse the Thor and sort it. X marks files, Select opens the actions. " +
         "Paste never overwrites; a cut can be undone right after pasting. " +
-        "Android/, ThorBro/ and the top of ROMs are protected, and so is Azahar's data in ROMs/n3ds, except inside load and cheats."
+        "Android/, ThorBro/, the top of ROMs and Azahar's data in ROMs/n3ds (except inside load and cheats) are special: you get a warning that says what can go wrong, then you can still move, rename or delete them."
     /** Kept short: the Saves card shares its column with two others and doesn't scroll. */
     const val SAVES = "Your saves by console: Switch emulators, Vita3K, melonDS, Azahar, Dolphin, Cemu, and whole PS2 memory cards " +
         "from NetherSX2. Open a console, mark games or cards and back them up together. Peanuts saves can be backed up, but not restored yet."
