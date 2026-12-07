@@ -37,6 +37,8 @@ adb shell cmd package compile -m speed-profile -f dev.catzeyea.thorbro
 
 Without it, tab switches can stutter until Android compiles the app by itself.
 
+**Updates:** the app does not go online. ThorBro on the PC tells you when a new version is out; **About → Updates** shows the installed version and opens the release page. Install an update the same way.
+
 If Android rejects an update because of its signature, uninstall the old app first. This deletes the stored stream profile, so send it again from ThorBro. Save backups in `ThorBro/SaveBackups` stay.
 
 ## First steps
