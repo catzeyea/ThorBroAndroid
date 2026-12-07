@@ -45,4 +45,4 @@ All confirmed in the code.
 - PS2 (AetherSX2 / NetherSX2): only whole memory cards are backed up and restored; the games on a card are only shown, never written. No save states, no folder memory cards. A restore with NetherSX2 still running is not detected. Backup and restore of a card, and the per-game restore dialog, have not been tried on the Thor yet. Games on a card are matched by their save folder and compared by the card's save time; a game saved twice within the same second would count as unchanged.
 - No restore for Peanuts saves: Peanuts keeps a second copy of each save (`.work`), and writing a save back has not been tested.
 - No save sync with the PC and no save import.
-- No ThorBro tab and no update buttons.
+- No update check in the app (it has no `INTERNET` permission). ThorBro on the PC shows the update hint; the app shows its version and links to the release page.

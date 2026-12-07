@@ -48,12 +48,15 @@ fun AboutScreen(state: AppUiState, entry: FocusRequester, actions: AppActions) {
         horizontalArrangement = Arrangement.spacedBy(28.du),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(22.du)) {
-            AboutCard("ThorBro stream launcher", ThorShapes.SetupCards[0], focusable = true, modifier = Modifier.focusRequester(entry)) {
+            AboutCard("ThorBro for Android", ThorShapes.SetupCards[0], focusable = true, modifier = Modifier.focusRequester(entry)) {
                 Text("Version ${state.appVersion}", style = ThorType.style(16, FontWeight.SemiBold))
                 BodyText(
-                    "Starts PC games on the Thor through Moonlight. This app does not stream, pair or talk to the " +
-                        "PC itself: ThorBro on the PC sends the game list, Moonlight does the streaming.",
+                    "Files, saves and the Thor's health, and PC games through Moonlight. For streaming this app does " +
+                        "not stream, pair or talk to the PC itself: ThorBro on the PC sends the game list, Moonlight does the streaming.",
                 )
+            }
+            AboutCard("Updates", ThorShapes.SetupCards[2]) {
+                UpdateInfo(state.appVersion, actions.onOpenUrl)
             }
             AboutCard("Apps on this Thor", ThorShapes.SetupCards[1]) {
                 AppStatus(

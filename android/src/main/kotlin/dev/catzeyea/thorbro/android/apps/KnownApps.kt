@@ -12,6 +12,9 @@ object KnownApps {
     const val MOONLIGHT_WEBSITE = "https://moonlight-stream.org/"
     const val MOONLIGHT_PLAY_STORE = "https://play.google.com/store/apps/details?id=com.limelight"
     const val TAILSCALE_DOWNLOAD = "https://tailscale.com/download/android"
+
+    /** Release page of this app. The PC app (ThorBro) checks it and tells the user about updates. */
+    const val THORBRO_RELEASES = "https://github.com/catzeyea/ThorBroAndroid/releases/latest"
 }
 
 /** Whether an app is installed, and its version text if it is. */
