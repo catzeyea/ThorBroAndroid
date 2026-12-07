@@ -123,6 +123,8 @@ class AppActions(
     val onOpenFile: (java.io.File) -> Unit,
     /** Settings → Developer options (USB debugging), from the ThorBro tab. */
     val onOpenDeveloperOptions: () -> Unit,
+    /** X on a game in the Stream tab: ask the launcher for a home-screen shortcut (issue #32). */
+    val onPinShortcut: (gameName: String) -> Unit,
 )
 
 /** The state holders of the tabs. */
@@ -339,7 +341,7 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
             AppTab.Start -> listOf(Hint(Y, "Menu"), switchTab)
             AppTab.Files -> filesHints(controllers.files, switchTab)
             AppTab.Saves -> savesHints(controllers.saves, switchTab)
-            AppTab.Stream -> listOf(Hint(A, "Select"), Hint(Y, "Menu"), switchTab)
+            AppTab.Stream -> listOf(Hint(A, "Select"), Hint(X, "Home screen shortcut"), Hint(Y, "Menu"), switchTab)
             AppTab.ThorBro ->
                 if (controllers.thorbro.confirmUndo) listOf(Hint(A, "Select"), Hint(B, "Cancel")) else listOf(Hint(A, "Select"), Hint(Y, "Menu"), switchTab)
         }

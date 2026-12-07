@@ -82,6 +82,20 @@
         </activity>
 
         <!--
+          Target of the home-screen shortcuts for PC games (launch/GameShortcuts.kt): starts the
+          game in Moonlight and closes without showing anything. Not exported: the launcher starts
+          pinned shortcuts on this app's behalf, other apps can't reach it. Its own empty task
+          (taskAffinity "") keeps it out of ThorBro's task and out of recent apps.
+        -->
+        <activity
+            android:name=".launch.GameShortcutActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!--
           The game libraries as places in Android's own file picker (OPEN_DOCUMENT and
           OPEN_DOCUMENT_TREE), read-only (pick/LibraryDocumentsProvider.kt). The MANAGE_DOCUMENTS
           permission means only the system picker may talk to it; apps get single files or folders
