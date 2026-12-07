@@ -975,7 +975,7 @@ class FilesController(private val context: Context, private val scope: Coroutine
             val preview = withContext(Dispatchers.IO) {
                 val found = Storages.list(context)
                 val library = Libraries.find(found).firstOrNull()
-                val result = ScanPlanner.plan(folder, library, found.map { it.root })
+                val result = ScanPlanner.plan(folder, library, found.map { it.root }, FileSystems::same)
                 val otherStorage = result.toMove.filter { !FileSystems.same(it.file, it.target!!) }.map { it.file }.toSet()
                 ScanState.Preview(result, result.defaultSelection, otherStorage)
             }
@@ -1010,7 +1010,9 @@ class FilesController(private val context: Context, private val scope: Coroutine
                         log.begin(preview.result.folder, now)
                         logStarted = true
                     }
-                    mover.move(item.file, target, item.size, item.modified) { bytes ->
+                    // A whole sub folder (issue #33): its size is the sum of its files, so only its time is checked.
+                    val expectedSize = item.size.takeIf { !item.file.isDirectory }
+                    mover.move(item.file, target, expectedSize, item.modified) { bytes ->
                         // Progress for copies, at most every PROGRESS_STEP bytes.
                         if (copying && bytes - reported >= PROGRESS_STEP) {
                             reported = bytes

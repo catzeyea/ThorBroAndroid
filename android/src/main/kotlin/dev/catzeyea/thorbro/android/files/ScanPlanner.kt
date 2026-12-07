@@ -61,8 +61,12 @@ data class ScanResult(
 /**
  * Builds the scan preview for one folder. Reads files, never changes anything.
  *
- * - Only files directly in the folder are looked at (no sub folders, no hidden files). Folders are
- *   listed in Review.
+ * - Files directly in the folder, and one level of sub folders (issue #33; hidden files and folders
+ *   are skipped). A sub folder whose 2 or more files all go to the same place with a sure guess
+ *   moves as a whole (its name stays, e.g. a multi-disc game); otherwise its files are listed one by
+ *   one, with the folder named in the reason. Folders inside sub folders, `Android`, `ThorBro`, the
+ *   library itself and very full folders are not entered (Review). A whole folder only moves within
+ *   one file system (a rename); else its files are listed one by one.
  * - Unfinished downloads (by name, or a size/time change while scanning) are skipped.
  * - Saves, cheats, APKs and firmware are not guessed: they go to Review. Mods and patches are not
  *   guessed either: they get their own group, but nothing in it moves (target folders are not
@@ -100,17 +104,27 @@ object ScanPlanner {
      */
     private val DATA_EXTS = setOf(".json", ".xml", ".txt", ".cfg", ".ini")
 
+    /** A sub folder with more entries than this is not looked into (a backup or a whole collection, not a download). */
+    const val MAX_FOLDER_ENTRIES = 100
+
+    /** Folder names that are never entered, wherever they are (lowercase). */
+    private val NEVER_ENTERED = setOf("android", "thorbro")
+
     /**
      * [library]: the main library (null = none found). [stillGrowing] is asked for recently changed
-     * files; it should look at the file again a moment later (injectable for tests).
+     * files; it should look at the file again a moment later (injectable for tests). [sameStorage]
+     * says whether a folder can be renamed into its target (else it is not moved as a whole).
      */
     fun plan(
         folder: File,
         library: GameLibrary?,
         now: Long = System.currentTimeMillis(),
         stillGrowing: (File, Long, Long) -> Boolean = ::sampleAgain,
+        sameStorage: (File, File) -> Boolean = { _, _ -> true },
     ): ScanResult {
-        val items = entriesOf(folder).map { entry -> planOne(entry, library, now, stillGrowing) }
+        val items = entriesOf(folder).flatMap { entry ->
+            if (entry.isDirectory) planFolder(entry, library, now, stillGrowing, sameStorage) else listOf(planOne(entry, library, now, stillGrowing))
+        }
         return ScanResult(folder, library, items)
     }
 
@@ -118,8 +132,13 @@ object ScanPlanner {
      * The scan of the app: like the other [plan], but in a protected folder of the storages [roots]
      * ([Protection.scanRefusal]) the files are only listed, never read or offered to be moved.
      */
-    fun plan(folder: File, library: GameLibrary?, roots: List<File>): ScanResult {
-        val refusal = Protection.scanRefusal(folder, roots) ?: return plan(folder, library)
+    fun plan(
+        folder: File,
+        library: GameLibrary?,
+        roots: List<File>,
+        sameStorage: (File, File) -> Boolean = { _, _ -> true },
+    ): ScanResult {
+        val refusal = Protection.scanRefusal(folder, roots) ?: return plan(folder, library, sameStorage = sameStorage)
         val items = entriesOf(folder).map { file ->
             ScanItem(file, if (file.isFile) file.length() else 0L, file.lastModified(), ScanGroup.Review, null, refusal)
         }
@@ -128,6 +147,40 @@ object ScanPlanner {
 
     private fun entriesOf(folder: File): List<File> =
         folder.listFiles()?.filter { !it.name.startsWith(".") }?.sortedBy { it.name.lowercase() } ?: emptyList()
+
+    /** One sub folder of the scanned folder: one item for the whole folder, or one per entry (see the class doc). */
+    private fun planFolder(
+        dir: File,
+        library: GameLibrary?,
+        now: Long,
+        stillGrowing: (File, Long, Long) -> Boolean,
+        sameStorage: (File, File) -> Boolean,
+    ): List<ScanItem> {
+        fun review(reason: String) = listOf(ScanItem(dir, 0L, dir.lastModified(), ScanGroup.Review, null, reason))
+        if (dir.name.lowercase() in NEVER_ENTERED) return review("Folder: not looked into")
+        if (library != null && (FileNames.isInside(dir, library.path) || FileNames.isInside(library.path, dir))) {
+            return review("Game library folder: not looked into")
+        }
+        val children = entriesOf(dir)
+        if (children.isEmpty()) return review("Folder is empty")
+        if (children.size > MAX_FOLDER_ENTRIES) return review("Folder with more than $MAX_FOLDER_ENTRIES entries: not looked into")
+
+        val files = children.filter { !it.isDirectory }.map { planOne(it, library, now, stillGrowing) }
+        val folders = children.filter { it.isDirectory }
+        val first = files.firstOrNull()
+        val target = first?.target
+        if (first != null && target != null && folders.isEmpty() && files.size >= 2 &&
+            first.group in setOf(ScanGroup.Games, ScanGroup.Updates, ScanGroup.Dlc) &&
+            files.all { it.target == target && it.group == first.group && it.onByDefault } &&
+            sameStorage(dir, target)
+        ) {
+            val reason = "Folder with ${files.size} files: ${first.reason}"
+            return listOf(ScanItem(dir, files.sumOf { it.size }, dir.lastModified(), first.group, target, reason, onByDefault = true))
+        }
+        val inside = "in ${dir.name}/"
+        return files.map { it.copy(reason = "${it.reason} ($inside)") } +
+            folders.map { ScanItem(it, 0L, it.lastModified(), ScanGroup.Review, null, "Folder inside a folder: not looked into ($inside)") }
+    }
 
     private fun planOne(file: File, library: GameLibrary?, now: Long, stillGrowing: (File, Long, Long) -> Boolean): ScanItem {
         val size = if (file.isFile) file.length() else 0L
