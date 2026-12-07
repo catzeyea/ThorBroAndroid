@@ -17,7 +17,5 @@ dependencyResolutionManagement {
     }
 }
 
-// core    = gemeinsame Logik (Modelle, Konsolenerkennung, Library-Suche, Save-Sync)
-// desktop = PC-App für Windows und Linux (Compose Desktop, spricht adb)
-// android = APK für den Thor (Compose, lokaler Dateizugriff)
-include(":core", ":desktop", ":android")
+// The Thor app (APK). The PC app is a separate project: https://github.com/catzeyea/ThorBro
+include(":android")
