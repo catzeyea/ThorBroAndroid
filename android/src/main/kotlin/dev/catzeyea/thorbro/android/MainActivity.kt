@@ -40,6 +40,7 @@ import dev.catzeyea.thorbro.android.ui.AppUiState
 import dev.catzeyea.thorbro.android.ui.ConnectAction
 import dev.catzeyea.thorbro.android.ui.Controllers
 import dev.catzeyea.thorbro.android.ui.FilesController
+import dev.catzeyea.thorbro.android.ui.GameFoldersController
 import dev.catzeyea.thorbro.android.ui.HealthController
 import dev.catzeyea.thorbro.android.ui.ImportMessage
 import dev.catzeyea.thorbro.android.ui.SavesController
@@ -126,6 +127,7 @@ class MainActivity : ComponentActivity() {
             files = FilesController(applicationContext, lifecycleScope, ::showNotice),
             saves = SavesController(applicationContext, lifecycleScope, settings, ::showNotice),
             thorbro = ThorBroController(applicationContext, lifecycleScope, ::showNotice),
+            gameFolders = GameFoldersController(applicationContext, lifecycleScope, ::showNotice),
             settings = settings,
         )
 
