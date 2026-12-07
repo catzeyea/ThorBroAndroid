@@ -10,7 +10,7 @@ How it was checked: reading the code, running the unit tests and debug lint on a
 ## Tests and lint
 
 - Unit tests (`:android:testDebugUnitTest`): all passed.
-- Debug lint (`:android:lintDebug`): **fails** with 3 errors, all `RestrictedApi` on the `dispatchKeyEvent` override and its call in `MainActivity`. It also reports 10 warnings and 6 hints. Whether the errors matter at run time has not been examined.
+- Debug lint (`:android:lintDebug`): **fails** with 3 errors, all `RestrictedApi` on the `dispatchKeyEvent` override and its call in `MainActivity`. It also reports 10 warnings and 6 hints. Whether the errors matter at run time has not been examined. Later these were found to be a false positive (`androidx.core.app.ComponentActivity` marks its `dispatchKeyEvent` override `@RestrictTo`, the method itself is public `Activity` API) and are suppressed with a comment; lint has not been re-run since.
 
 ## Device behaviour
 

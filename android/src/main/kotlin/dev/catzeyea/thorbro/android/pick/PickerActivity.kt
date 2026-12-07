@@ -1,5 +1,6 @@
 package dev.catzeyea.thorbro.android.pick
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -99,7 +100,12 @@ class PickerActivity : ComponentActivity() {
     /**
      * Controller buttons: A and the D-pad go on to Compose (focus and the focused row). B, X, Select
      * and Start go to the screen; B on the places page cancels. L1, R1 and Y do nothing here.
+     *
+     * Lint: `androidx.core.app.ComponentActivity` re-declares `dispatchKeyEvent` with `@RestrictTo`,
+     * so lint reports RestrictedApi here. The method is public API of `android.app.Activity`; the
+     * suppression only silences that false positive.
      */
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val button = ControllerKeys.buttonFor(event.keyCode) ?: return super.dispatchKeyEvent(event)
         if (button == ControllerButton.A) return super.dispatchKeyEvent(event)

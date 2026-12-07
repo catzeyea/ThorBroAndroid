@@ -1,5 +1,6 @@
 package dev.catzeyea.thorbro.android
 
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Intent
@@ -99,7 +100,8 @@ class MainActivity : ComponentActivity() {
 
     private var selectedTab by mutableStateOf(AppTab.START)
 
-    /** Even D-pad repeat; its repeats go through dispatchKeyEvent like real ones. */
+    /** Even D-pad repeat; its repeats go through dispatchKeyEvent like real ones (RestrictedApi: see there). */
+    @SuppressLint("RestrictedApi")
     private val dpadRepeat = DpadRepeat { dispatchKeyEvent(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -203,7 +205,12 @@ class MainActivity : ComponentActivity() {
      * Controller buttons before any view sees them: L1/R1 switch tabs, Y opens the menu, B goes back,
      * X and Select go to the current screen. D-pad, stick and A go on to Compose, where focus moves
      * and the focused element handles A.
+     *
+     * Lint: `androidx.core.app.ComponentActivity` re-declares `dispatchKeyEvent` with `@RestrictTo`,
+     * so lint reports RestrictedApi here. The method is public API of `android.app.Activity`; the
+     * suppression only silences that false positive.
      */
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // D-pad held: our own even repeat instead of Android's (DpadRepeat).
         val motion = controllers.settings.animations && ThorMotion.systemAnimationsOn()
