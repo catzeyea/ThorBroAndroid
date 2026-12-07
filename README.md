@@ -88,7 +88,7 @@ ThorBro uses two licenses.
 
 | What | License |
 |---|---|
-| Source code (`android/src/` except the paths below, `core/`, `desktop/`, build files) | [MIT](LICENSE) |
+| Source code (`android/src/` except the paths below, build files) | [MIT](LICENSE) |
 | Mascot, logo, icons and design files: `android/src/main/res/drawable-nodpi/`, `android/src/main/res/mipmap-*/`, `docs/logo*`, `docs/thorbro-icon-transparent*.svg`, `docs/design/` | **All rights reserved** by Alek ([catzeyea](https://github.com/catzeyea)). Use only with written permission. |
 | Font in `android/src/main/res/font/` (JetBrains Mono) | [SIL Open Font License](android/src/main/assets/licenses/JetBrainsMono-OFL.txt) |
 

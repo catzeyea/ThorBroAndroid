@@ -52,4 +52,4 @@ It should say `status=speed-profile`, not `verify`.
 - minSdk 33 (Android 13), compileSdk and targetSdk 36
 - Tool versions: `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties`
 
-The repository started as a Kotlin Multiplatform skeleton (`core`, `desktop`, `android`). Only the `android` module is used so far.
+The repository has one Gradle module, `android`. It started as a Kotlin Multiplatform skeleton with `core` and `desktop` modules; they were never used and were removed. The PC app is its own project, [ThorBro](https://github.com/catzeyea/ThorBro).

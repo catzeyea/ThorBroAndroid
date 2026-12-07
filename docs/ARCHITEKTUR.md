@@ -1,42 +1,22 @@
-# Architektur
+# Architecture
 
-## Grundidee
+One Gradle module, `android`: the ThorBro app for the AYN Thor (Kotlin, Jetpack Compose). It reads and writes files directly on the Thor ("All files access"); there is no adb on the device. The PC app is a separate project, [ThorBro](https://github.com/catzeyea/ThorBro) (Rust + Tauri); the two talk through the stream profile (`docs/STREAM-PROFILE.md` in that repo) and adb from the PC side.
 
-Die alten Scripts laufen alle über adb vom PC aus. Auf dem Thor selbst gibt es kein adb, die APK greift direkt aufs Dateisystem zu. Deshalb:
+## Packages (`android/src/main/kotlin/dev/catzeyea/thorbro/android/`)
 
-- **Gemeinsamer Kern** (`core/commonMain`): alles, was nicht davon abhängt, wie man an die Dateien kommt. Konsolenerkennung, Library-Suche, Einsortieren, später Save-Sync (Snapshot, md5-Vergleich, Sync-Plan, Backups).
-- **Austauschbarer Transport** über das Interface `ThorFileSystem`:
-  - `AdbFileSystem` (`core/jvmMain`): PC per USB, wie bisher
-  - `LocalFileSystem` (`core/androidMain`): APK direkt auf dem Thor
-  - später evtl. WLAN zwischen PC-App und Thor-App
+| Package | What it does |
+|---|---|
+| `ui` | Screens and their controllers (Start, Files, Saves, Stream, Setup, About), `ThorBroApp` with the tab bar |
+| `ui/navigation` | Controller keys, focus movement, D-pad repeat |
+| `ui/components`, `ui/theme` | Shared widgets, focus lift and motion, colours and type |
+| `files` | File manager logic: listing, marks, copy/move with Undo, Trash, protection rules, Scan (`Classifier`, `ScanPlanner`, `KnownSystems`) |
+| `saves` | Save backup and restore per emulator (`SaveSpec`, `SaveFinder`, `SaveBackups`, PS2 memory cards, Cemu, yuzu NAND) |
+| `profile` | Stream profile from the PC: parse, validate, store |
+| `launch` | Starts Moonlight |
+| `apps` | Other apps the app works with (Moonlight, Tailscale) |
+| `health` | Battery, storage, CPU and temperature for Start |
+| `art` | Cover art from iiSU, thumbnails |
+| `pick` | File picker for other apps (GET_CONTENT) and the library documents provider |
+| `device` | Storages, file systems, PC connection state |
 
-Die UIs sind bewusst getrennt (`desktop/`, `android/`), weil sie sich stark unterscheiden: PC ist ein Dateimanager mit Drag & Drop, Thor ist ein Einsortier-Assistent für den Touchscreen. Geteilte UI-Bausteine können später in ein eigenes Modul.
-
-## Module
-
-| Modul | Plugin | Inhalt |
-|---|---|---|
-| `core` | Kotlin Multiplatform + Android Library | Logik, Targets `jvm` und `android` |
-| `desktop` | Kotlin JVM + Compose Multiplatform | PC-App, Installer für Linux und Windows |
-| `android` | Android Application + Compose | APK |
-
-## Features
-
-### PC
-- Dateimanager mit vollem Zugriff (Ersatz für `thorBro` und `thor-drop`)
-- Game-Libraries als Schnellzugriffe, Games direkt reindroppen
-- Save-Sync (Port von `thor-save`)
-- Stream (scrcpy, wie `thor-stream`)
-
-### Thor
-- Game-Libraries automatisch finden, Standardpfade in den Einstellungen änderbar
-- "Search Downloads": Ordner (Standard Download, änderbar) durchsuchen, Games mit Ziel-Library auflisten, Ziel pro Durchlauf änderbar, "Alles verschieben"
-
-## Offene Entscheidungen
-
-- Aufbau der Libraries auf dem Thor (bestimmt `LibraryFinder`)
-- Mehrdeutige Endungen (`.iso`, `.chd`, `.zip`): Header prüfen oder nachfragen
-- Archive entpacken oder nicht
-- adb auf dem PC: Binary mitliefern oder Lib wie `dadb`
-- Braucht die APK Shizuku (für `Android/data` und private App-Ordner)?
-- Upgrade auf AGP 9 (dann `core` auf `com.android.kotlin.multiplatform.library` umstellen)
+Logic that needs no Android classes is kept free of `android.*`, so it runs in the JVM unit tests (`./gradlew :android:testDebugUnitTest`).

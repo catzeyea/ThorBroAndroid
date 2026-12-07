@@ -47,8 +47,7 @@ android {
 
     defaultConfig {
         applicationId = "dev.catzeyea.thorbro"
-        // The Thor runs Android 13 = API 33. Set here only, because the shared catalog value
-        // (android-minSdk = 30) is still used by the core module.
+        // The Thor runs Android 13 = API 33.
         minSdk = 33
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 3
@@ -86,7 +85,6 @@ android {
 }
 
 dependencies {
-    // The core module is intentionally not used by the stream launcher (v1).
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
