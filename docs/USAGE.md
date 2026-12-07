@@ -37,7 +37,8 @@ Scan sorts the files of one folder into your main ES-DE library: the `ROMs` fold
 
 ### What is looked at
 
-- Only files directly in the folder. Hidden files are ignored; sub folders stay where they are (Review).
+- Files in the folder and in the folders directly in it; deeper folders are not entered (Review). Hidden files and folders are ignored, and so are `Android`, `ThorBro`, the game library itself and folders with more than 100 entries.
+- A sub folder whose files (two or more) all go to the same place with a sure guess moves as a whole and keeps its name, for example a game with several discs. Otherwise its files are listed one by one, with the folder named after the reason. A whole folder only moves within one storage; to another storage its files are listed one by one.
 - Unfinished downloads (`.part`, `.crdownload` and similar, or files that are still growing) are skipped.
 - Apps (APK, `.jar`, `.jad`), saves, cheats, firmware and data or text files (`.json`, `.xml`, `.txt`, `.cfg`, `.ini`) are not sorted. Saves, cheats and firmware are recognized by extension or by words in the name.
 - Mods and patches (`.pchtxt`, `.ips`, `.bps`, `.ups`, `.ppf`) are listed as **Mods & patches** and are not moved.

@@ -21,7 +21,7 @@ class UpdateDlcAskTest {
     val tmp = TemporaryFolder()
 
     private val later = System.currentTimeMillis() + 10 * ScanPlanner.RECENT_MILLIS
-    private fun plan(dir: File, lib: GameLibrary?) = ScanPlanner.plan(dir, lib, later) { _, _, _ -> false }
+    private fun plan(dir: File, lib: GameLibrary?) = ScanPlanner.plan(dir, lib, later, stillGrowing = { _, _, _ -> false })
     private fun ScanResult.item(name: String) = items.single { it.file.name == name }
     private val dl get() = File(tmp.root, "Download")
 

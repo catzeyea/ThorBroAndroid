@@ -19,7 +19,7 @@ class SortLogicTest {
     val tmp = TemporaryFolder()
 
     private val later = System.currentTimeMillis() + 10 * ScanPlanner.RECENT_MILLIS
-    private fun plan(dl: File, lib: GameLibrary?) = ScanPlanner.plan(dl, lib, later) { _, _, _ -> false }
+    private fun plan(dl: File, lib: GameLibrary?) = ScanPlanner.plan(dl, lib, later, stillGrowing = { _, _, _ -> false })
     private fun ScanResult.item(name: String) = items.single { it.file.name == name }
     private val dl get() = File(tmp.root, "Download")
 

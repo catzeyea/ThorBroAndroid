@@ -30,7 +30,7 @@ class HelpTextsTest {
             "main.pchtxt", // mods
             "Firmware.23.0.1.zip", // firmware
         ).forEach { TestFiles.file(dl, it) }
-        val result = ScanPlanner.plan(dl, lib, now = System.currentTimeMillis() + 10 * ScanPlanner.RECENT_MILLIS) { _, _, _ -> false }
+        val result = ScanPlanner.plan(dl, lib, now = System.currentTimeMillis() + 10 * ScanPlanner.RECENT_MILLIS, stillGrowing = { _, _, _ -> false })
         assertEquals(10, result.items.size)
         assertTrue(result.toMove.isEmpty())
         assertTrue(result.items.all { it.group == ScanGroup.Review || it.group == ScanGroup.Skipped || it.group == ScanGroup.Mods })
@@ -41,7 +41,7 @@ class HelpTextsTest {
         val lib = TestFiles.library(tmp.newFolder("sd"))
         val dl = tmp.newFolder("Download")
         TestFiles.file(dl, "Rom.zip")
-        val result = ScanPlanner.plan(dl, lib, now = System.currentTimeMillis() + 10 * ScanPlanner.RECENT_MILLIS) { _, _, _ -> false }
+        val result = ScanPlanner.plan(dl, lib, now = System.currentTimeMillis() + 10 * ScanPlanner.RECENT_MILLIS, stillGrowing = { _, _, _ -> false })
         assertTrue(result.defaultSelection.isEmpty())
         assertTrue(HelpTexts.SCAN_POINTS[1].text.contains("Unsure files start switched off"))
     }
