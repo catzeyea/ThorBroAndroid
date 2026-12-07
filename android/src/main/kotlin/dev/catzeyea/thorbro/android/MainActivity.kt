@@ -42,6 +42,7 @@ import dev.catzeyea.thorbro.android.ui.FilesController
 import dev.catzeyea.thorbro.android.ui.HealthController
 import dev.catzeyea.thorbro.android.ui.ImportMessage
 import dev.catzeyea.thorbro.android.ui.SavesController
+import dev.catzeyea.thorbro.android.ui.ThorBroController
 import dev.catzeyea.thorbro.android.ui.ScanState
 import dev.catzeyea.thorbro.android.ui.StreamModel
 import dev.catzeyea.thorbro.android.ui.StreamOverview
@@ -123,6 +124,7 @@ class MainActivity : ComponentActivity() {
             health = HealthController(applicationContext),
             files = FilesController(applicationContext, lifecycleScope, ::showNotice),
             saves = SavesController(applicationContext, lifecycleScope, settings, ::showNotice),
+            thorbro = ThorBroController(applicationContext, lifecycleScope, ::showNotice),
             settings = settings,
         )
 
@@ -148,6 +150,7 @@ class MainActivity : ComponentActivity() {
             onNotice = ::showNotice,
             onOpenAllFilesAccess = ::openAllFilesAccess,
             onOpenFile = ::openFile,
+            onOpenDeveloperOptions = ::openDeveloperOptions,
         )
         setContent {
             ThorBroApp(
@@ -199,6 +202,8 @@ class MainActivity : ComponentActivity() {
             allFilesAccess = Environment.isExternalStorageManager(),
         )
         controllers.files.refreshPlaces()
+        // Back from Developer options: USB debugging may have changed.
+        if (selectedTab == AppTab.ThorBro) controllers.thorbro.refresh()
     }
 
     /**
@@ -324,6 +329,15 @@ class MainActivity : ComponentActivity() {
      * Android's "All files access" page for this app. The Thor firmware lets every app read and write
      * shared storage anyway, but a firmware update could close that, so the app asks for it.
      */
+    /** Developer options, where USB debugging is switched on. Hidden until "Build number" was tapped seven times. */
+    private fun openDeveloperOptions() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+        } catch (e: ActivityNotFoundException) {
+            showNotice("Open Settings → System → Developer options.", isError = true)
+        }
+    }
+
     private fun openAllFilesAccess() {
         val perApp = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))
         try {

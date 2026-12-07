@@ -10,7 +10,10 @@ enum class AppTab(val title: String) {
     Start("Start"),
     Files("Files"),
     Saves("Saves"),
-    Stream("Stream");
+    Stream("Stream"),
+
+    /** The link to ThorBro on the PC: connection, last moves with Undo, saves, version (issue #30). */
+    ThorBro("ThorBro");
 
     /** The tab to the left; the first tab stays where it is (no wrap-around). */
     fun previous(): AppTab = entries[(ordinal - 1).coerceAtLeast(0)]

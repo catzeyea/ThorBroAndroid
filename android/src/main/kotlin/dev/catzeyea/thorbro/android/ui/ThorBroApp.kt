@@ -121,10 +121,18 @@ class AppActions(
     val onOpenAllFilesAccess: () -> Unit,
     /** Opens a file in another app (A on a file in Files). */
     val onOpenFile: (java.io.File) -> Unit,
+    /** Settings → Developer options (USB debugging), from the ThorBro tab. */
+    val onOpenDeveloperOptions: () -> Unit,
 )
 
 /** The state holders of the tabs. */
-class Controllers(val health: HealthController, val files: FilesController, val saves: SavesController, val settings: AppSettings)
+class Controllers(
+    val health: HealthController,
+    val files: FilesController,
+    val saves: SavesController,
+    val thorbro: ThorBroController,
+    val settings: AppSettings,
+)
 
 private const val NOTICE_MILLIS = 4_000L
 
@@ -247,6 +255,7 @@ fun ThorBroApp(
                                         AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, motion)
                                         AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
                                         AppTab.Stream -> StreamScreen(state, contentEntry, actions)
+                                        AppTab.ThorBro -> ThorBroScreen(state, controllers.thorbro, contentEntry, actions)
                                     }
                                 }
                             }
@@ -331,6 +340,8 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
             AppTab.Files -> filesHints(controllers.files, switchTab)
             AppTab.Saves -> savesHints(controllers.saves, switchTab)
             AppTab.Stream -> listOf(Hint(A, "Select"), Hint(Y, "Menu"), switchTab)
+            AppTab.ThorBro ->
+                if (controllers.thorbro.confirmUndo) listOf(Hint(A, "Select"), Hint(B, "Cancel")) else listOf(Hint(A, "Select"), Hint(Y, "Menu"), switchTab)
         }
         SubScreen.Menu -> listOf(Hint(A, "Open"), Hint(B, "Close"))
         SubScreen.Scan -> when (controllers.files.scan) {

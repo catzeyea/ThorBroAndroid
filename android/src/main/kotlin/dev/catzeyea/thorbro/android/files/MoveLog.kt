@@ -84,6 +84,15 @@ class MoveLog(val file: File) {
     /** A copy batch that created something and was not undone: its copies can go to the Trash. */
     val isCopyUndoable: Boolean get() = !isUndone && op == "copy" && entries().any { it.kind == Kind.Copy || it.kind == Kind.Mkdir }
 
+    /** When the batch started (`time` of its first line), null for an old or broken log. */
+    val time: Long? get() = lines().firstOrNull { it.str("type") == "batch" }?.str("time")?.toLongOrNull()
+
+    /** The folder the batch worked on (a scan: the scanned folder; a paste: the source folder). */
+    val folder: String? get() = lines().firstOrNull { it.str("type") == "batch" }?.str("folder")
+
+    /** Target folder of a paste; a scan has none (each file has its own target). */
+    val target: String? get() = lines().firstOrNull { it.str("type") == "batch" }?.str("target")
+
     private fun JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.content
 
     companion object {
@@ -98,12 +107,15 @@ class MoveLog(val file: File) {
             return MoveLog(file)
         }
 
-        /** The newest batch that moved something and was not undone yet. */
-        fun lastUndoable(logDir: File): MoveLog? =
+        /** All batch logs in [logDir], newest first (the file names start with the time). */
+        fun all(logDir: File): List<MoveLog> =
             logDir.listFiles { f -> f.name.startsWith(PREFIX) && f.name.endsWith(SUFFIX) }
                 ?.sortedByDescending { it.name }
                 ?.map(::MoveLog)
-                ?.firstOrNull { it.isUndoable }
+                .orEmpty()
+
+        /** The newest batch that moved something and was not undone yet. */
+        fun lastUndoable(logDir: File): MoveLog? = all(logDir).firstOrNull { it.isUndoable }
     }
 }
 
