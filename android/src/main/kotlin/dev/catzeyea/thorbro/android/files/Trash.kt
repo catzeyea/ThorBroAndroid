@@ -115,6 +115,8 @@ class Trash(
         Protection.trashRefusal(item, roots, createdByBatch)?.let { return Result.Refused(item, it) }
         if (!existsNoFollow(item)) return Result.Refused(item, "No longer there")
         val root = Protection.rootOf(item, roots) ?: return Result.Refused(item, "Not on a known storage")
+        if (FileNames.isInside(trashDir(root), item)) return Result.Refused(item, "It is the Trash itself")
+        if (FileNames.isInside(item, trashDir(root))) return Result.Refused(item, "It holds the Trash")
         val d = dirs(root, create = true) ?: return Result.Failed(item, "The Trash folder can't be used")
         if (!sameFs(item, d.files)) return Result.Refused(item, "Not on the same file system as its Trash")
         val isDir = item.isDirectory && !isLink(item)
