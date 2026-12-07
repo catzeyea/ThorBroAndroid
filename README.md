@@ -14,6 +14,7 @@ A companion app for the AYN Thor that works together with [ThorBro](https://gith
 - **Files:** a file manager for internal storage and the SD card, with Trash, pinned folders, search and a grid with picture thumbnails. **Scan this folder** sorts downloads into your ES-DE library, with a preview first and Undo afterwards.
 - **Saves:** back up and restore Switch saves from Eden, Eden Duo, Citron, Sudachi and yuzu, PS Vita saves from Vita3K, Nintendo DS saves from melonDS, 3DS saves from Azahar, Wii saves from Dolphin and PS2 memory cards from AetherSX2 / NetherSX2 (always the whole card) and Wii U saves from Cemu. Peanuts saves can be backed up only.
 - **Stream:** start your PC or one of its games in Moonlight, using the stream profile that ThorBro sends from the PC.
+- **ThorBro:** the link to the PC app: USB and USB debugging, the last scans and moves with Undo, save backups and the version.
 
 ## Requirements
 
@@ -37,7 +38,7 @@ adb shell cmd package compile -m speed-profile -f dev.catzeyea.thorbro
 
 Without it, tab switches can stutter until Android compiles the app by itself.
 
-**Updates:** the app does not go online. ThorBro on the PC tells you when a new version is out; **About → Updates** shows the installed version and opens the release page. Install an update the same way.
+**Updates:** the app does not go online. ThorBro on the PC tells you when a new version is out; **About → Updates** and the **ThorBro** tab show the installed version and opens the release page. Install an update the same way.
 
 If Android rejects an update because of its signature, uninstall the old app first. This deletes the stored stream profile, so send it again from ThorBro. Save backups in `ThorBro/SaveBackups` stay.
 

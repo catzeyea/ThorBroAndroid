@@ -145,6 +145,7 @@ fun HelpScreen(entry: FocusRequester) {
             HelpCard("Start", HelpTexts.START, emptyList(), Modifier.weight(0.9f))
             HelpCard("Saves", HelpTexts.SAVES, HelpTexts.SAVES_KEYS, Modifier.weight(1.25f))
             HelpCard("Stream", HelpTexts.STREAM, listOf("A" to "connect"), Modifier.weight(0.85f))
+            HelpCard("ThorBro", HelpTexts.THORBRO, emptyList(), Modifier.weight(0.85f))
         }
         val interaction = remember { MutableInteractionSource() }
         HelpCard(

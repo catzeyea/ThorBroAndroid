@@ -2,8 +2,8 @@ package dev.catzeyea.thorbro.android.ui
 
 /**
  * Texts of the Scan info card and "How it works". Every sentence must stay true for the code
- * (ScanPlanner, Classifier, FileMover, MoveLog). In particular: there is no later undo, only the
- * Undo button on the result screen.
+ * (ScanPlanner, Classifier, FileMover, MoveLog). Undo: the button on the result screen, and later the
+ * newest scan or cut in the ThorBro tab (MoveHistory.undoTarget).
  */
 object HelpTexts {
 
@@ -36,7 +36,7 @@ object HelpTexts {
         Point(
             "Safe by default",
             "Nothing moves until you press A, nothing is overwritten, and every move is written to ThorBro/logs. " +
-                "Undo on the result screen puts the files back.",
+                "Undo on the result screen, or later in the ThorBro tab, puts the files back.",
         ),
     )
 
@@ -51,5 +51,8 @@ object HelpTexts {
         "from NetherSX2. Open a console, mark games or cards and back them up together. Peanuts saves can be backed up, but not restored yet."
     /** The buttons at the bottom of the Saves card. */
     val SAVES_KEYS = listOf("A" to "open", "X" to "mark", "B" to "back")
+    /** Kept short: shares the left column of "How it works" with three other cards. */
+    const val THORBRO = "The link to ThorBro on your PC: USB and USB debugging, your last scans and moves with Undo, " +
+        "your save backups and the app version."
     const val STREAM = "Connect to your PC and start your PC games on the Thor. Setup tells you what to do on the PC first."
 }

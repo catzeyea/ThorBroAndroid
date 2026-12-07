@@ -1,0 +1,87 @@
+package dev.catzeyea.thorbro.android.files
+
+import java.io.File
+
+/**
+ * The last scans and pastes, read from the move logs in `ThorBro/logs` (one file per batch, see
+ * [MoveLog]). Shown in the ThorBro tab, where the newest batch that can still be undone gets an
+ * Undo button. Reads only; pure Kotlin, so it runs in the JVM tests.
+ */
+object MoveHistory {
+
+    enum class Kind(val label: String) {
+        /** "Scan this folder": op move, no common target. */
+        Scan("Scan"),
+        /** Cut and paste. */
+        Cut("Move"),
+        /** Copy and paste. */
+        Copy("Copy"),
+    }
+
+    data class Batch(
+        val log: MoveLog,
+        val kind: Kind,
+        /** Start of the batch, null for a log without a time. */
+        val time: Long?,
+        /** The scanned folder, or the folder the files came from. */
+        val folder: String?,
+        /** Where a paste went; null for a scan. */
+        val target: String?,
+        /** Files and folders the batch moved or copied (folders it only created are not counted). */
+        val count: Int,
+        val bytes: Long,
+        val undone: Boolean,
+        /** Undo would put something back (a move or scan that moved files, or a copy that made files). */
+        val undoable: Boolean,
+    )
+
+    /** How many batches the tab lists. */
+    const val SHOWN = 4
+
+    /** The newest [limit] batches that did something, newest first. Empty batches (cancelled before the first file) are left out. */
+    fun recent(logDir: File, limit: Int = SHOWN): List<Batch> =
+        MoveLog.all(logDir).asSequence().mapNotNull(::batch).take(limit).toList()
+
+    fun batch(log: MoveLog): Batch? {
+        val entries = log.entries()
+        val done = entries.filter { it.kind == MoveLog.Kind.Move || it.kind == MoveLog.Kind.Copy }
+        if (done.isEmpty()) return null
+        val target = log.target
+        val kind = when {
+            log.op == "copy" -> Kind.Copy
+            target == null -> Kind.Scan
+            else -> Kind.Cut
+        }
+        return Batch(
+            log = log,
+            kind = kind,
+            time = log.time,
+            folder = log.folder,
+            target = target,
+            count = done.size,
+            bytes = done.sumOf { it.size },
+            undone = log.isUndone,
+            undoable = if (kind == Kind.Copy) log.isCopyUndoable else log.isUndoable,
+        )
+    }
+
+    /**
+     * The batch the Undo button undoes: the newest batch not undone yet, if it moved files (a scan or a
+     * cut). Older ones only after it, so undos run newest first. A copy is undone in Files right after
+     * pasting (its copies go to the Trash); the tab does not offer that.
+     */
+    fun undoTarget(batches: List<Batch>): Batch? =
+        batches.firstOrNull { !it.undone }?.takeIf { it.undoable && it.kind != Kind.Copy }
+
+    /** "Scan of Download: 12 files" / "Move to ROMs/switch: 1 file". */
+    fun title(batch: Batch): String {
+        val files = if (batch.count == 1) "1 file" else "${batch.count} files"
+        val where = when (batch.kind) {
+            Kind.Scan -> "of ${batch.folder?.let(::lastPart) ?: "a folder"}"
+            Kind.Cut, Kind.Copy -> "to ${batch.target?.let(::lastPart) ?: "a folder"}"
+        }
+        return "${batch.kind.label} $where: $files"
+    }
+
+    private fun lastPart(path: String): String = path.trimEnd('/').substringAfterLast('/').ifEmpty { path }
+}

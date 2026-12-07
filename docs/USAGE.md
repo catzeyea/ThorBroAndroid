@@ -63,7 +63,7 @@ For a `.zip`, the largest file inside decides. The zip moves as it is only if th
 
 ### Moving
 
-Nothing is overwritten. Within a storage a file is moved; to another storage it is copied, checked, and only then deleted. Names are made safe for the SD card (`:` becomes ` -`). **B** stops a running move. Every move is written to `ThorBro/logs/moves-<time>.jsonl`, and **Undo** on the result screen puts the files back. That screen is the only place to undo a scan.
+Nothing is overwritten. Within a storage a file is moved; to another storage it is copied, checked, and only then deleted. Names are made safe for the SD card (`:` becomes ` -`). **B** stops a running move. Every move is written to `ThorBro/logs/moves-<time>.jsonl`, and **Undo** on the result screen puts the files back. Later, the **ThorBro** tab can undo the newest scan or cut that is not undone yet (asks first).
 
 ## Saves
 
@@ -89,6 +89,15 @@ Covers come from the art the iiSU launcher keeps on your storage; without art a 
 Shows the PC from the stream profile. Step 1 opens Tailscale; skip it at home on the same Wi-Fi. Step 2, **Connect to PC**, starts the profile's `Desktop` entry in Moonlight, or opens Moonlight if there is none. Each game in the profile has its own button. Without a profile the tab points to Setup.
 
 A rejected profile never replaces the saved one; the tab shows why it was rejected. Moonlight only streams while it is on screen.
+
+## ThorBro
+
+The Thor's side of ThorBro on the PC:
+
+- **Connection:** whether a PC is connected by USB, whether USB debugging and wireless debugging are on, and the PC of the stream profile. With USB debugging off, a card explains how to switch it on and opens Developer options.
+- **Last moves:** the last four scans and pastes from `ThorBro/logs`. **Undo newest** puts back the files of the newest scan or cut that is not undone yet, after asking (**B** cancels the question). Nothing is overwritten; a file whose old place is taken stays. Copies are only undone in Files right after pasting.
+- **Save backups:** how many games have backups, how many there are, and the newest.
+- **Updates:** the installed version. The app does not go online; ThorBro on the PC tells you when a new version is out, and **Latest release** opens the release page.
 
 ## Picking files for other apps
 
