@@ -86,7 +86,7 @@ Covers come from the art the iiSU launcher keeps on your storage; without art a 
 
 ## Stream
 
-Shows the PC from the stream profile. Step 1 opens Tailscale; skip it at home on the same Wi-Fi. Step 2, **Connect to PC**, starts the profile's `Desktop` entry in Moonlight, or opens Moonlight if there is none. Each game in the profile has its own button. Without a profile the tab points to Setup.
+Shows the PC from the stream profile. Step 1 opens Tailscale; skip it at home on the same Wi-Fi. Step 2, **Connect to PC**, starts the profile's `Desktop` entry in Moonlight, or opens Moonlight if there is none. Each game in the profile has its own button. **X** on a game (or on **Connect to PC**) asks the launcher to put it on the home screen; the shortcut starts that game in Moonlight with the PC of the stored profile, without opening ThorBro. Without a profile the tab points to Setup.
 
 A rejected profile never replaces the saved one; the tab shows why it was rejected. Moonlight only streams while it is on screen.
 

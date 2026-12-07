@@ -29,6 +29,7 @@ import dev.catzeyea.thorbro.android.apps.KnownApps
 import dev.catzeyea.thorbro.android.apps.OpenAppResult
 import dev.catzeyea.thorbro.android.apps.checkInstalled
 import dev.catzeyea.thorbro.android.device.PcConnection
+import dev.catzeyea.thorbro.android.launch.GameShortcutPinner
 import dev.catzeyea.thorbro.android.launch.LaunchOutcome
 import dev.catzeyea.thorbro.android.launch.MoonlightLauncher
 import dev.catzeyea.thorbro.android.profile.ParseResult
@@ -151,6 +152,7 @@ class MainActivity : ComponentActivity() {
             onOpenAllFilesAccess = ::openAllFilesAccess,
             onOpenFile = ::openFile,
             onOpenDeveloperOptions = ::openDeveloperOptions,
+            onPinShortcut = ::pinShortcut,
         )
         setContent {
             ThorBroApp(
@@ -301,6 +303,16 @@ class MainActivity : ComponentActivity() {
         when (val outcome = MoonlightLauncher.launch(this, pc, gameName)) {
             LaunchOutcome.Started -> Unit // Moonlight takes over the screen from here.
             is LaunchOutcome.Failed -> openSubScreen(SubScreen.LaunchError(outcome.message))
+        }
+    }
+
+    /** X on a game in the Stream tab: the launcher asks the user, then the game is on the home screen. */
+    private fun pinShortcut(gameName: String) {
+        val pcName = uiState.storedProfile?.profile?.pc?.displayName ?: return
+        when (val result = GameShortcutPinner.pin(this, gameName, pcName)) {
+            GameShortcutPinner.Result.Requested -> Unit // The launcher shows its own dialog.
+            GameShortcutPinner.Result.AlreadyThere -> showNotice("$gameName is already on the home screen.", isError = false)
+            is GameShortcutPinner.Result.Failed -> showNotice(result.message, isError = true)
         }
     }
 
