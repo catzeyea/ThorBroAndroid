@@ -58,7 +58,7 @@ If Android rejects an update because of its signature, uninstall the old app fir
 | **A** | Activate the focused item. |
 | **B** | Close the menu or screen; stop a running move or paste. In Files: close a panel, clear marks, clear the search, then go up a folder. |
 | **X** | Files: mark or unmark the focused item. In a saved game: restore the selected backup (asks first). |
-| **Y** | Open or close the menu (Setup, About, How it works). |
+| **Y** | Open or close the menu (Setup, Game folders, About, How it works). |
 | **Select** | Files: actions menu (in the Trash: restore or empty). Scan info card: "Don't show this again". |
 | **Start** | Files: switch between list and grid. |
 

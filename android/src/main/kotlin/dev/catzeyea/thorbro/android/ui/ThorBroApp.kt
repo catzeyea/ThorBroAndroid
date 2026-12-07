@@ -133,6 +133,7 @@ class Controllers(
     val files: FilesController,
     val saves: SavesController,
     val thorbro: ThorBroController,
+    val gameFolders: GameFoldersController,
     val settings: AppSettings,
 )
 
@@ -535,6 +536,7 @@ private fun MenuOverlay(entry: FocusRequester, actions: AppActions, modifier: Mo
     ) {
         Text("menu", style = ThorType.label(), modifier = Modifier.padding(start = 8.du, bottom = 4.du))
         ListRow("Setup", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Setup) }, modifier = Modifier.focusRequester(entry))
+        ListRow("Game folders", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.GameFolders) })
         ListRow("About", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.About) })
         ListRow("How it works", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Help) })
     }

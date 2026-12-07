@@ -300,7 +300,7 @@ private fun PreviewList(scan: ScanState.Preview, files: FilesController, modifie
         Text("scan result for ${result.folder.name}", style = ThorType.label(), modifier = Modifier.padding(start = 8.du))
         Text("${result.items.size} files found", style = ThorType.style(30, FontWeight.Bold), modifier = Modifier.padding(start = 8.du, bottom = 4.du))
         if (result.library == null) {
-            Text("No game library (ROMs folder) was found, so nothing can be sorted.", style = ThorType.small(), modifier = Modifier.padding(start = 8.du))
+            Text("No game library (ROMs folder) was found, so nothing can be sorted. Menu (Y) → Game folders creates one.", style = ThorType.small(), modifier = Modifier.padding(start = 8.du))
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),

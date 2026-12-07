@@ -91,6 +91,13 @@ Shows the PC from the stream profile. Step 1 opens Tailscale; skip it at home on
 
 A rejected profile never replaces the saved one; the tab shows why it was rejected. Moonlight only streams while it is on screen.
 
+## Game folders (menu)
+
+For games folders that ES-DE did not make, and for a Thor without ES-DE. Same rules as "Import ES-DE info" and "Create game folders" in ThorBro on the PC.
+
+- **ES-DE info:** lists the folders of your games folder. Consoles ThorBro knows that have no `systeminfo.txt` get one with **Write info files** (same layout as ES-DE writes). Existing files, unknown folders and your games stay as they are.
+- **Create game folders:** ticks the common consoles; **A** ticks or unticks one. **Create** makes a folder with its `systeminfo.txt` for each ticked console that has none yet, in your games folder, or in `ROMs` on the storage you pick when there is no games folder. Scan then sorts into it.
+
 ## ThorBro
 
 The Thor's side of ThorBro on the PC:
