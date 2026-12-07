@@ -71,7 +71,7 @@ class GameFoldersController(
         if (busy || toWrite == 0) return
         busy = true
         scope.launch {
-            val outcomes = withContext(Dispatchers.IO) { EsdeInfo.write(EsdeInfo.plan(library?.path ?: return@withContext emptyList())) }
+            val outcomes = withContext(Dispatchers.IO) { EsdeInfo.write(EsdeInfo.plan(library?.path ?: return@withContext emptyList<EsdeInfo.Outcome>())) }
             busy = false
             notify(EsdeInfo.summary(outcomes, "Info files written:"), outcomes.any { it is EsdeInfo.Outcome.Failed })
             refresh()
