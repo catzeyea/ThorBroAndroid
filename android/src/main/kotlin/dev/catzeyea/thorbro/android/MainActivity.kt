@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
             onOpenTailscale = { openApp(KnownApps.TAILSCALE_PACKAGE, "Tailscale") },
             onOpenMoonlight = { openApp(KnownApps.MOONLIGHT_PACKAGE, "Moonlight") },
             onOpenUrl = ::openUrl,
+            onOpenApp = ::openApp,
             onShowFontLicense = ::showFontLicense,
             onOpenSubScreen = ::openSubScreen,
             onCloseSubScreen = ::closeSubScreen,
