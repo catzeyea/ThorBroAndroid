@@ -66,7 +66,7 @@ fun FirstRunScreen(state: AppUiState, settings: AppSettings, entry: FocusRequest
         Step("1  All files access", ok = state.allFilesAccess) {
             Text(
                 if (state.allFilesAccess) "Allowed. ThorBro can sort files and back up saves."
-                else "ThorBro needs it to see and move your game files and to read the emulators' save folders. It never uploads anything: the app has no internet access.",
+                else "ThorBro needs it to see and move your game files and to read the emulators' save folders. It never uploads anything. The only network feature is Receive from PC, and it is off until you start it.",
                 style = ThorType.body(),
             )
             if (!state.allFilesAccess) ThorButton("Allow all files access", actions.onOpenAllFilesAccess, Modifier.focusRequester(entry), kind = ButtonKind.Small, fontSize = 14)

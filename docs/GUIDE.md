@@ -10,7 +10,7 @@ A short walk through ThorBro on the Thor. The tabs and rules in detail are in [U
 
 ## 2. Allow all files access
 
-Files and Saves need Android's "All files access". Press **Allow** in the app and switch it on in the Android page that opens. Without it, ThorBro can only show a banner. It never uploads anything: the app has no internet permission.
+Files and Saves need Android's "All files access". Press **Allow** in the app and switch it on in the Android page that opens. Without it, ThorBro can only show a banner. It never uploads anything.
 
 ## 3. Set up the library and the stream
 
@@ -28,6 +28,10 @@ In **Saves**, open a console, mark games with X and press **Back up**, or press 
 ## 6. Pick files for other apps
 
 When an app (for example Eden) asks for a file, choose ThorBro. Pick what to open (Update, DLC, Mods, Gamesave) and the console; ThorBro opens in the folder you set in the **Settings** tab.
+
+## 7. Receive files from the PC (Wi-Fi)
+
+ThorBro tab → **Start receiving**. Enter the shown code in ThorBro on the PC (same Wi-Fi). Files land in Download and never replace existing ones. It stops when you press **Stop receiving** or close the app.
 
 ## Troubleshooting
 

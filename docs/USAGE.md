@@ -105,7 +105,7 @@ The Thor's side of ThorBro on the PC:
 - **Connection:** whether a PC is connected by USB, whether USB debugging and wireless debugging are on, and the PC of the stream profile. With USB debugging off, a card explains how to switch it on and opens Developer options.
 - **Last moves:** the last four scans and pastes from `ThorBro/logs`. **Undo newest** puts back the files of the newest scan or cut that is not undone yet, after asking (**B** cancels the question). Nothing is overwritten; a file whose old place is taken stays. Copies are only undone in Files right after pasting.
 - **Save backups:** how many games have backups, how many there are, and the newest.
-- **Updates:** the installed version. The app does not go online; ThorBro on the PC tells you when a new version is out, and **Latest release** opens the release page.
+- **Updates:** the installed version. The app does not check for updates itself; ThorBro on the PC tells you when a new version is out, and **Latest release** opens the release page.
 
 ## Picking files for other apps
 
