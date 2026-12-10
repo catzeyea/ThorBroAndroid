@@ -404,6 +404,12 @@ private fun ConsoleGames(console: ConsoleSaves, saves: SavesController, entry: F
     Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(18.du)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.du)) {
             TitleRow(console, shown.size, saves, onBack)
+            val missing = saves.missingFiles.filter { m -> console.groups.any { it.emulator == m.emulator } }
+            if (missing.isNotEmpty()) {
+                Column(Modifier.padding(horizontal = ThorDimens.ScrollBleed)) {
+                    missing.forEach { Text("⚠ ${it.text}", style = ThorType.style(14, color = ThorColors.Orange), maxLines = 2) }
+                }
+            }
             if (shown.isEmpty()) {
                 EmptyConsole(console)
             } else {
