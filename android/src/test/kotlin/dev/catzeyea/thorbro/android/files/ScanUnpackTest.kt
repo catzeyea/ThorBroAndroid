@@ -53,3 +53,40 @@ class ScanUnpackTest {
         assertFalse(result.items.any { it.file == sub })
     }
 }
+
+class ExtractUndoTest {
+
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    @Test
+    fun `undo of an unpacking hands the created folder to the trash callback and leaves the archive`() {
+        val archive = File(tmp.root, "Game.zip").also { it.writeText("zip") }
+        val created = tmp.newFolder("gba", "Game")
+        File(created, "Game.gba").writeText("rom")
+        val log = MoveLog(File(tmp.root, "logs/moves-test.jsonl"))
+        log.begin(tmp.root, 1L)
+        log.moved(MoveLog.Entry(archive, created, 3, copied = false, kind = MoveLog.Kind.Extract))
+        assertTrue(log.isUndoable)
+
+        val seen = mutableListOf<File>()
+        val result = Undo.run(log, FileMover(sameStorage = { _, _ -> true }), trashExtracted = { seen += it; true })
+        assertEquals(listOf(created), seen)
+        assertEquals(1, result.restored)
+        assertTrue(result.problems.isEmpty())
+        assertTrue(archive.exists())
+        assertTrue(log.isUndone)
+    }
+
+    @Test
+    fun `without a trash the unpacked files are kept and reported`() {
+        val created = tmp.newFolder("Game")
+        val log = MoveLog(File(tmp.root, "logs/moves-test.jsonl"))
+        log.begin(tmp.root, 1L)
+        log.moved(MoveLog.Entry(File(tmp.root, "Game.zip"), created, 3, copied = false, kind = MoveLog.Kind.Extract))
+        val result = Undo.run(log, FileMover(sameStorage = { _, _ -> true }))
+        assertEquals(0, result.restored)
+        assertEquals(1, result.problems.size)
+        assertTrue(created.isDirectory)
+    }
+}
