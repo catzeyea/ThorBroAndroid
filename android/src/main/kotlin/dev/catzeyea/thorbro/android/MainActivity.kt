@@ -59,6 +59,8 @@ import dev.catzeyea.thorbro.android.ui.navigation.NavCommand
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
+import dev.catzeyea.thorbro.android.files.ScanTargets
+import dev.catzeyea.thorbro.android.pick.PickFolders
 import java.io.File
 import java.io.IOException
 
@@ -127,7 +129,10 @@ class MainActivity : ComponentActivity() {
         val settings = AppSettings(applicationContext)
         controllers = Controllers(
             health = HealthController(applicationContext),
-            files = FilesController(applicationContext, lifecycleScope, ::showNotice),
+            files = FilesController(applicationContext, lifecycleScope, ::showNotice) {
+                // The Update / DLC / Mods folders of Eden (Settings tab) are where the scan sorts those files.
+                ScanTargets.of { slot -> settings.pickFolder(PickFolders.key("eden", slot))?.let(::File) }
+            },
             saves = SavesController(applicationContext, lifecycleScope, settings, ::showNotice),
             thorbro = ThorBroController(applicationContext, lifecycleScope, ::showNotice, settings),
             gameFolders = GameFoldersController(applicationContext, lifecycleScope, ::showNotice),
