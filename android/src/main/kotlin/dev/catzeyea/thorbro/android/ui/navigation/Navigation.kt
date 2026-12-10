@@ -13,7 +13,10 @@ enum class AppTab(val title: String) {
     Stream("Stream"),
 
     /** The link to ThorBro on the PC: connection, last moves with Undo, saves, version (issue #30). */
-    ThorBro("ThorBro");
+    ThorBro("ThorBro"),
+
+    /** Settings for ThorBro as a file picker: per console the folders for Update, DLC, Mods, Gamesave and the game directory (issue #46). */
+    Settings("Settings");
 
     /** The tab to the left; the first tab stays where it is (no wrap-around). */
     fun previous(): AppTab = entries[(ordinal - 1).coerceAtLeast(0)]
@@ -62,6 +65,9 @@ sealed interface SubScreen {
 
     /** "Choose folder" in the Saves tab: pick the save folder of the emulator [packageName]. Only reads. */
     data class ChooseSaveFolder(val packageName: String) : SubScreen
+
+    /** "Choose folder" in the Settings tab: pick the folder of [slotId] (a PickSlot id) for the picker console [consoleId]. Only reads. */
+    data class ChoosePickFolder(val consoleId: String, val slotId: String) : SubScreen
 }
 
 /** Game controller buttons the app reacts to (D-pad and stick: Compose focus). Start switches List / Grid in Files. */

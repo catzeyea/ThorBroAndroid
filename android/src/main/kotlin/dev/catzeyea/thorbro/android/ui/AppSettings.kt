@@ -11,6 +11,7 @@ class AppSettings(context: Context) {
     private companion object {
         const val KEY_ANIMATIONS = "animations"
         const val KEY_SAVE_FOLDER = "saveFolder/"
+        const val KEY_PICK_FOLDER = "pickFolder/"
     }
 
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -30,4 +31,28 @@ class AppSettings(context: Context) {
     fun updateSaveFolder(packageName: String, path: String) {
         prefs.edit().putString(KEY_SAVE_FOLDER + packageName, path).apply()
     }
+
+    /** The folder set in the Settings tab for [key] (see PickFolders.key), or null. Changes are seen by the UI. */
+    var pickFolders by mutableStateOf(loadPickFolders())
+        private set
+
+    /** The folder open in the Settings tab's "Choose folder" (null = the list of storages). Not stored. */
+    var pickChooserDir by mutableStateOf<java.io.File?>(null)
+
+    fun pickFolder(key: String): String? = pickFolders[key]
+
+    fun updatePickFolder(key: String, path: String) {
+        prefs.edit().putString(KEY_PICK_FOLDER + key, path).apply()
+        pickFolders = pickFolders + (key to path)
+    }
+
+    fun clearPickFolder(key: String) {
+        prefs.edit().remove(KEY_PICK_FOLDER + key).apply()
+        pickFolders = pickFolders - key
+    }
+
+    private fun loadPickFolders(): Map<String, String> = prefs.all
+        .filterKeys { it.startsWith(KEY_PICK_FOLDER) }
+        .mapNotNull { (k, v) -> (v as? String)?.let { k.removePrefix(KEY_PICK_FOLDER) to it } }
+        .toMap()
 }

@@ -25,7 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.catzeyea.thorbro.android.device.Storages
 import dev.catzeyea.thorbro.android.files.FolderChooser
-import dev.catzeyea.thorbro.android.saves.EmulatorSpec
+import dev.catzeyea.thorbro.android.pick.PickConsoles
+import dev.catzeyea.thorbro.android.pick.PickFolders
+import dev.catzeyea.thorbro.android.pick.PickSlot
 import dev.catzeyea.thorbro.android.saves.Emulators
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ListRow
@@ -44,17 +46,83 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * "Choose folder" in the Saves tab: a small folder browser for an emulator's save folder. It starts
- * with the storages; A opens a folder, X (or "Use this folder") takes the open folder, B goes one
- * folder up and closes the screen at the storages. It only reads folder listings: nothing is
- * created, moved, copied or deleted. The chosen path is stored in [AppSettings].
+ * "Choose folder" in the Saves tab: pick the save folder of an emulator with [FolderBrowser].
+ * The chosen path is stored in [AppSettings].
  */
 @Composable
 fun ChooseSaveFolderScreen(packageName: String, saves: SavesController, entry: FocusRequester, actions: AppActions) {
     val emulator = Emulators.ALL.firstOrNull { it.packageName == packageName }
+    if (emulator == null) {
+        UnknownTarget("This emulator is unknown.", entry, actions)
+        return
+    }
+    FolderBrowser(
+        heading = "Where are the ${emulator.label} saves?",
+        hint = emulator.chooseFolderHint ?: "Open the folder with the .sav files and press X.",
+        note = " ThorBro then also looks there. It only reads this folder: nothing is moved, copied or deleted.",
+        dir = saves.chooserDir,
+        onDirChange = { saves.chooserDir = it },
+        entry = entry,
+        onChoose = { folder ->
+            actions.onCloseSubScreen()
+            saves.chooseFolder(emulator, folder)
+        },
+    )
+}
+
+/**
+ * "Choose folder" in the Settings tab: pick the folder of one [slotId] ([dev.catzeyea.thorbro.android.pick.PickSlot])
+ * of the picker console [consoleId]. Only reads folders; the path is stored in [AppSettings].
+ */
+@Composable
+fun ChoosePickFolderScreen(consoleId: String, slotId: String, settings: AppSettings, entry: FocusRequester, actions: AppActions) {
+    val console = PickConsoles.byId(consoleId)
+    val slot = PickSlot.entries.firstOrNull { it.id == slotId }
+    if (console == null || slot == null) {
+        UnknownTarget("This setting is unknown.", entry, actions)
+        return
+    }
+    FolderBrowser(
+        heading = "${console.label}: ${slot.label}",
+        hint = if (slot == PickSlot.GameDir) "Open the folder your games are in and press X." else "Open the folder ThorBro should start in and press X.",
+        note = " It only reads this folder: nothing is moved, copied or deleted.",
+        dir = settings.pickChooserDir,
+        onDirChange = { settings.pickChooserDir = it },
+        entry = entry,
+        onChoose = { folder ->
+            actions.onCloseSubScreen()
+            settings.updatePickFolder(PickFolders.key(console.id, slot), folder.path)
+        },
+    )
+}
+
+@Composable
+private fun UnknownTarget(text: String, entry: FocusRequester, actions: AppActions) {
+    OnControllerKeys { false }
+    Column(Modifier.fillMaxSize().padding(bottom = 6.du), verticalArrangement = Arrangement.spacedBy(18.du)) {
+        Text(text, style = ThorType.cardTitle())
+        ThorButton("Close", actions.onCloseSubScreen, Modifier.focusRequester(entry))
+    }
+}
+
+/**
+ * A small folder browser. It starts with the storages; A opens a folder, X (or "Use this folder")
+ * takes the open folder, B goes one folder up and closes the screen at the storages. It only reads
+ * folder listings: nothing is created, moved, copied or deleted. [dir] is the open folder (null =
+ * the storages), kept by the caller so the hint bar can see it.
+ */
+@Composable
+private fun FolderBrowser(
+    heading: String,
+    hint: String,
+    note: String,
+    dir: File?,
+    onDirChange: (File?) -> Unit,
+    entry: FocusRequester,
+    onChoose: (File) -> Unit,
+) {
     val context = LocalContext.current
     val storages = remember { Storages.list(context) }
-    val dir = saves.chooserDir
     // When going up, focus goes to the folder we came from.
     var cameFrom by remember { mutableStateOf<File?>(null) }
     var folders by remember(dir) { mutableStateOf(if (dir == null) storages.map { it.root } else null) }
@@ -62,30 +130,24 @@ fun ChooseSaveFolderScreen(packageName: String, saves: SavesController, entry: F
 
     fun open(folder: File) {
         cameFrom = null
-        saves.chooserDir = folder
+        onDirChange(folder)
     }
 
     fun up(from: File) {
         cameFrom = from
-        saves.chooserDir = if (storages.any { it.root.absoluteFile == from.absoluteFile }) null else from.parentFile
-    }
-
-    fun choose(folder: File, emulator: EmulatorSpec) {
-        actions.onCloseSubScreen()
-        saves.chooseFolder(emulator, folder)
+        onDirChange(if (storages.any { it.root.absoluteFile == from.absoluteFile }) null else from.parentFile)
     }
 
     OnControllerKeys { button ->
-        val current = saves.chooserDir
         when (button) {
-            ControllerButton.B -> if (current != null) {
-                up(current)
+            ControllerButton.B -> if (dir != null) {
+                up(dir)
                 true
             } else {
                 false // closes the screen
             }
             ControllerButton.X -> {
-                if (current != null && emulator != null) choose(current, emulator)
+                if (dir != null) onChoose(dir)
                 true
             }
             else -> false
@@ -117,17 +179,8 @@ fun ChooseSaveFolderScreen(packageName: String, saves: SavesController, entry: F
             verticalArrangement = Arrangement.spacedBy(10.du),
         ) {
             Text("choose folder", style = ThorType.label())
-            if (emulator == null) {
-                Text("This emulator is unknown.", style = ThorType.cardTitle())
-                ThorButton("Close", actions.onCloseSubScreen, Modifier.focusRequester(entry))
-                return@Column
-            }
-            Text("Where are the ${emulator.label} saves?", style = ThorType.cardTitle())
-            Text(
-                (emulator.chooseFolderHint ?: "Open the folder with the .sav files and press X.") +
-                    " ThorBro then also looks there. It only reads this folder: nothing is moved, copied or deleted.",
-                style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
-            )
+            Text(heading, style = ThorType.cardTitle())
+            Text(hint + note, style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.du)) {
                 Text(
                     dir?.path ?: "Storages",
@@ -139,7 +192,7 @@ fun ChooseSaveFolderScreen(packageName: String, saves: SavesController, entry: F
                 if (dir != null && (!loaded || folders != null)) {
                     ThorButton(
                         "Use this folder",
-                        { choose(dir, emulator) },
+                        { onChoose(dir) },
                         if (loaded && list.isEmpty()) Modifier.focusRequester(entry) else Modifier,
                         kind = ButtonKind.Small,
                         badge = "X",
@@ -147,7 +200,6 @@ fun ChooseSaveFolderScreen(packageName: String, saves: SavesController, entry: F
                 }
             }
         }
-        if (emulator == null) return@Column
         Column(
             Modifier
                 .weight(1f)

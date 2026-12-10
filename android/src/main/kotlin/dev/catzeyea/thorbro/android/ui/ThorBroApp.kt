@@ -259,6 +259,7 @@ fun ThorBroApp(
                                         AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
                                         AppTab.Stream -> StreamScreen(state, contentEntry, actions)
                                         AppTab.ThorBro -> ThorBroScreen(state, controllers.thorbro, contentEntry, actions)
+                                        AppTab.Settings -> SettingsScreen(controllers.settings, contentEntry, actions)
                                     }
                                 }
                             }
@@ -343,6 +344,7 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
             AppTab.Files -> filesHints(controllers.files, switchTab)
             AppTab.Saves -> savesHints(controllers.saves, switchTab)
             AppTab.Stream -> listOf(Hint(A, "Select"), Hint(X, "Home screen shortcut"), Hint(Y, "Menu"), switchTab)
+            AppTab.Settings -> listOf(Hint(A, "Choose folder"), Hint(Y, "Menu"), switchTab)
             AppTab.ThorBro ->
                 if (controllers.thorbro.confirmUndo) listOf(Hint(A, "Select"), Hint(B, "Cancel")) else listOf(Hint(A, "Select"), Hint(Y, "Menu"), switchTab)
         }
@@ -363,6 +365,12 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
             else -> listOf(Hint(B, "Close"))
         }
         is SubScreen.ConfirmRestore -> listOf(Hint(A, "Select"), Hint(B, "Cancel"))
+        is SubScreen.ChoosePickFolder ->
+            if (controllers.settings.pickChooserDir == null) {
+                listOf(Hint(A, "Open"), Hint(B, "Close"))
+            } else {
+                listOf(Hint(A, "Open"), Hint(X, "Use this folder"), Hint(B, "Up"))
+            }
         is SubScreen.ChooseSaveFolder ->
             if (controllers.saves.chooserDir == null) {
                 listOf(Hint(A, "Open"), Hint(B, "Close"))
