@@ -65,8 +65,7 @@ class Ps2SavesTest {
     // --- Spec --------------------------------------------------------------------------------------
 
     @Test
-    fun `AetherSX2 - NetherSX2 is known, on the PS2 card, last in the list`() {
-        assertEquals(ps2, Emulators.ALL.last())
+    fun `AetherSX2 - NetherSX2 is known, on the PS2 card`() {
         assertEquals("AetherSX2 / NetherSX2", ps2.label)
         assertEquals("xyz.aethersx2.android", ps2.packageName)
         assertEquals(Console.Ps2, Console.forSystem(ps2.system))

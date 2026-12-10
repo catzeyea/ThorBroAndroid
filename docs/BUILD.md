@@ -53,3 +53,8 @@ It should say `status=speed-profile`, not `verify`.
 - Tool versions: `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties`
 
 The repository has one Gradle module, `android`. It started as a Kotlin Multiplatform skeleton with `core` and `desktop` modules; they were never used and were removed. The PC app is its own project, [ThorBro](https://github.com/catzeyea/ThorBro).
+
+## CI (GitHub Actions)
+
+- `build.yml` runs the unit tests and builds the debug APK on every PR and on main. Download the APK from the run's "Artifacts" (`thorbro-debug-apk`) and install it on the Thor.
+- `release.yml` runs when a tag like `v0.2.1` is pushed: it builds the signed release APK and attaches it to the GitHub release. It needs the repository secrets `THORBRO_KEYSTORE_BASE64` (`base64 -w0 thorbro-release.jks`), `THORBRO_KEYSTORE_PASSWORD`, `THORBRO_KEY_ALIAS` and `THORBRO_KEY_PASSWORD`. Without them it fails rather than publishing an unsigned APK.
