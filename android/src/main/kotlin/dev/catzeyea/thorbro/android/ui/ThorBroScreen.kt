@@ -48,6 +48,9 @@ import java.util.Date
  * Undo, the save backups, and the version with how updates work. Text-only cards are focusable so
  * the D-pad can scroll; B cancels a pending Undo question.
  */
+/** The user guide with troubleshooting on GitHub (the app has no internet access itself; the link opens the browser). */
+private const val GUIDE_URL = "https://github.com/catzeyea/ThorBroAndroid/blob/main/docs/GUIDE.md"
+
 @Composable
 fun ThorBroScreen(state: AppUiState, controller: ThorBroController, entry: FocusRequester, actions: AppActions) {
     LaunchedEffect(Unit) { controller.refresh() }
@@ -102,7 +105,10 @@ fun ThorBroScreen(state: AppUiState, controller: ThorBroController, entry: Focus
                         "last errors) for a bug report. No file names or personal data.",
                     style = ThorType.body(),
                 )
-                ThorButton("Copy debug info", controller::copyDebugInfo, kind = ButtonKind.Small, fontSize = 14)
+                Row(horizontalArrangement = Arrangement.spacedBy(14.du)) {
+                    ThorButton("Copy debug info", controller::copyDebugInfo, kind = ButtonKind.Small, fontSize = 14)
+                    ThorButton("User guide", { actions.onOpenUrl(GUIDE_URL) }, kind = ButtonKind.Small, fontSize = 14)
+                }
             }
         }
     }

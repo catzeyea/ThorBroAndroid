@@ -80,6 +80,7 @@ Touch works too: tap to open, long-press to mark a file, and use **Up** and **Ac
 
 ## More documentation
 
+- [User guide and troubleshooting](docs/GUIDE.md): first steps and fixes for common problems
 - [Usage](docs/USAGE.md): the tabs, file handling and sorting rules
 - [Stream profile](docs/STREAM-PROFILE-ANDROID.md): what the app accepts and how it is sent
 - [Build](docs/BUILD.md): building and release signing
