@@ -92,6 +92,10 @@ fun ThorBroScreen(state: AppUiState, controller: ThorBroController, entry: Focus
             Card("Updates", ThorShapes.SetupCards[0], modifier = Modifier.entrance(3)) {
                 UpdateInfo(state.appVersion, actions.onOpenUrl)
             }
+            Card("Setup assistant", ThorShapes.SetupCards[1], modifier = Modifier.entrance(4)) {
+                Text("Files access, game library, Moonlight and pairing in one pass. You can run it again any time.", style = ThorType.body())
+                ThorButton("Open setup assistant", { actions.onOpenSubScreen(dev.catzeyea.thorbro.android.ui.navigation.SubScreen.FirstRun) }, kind = ButtonKind.Small, fontSize = 14)
+            }
             Card("Debug info", ThorShapes.SetupCards[3], modifier = Modifier.entrance(4)) {
                 Text(
                     "Something not working? Copy a short technical summary (versions, permissions, found console folders, " +

@@ -134,6 +134,9 @@ class MainActivity : ComponentActivity() {
             settings = settings,
         )
 
+        // First start: the setup assistant opens once (issue #49).
+        if (savedInstanceState == null && !settings.firstRunDone) openSubScreen(SubScreen.FirstRun)
+
         // "PC connected" = USB data connection to a computer (see PcConnection).
         val (connected, receiver) = PcConnection.register(this) { uiState = uiState.copy(pcConnected = it) }
         usbReceiver = receiver
