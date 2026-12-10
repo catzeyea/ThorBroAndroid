@@ -127,6 +127,8 @@ class AppActions(
     val onOpenDeveloperOptions: () -> Unit,
     /** X on a game in the Stream tab: ask the launcher for a home-screen shortcut (issue #32). */
     val onPinShortcut: (gameName: String) -> Unit,
+    /** The Settings switch "Notify about new downloads" (issue #53). */
+    val onSetWatchDownloads: (Boolean) -> Unit,
 )
 
 /** The state holders of the tabs. */

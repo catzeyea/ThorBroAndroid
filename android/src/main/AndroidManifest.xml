@@ -18,6 +18,14 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!--
+      Opt-in "new downloads" notification (watch/DownloadWatchJob.kt, issue #53): POST_NOTIFICATIONS to show
+      it (asked only when the user turns the setting on), RECEIVE_BOOT_COMPLETED so Android can keep the
+      hourly check scheduled after a restart. Both unused while the setting is off (the default).
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!--
       Optional usage access (the user grants it in Settings): lets the restore dialog warn when the
       emulator is probably still open (saves/EmulatorRunning.kt). Without it everything works, only no warning.
     -->
@@ -115,6 +123,11 @@
           pinned shortcuts on this app's behalf, other apps can't reach it. Its own empty task
           (taskAffinity "") keeps it out of ThorBro's task and out of recent apps.
         -->
+        <service
+            android:name=".watch.DownloadWatchJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <activity
             android:name=".launch.GameShortcutActivity"
             android:exported="false"

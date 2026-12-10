@@ -120,6 +120,7 @@ Apps that use Android's own picker (`ACTION_OPEN_DOCUMENT`, or `ACTION_OPEN_DOCU
 
 ## Menu (Y)
 
+- **Settings → Notifications:** **Notify about new downloads** (off by default). Once an hour Android runs a short check of the file names in your default scan folder; if new game files or archives arrived (finished, not hidden, an extension one of your game folders knows), one notification "3 new games in Download. Sort them now?" opens the scan preview. Nothing is moved by itself, and there is no service that stays running. It needs All files access and the notification permission.
 - **Setup:** four steps to connect the PC, and **Animations** on or off (buttons and cards lifting on focus and sinking on A, thumbnail fade-in, menus popping in, smooth scrolling). Android's "Remove animations" turns them off as well.
 - **About:** app version, whether Moonlight and Tailscale are installed (with download links), profile details and the font license.
 - **How it works:** a short card per tab.
