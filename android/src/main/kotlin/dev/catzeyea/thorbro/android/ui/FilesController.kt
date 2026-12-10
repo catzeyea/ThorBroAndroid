@@ -26,6 +26,7 @@ import dev.catzeyea.thorbro.android.files.MoveOutcome
 import dev.catzeyea.thorbro.android.files.Protection
 import dev.catzeyea.thorbro.android.files.Renames
 import dev.catzeyea.thorbro.android.files.ScanPlanner
+import dev.catzeyea.thorbro.android.files.Unpacker
 import dev.catzeyea.thorbro.android.files.ScanTargets
 import dev.catzeyea.thorbro.android.files.ScanResult
 import dev.catzeyea.thorbro.android.files.SortOrder
@@ -93,9 +94,17 @@ sealed interface ScanState {
      * [selected]: the files switched on (only these move). [otherStorage]: files whose target is on
      * another storage (they are copied, checked and then deleted).
      */
-    data class Preview(val result: ScanResult, val selected: Set<File>, val otherStorage: Set<File>) : ScanState {
+    data class Preview(
+        val result: ScanResult,
+        val selected: Set<File>,
+        val otherStorage: Set<File>,
+        /** "Delete archive after extract" ticked: an archive that was unpacked goes to the Trash (off at first). */
+        val deleteArchives: Boolean = false,
+    ) : ScanState {
         val selectedItems get() = result.toMove.filter { it.file in selected }
-        val copies get() = selected.count { it in otherStorage }
+        val copies get() = selected.count { it in otherStorage && result.toMove.none { item -> item.file == it && item.extract } }
+        /** The preview has archives that will be unpacked (the option is only shown then). */
+        val hasExtract get() = selectedItems.any { it.extract }
     }
     data class Moving(val done: Int, val total: Int, val current: String, val copying: Boolean, val bytes: Long, val bytesTotal: Long, val stopping: Boolean) : ScanState
     data class Done(val moved: Int, val total: Int, val problems: List<String>, val stopped: Boolean, val log: MoveLog?) : ScanState
@@ -1012,7 +1021,7 @@ class FilesController(
                 val found = Storages.list(context)
                 val library = Libraries.find(found).firstOrNull()
                 val result = ScanPlanner.plan(folder, library, found.map { it.root }, scanTargets(), FileSystems::same)
-                val otherStorage = result.toMove.filter { !FileSystems.same(it.file, it.target!!) }.map { it.file }.toSet()
+                val otherStorage = result.toMove.filter { !it.extract && !FileSystems.same(it.file, it.target!!) }.map { it.file }.toSet()
                 ScanState.Preview(result, result.defaultSelection, otherStorage)
             }
             if (scan is ScanState.Scanning) scan = preview
@@ -1038,6 +1047,32 @@ class FilesController(
                     break
                 }
                 val target = item.target ?: continue
+                if (item.extract) {
+                    // An archive is unpacked into the target; the archive stays unless "delete archive" is ticked.
+                    scan = ScanState.Moving(index, items.size, "Unpacking ${item.file.name}", false, 0, item.size, stop.get())
+                    val result = withContext(Dispatchers.IO) {
+                        if (!logStarted) {
+                            log.begin(preview.result.folder, now)
+                            logStarted = true
+                        }
+                        Unpacker.extract(item.file, target, cancelled = stop::get).also { unpacked ->
+                            if (unpacked is Unpacker.Result.Done) {
+                                log.moved(MoveLog.Entry(item.file, unpacked.created, unpacked.bytes, copied = false, kind = MoveLog.Kind.Extract))
+                                if (preview.deleteArchives) {
+                                    val gone = trash.moveIn(item.file, roots)
+                                    trashProblem(gone)?.let { problems += "${item.file.name}: unpacked, but the archive could not go to the Trash ($it)" }
+                                }
+                            }
+                        }
+                    }
+                    when (result) {
+                        is Unpacker.Result.Done -> moved++
+                        is Unpacker.Result.NoSpace -> problems += "${item.file.name}: not enough space (needs ${FileNames.human(result.needed)}, ${FileNames.human(result.free)} free)"
+                        is Unpacker.Result.Failed -> problems += "${item.file.name}: ${result.reason}"
+                        Unpacker.Result.Cancelled -> stopped = true
+                    }
+                    continue
+                }
                 val copying = withContext(Dispatchers.IO) { !FileSystems.same(item.file, target) }
                 scan = ScanState.Moving(index, items.size, item.file.name, copying, 0, item.size, stop.get())
                 var reported = 0L
@@ -1072,6 +1107,12 @@ class FilesController(
         }
     }
 
+    /** Switches "Delete archive after extract" on or off (the archives go to the Trash, never straight to nothing). */
+    fun toggleDeleteArchives() {
+        val preview = scan as? ScanState.Preview ?: return
+        scan = preview.copy(deleteArchives = !preview.deleteArchives)
+    }
+
     /** Switches one file of the preview on or off. */
     fun toggle(file: File) {
         val preview = scan as? ScanState.Preview ?: return
@@ -1096,7 +1137,7 @@ class FilesController(
         // Which targets are on another storage (shown in the Move panel); the check reads the file system.
         scope.launch {
             val otherStorage = withContext(Dispatchers.IO) {
-                result.toMove.filter { !FileSystems.same(it.file, it.target!!) }.map { it.file }.toSet()
+                result.toMove.filter { !it.extract && !FileSystems.same(it.file, it.target!!) }.map { it.file }.toSet()
             }
             val current = scan as? ScanState.Preview ?: return@launch
             if (current.result === result) scan = current.copy(otherStorage = otherStorage)
@@ -1118,7 +1159,7 @@ class FilesController(
         scan = ScanState.Undoing
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                Undo.run(log, FileMover(sameStorage = FileSystems::same))
+                Undo.run(log, FileMover(sameStorage = FileSystems::same), trashExtracted = { trash.moveIn(it, roots, createdByBatch = true) is Trash.Result.Trashed })
             }
             scan = ScanState.Undone(result.restored, result.problems)
             refresh()

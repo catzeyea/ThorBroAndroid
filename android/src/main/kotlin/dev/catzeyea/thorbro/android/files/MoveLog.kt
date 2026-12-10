@@ -25,10 +25,12 @@ import java.util.Locale
  * - copy: `to` is a new copy of `from` (not undone: that would be a delete, Stage 4).
  * - mkdir: the batch created folder `to` (as the copy of folder `from`).
  * - rmdir: the batch removed the emptied source folder `from` after moving its contents to `to`.
+ * - extract: the archive `from` was unpacked; `to` is the folder (or the single file) it created.
+ *   Undo moves `to` to the Trash; the archive was never touched.
  */
 class MoveLog(val file: File) {
 
-    enum class Kind(val type: String) { Move("move"), Copy("copy"), Mkdir("mkdir"), Rmdir("rmdir") }
+    enum class Kind(val type: String) { Move("move"), Copy("copy"), Mkdir("mkdir"), Rmdir("rmdir"), Extract("extract") }
 
     data class Entry(val from: File, val to: File, val size: Long, val copied: Boolean, val kind: Kind = Kind.Move)
 
@@ -76,7 +78,7 @@ class MoveLog(val file: File) {
     val isUndone: Boolean get() = lines().any { it.str("type") == "undo" }
 
     /** A batch can be undone if it moved something (copies: [isCopyUndoable]). */
-    val isUndoable: Boolean get() = !isUndone && entries().any { it.kind == Kind.Move }
+    val isUndoable: Boolean get() = !isUndone && entries().any { it.kind == Kind.Move || it.kind == Kind.Extract }
 
     /** "move" or "copy" from the batch line (null in old logs, which only moved). */
     val op: String? get() = lines().firstOrNull { it.str("type") == "batch" }?.str("op")
@@ -141,7 +143,11 @@ object CopyUndo {
 object Undo {
     data class Result(val restored: Int, val problems: List<String>)
 
-    fun run(log: MoveLog, mover: FileMover, time: Long = System.currentTimeMillis()): Result {
+    /**
+     * [trashExtracted] puts what an unpacking created into the Trash (true = done); the default keeps
+     * it and says so, so nothing is ever deleted here.
+     */
+    fun run(log: MoveLog, mover: FileMover, time: Long = System.currentTimeMillis(), trashExtracted: (File) -> Boolean = { false }): Result {
         var restored = 0
         val problems = mutableListOf<String>()
         for (entry in log.entries().asReversed()) {
@@ -160,6 +166,9 @@ object Undo {
                         .onFailure { problems += "${entry.to.name}: folder kept (not empty)" }
                 }
                 MoveLog.Kind.Copy -> Unit
+                MoveLog.Kind.Extract -> if (entry.to.exists()) {
+                    if (trashExtracted(entry.to)) restored++ else problems += "${entry.to.name}: unpacked files kept (could not go to the Trash)"
+                }
             }
         }
         log.undone(time)

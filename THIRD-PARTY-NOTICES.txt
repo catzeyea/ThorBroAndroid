@@ -3,7 +3,8 @@ ThorBro Android - Third-party notices
 
 ThorBro itself is licensed under the MIT License, see the file LICENSE.
 
-The Android app (module "android") bundles the third-party files listed below.
+The Android app (module "android") bundles the third-party files listed below and the
+libraries named at the end of this file.
 
 Overview
 --------
@@ -117,3 +118,12 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Libraries (added by Gradle, not stored in this repository)
+-----------------------------------------------------------
+  - Apache Commons Compress 1.27.1 (and its dependencies Commons IO, Commons Lang,
+    Commons Codec): Apache License 2.0, https://commons.apache.org/proper/commons-compress/
+    Used to look into and unpack .7z archives in the scan.
+  - XZ for Java 1.10 (org.tukaani:xz): public domain, https://tukaani.org/xz/java.html
+    Used by Commons Compress for the LZMA/LZMA2 compression of .7z files.

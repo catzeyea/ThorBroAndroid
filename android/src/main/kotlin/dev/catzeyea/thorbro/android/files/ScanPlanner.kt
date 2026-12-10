@@ -40,6 +40,8 @@ data class ScanItem(
     val onByDefault: Boolean = target != null,
     /** Question group (lowercase name part) of a Switch file without title ID, else null. */
     val askGroup: String? = null,
+    /** An archive that is unpacked into [target] ([Unpacker]) instead of moved. */
+    val extract: Boolean = false,
 )
 
 data class ScanResult(
@@ -84,7 +86,8 @@ data class ScanResult(
  *   preview; an unsure guess (several systems fit) gets its best target but starts switched off.
  * - Files that are already in the folder they belong in are listed as "Already in place".
  * - In Azahar's data ([Protection.scanRefusal]) everything is listed in Review, nothing moves.
- * - .7z and .rar go to Review; a .zip only moves if the target system reads it packed.
+ * - .rar goes to Review. A .zip or .7z moves only if the target system reads it packed; otherwise it
+ *   is unpacked into the target ([ScanItem.extract], [Unpacker]) and the archive stays.
  * - Switch files without a title ID are asked: game, update or DLC ([ScanGroup.Ask]). Files whose
  *   name part before the first `[` or `(` is the same (ignoring case) share one question ([answer]).
  */
@@ -179,7 +182,7 @@ object ScanPlanner {
         val target = first?.target
         if (first != null && target != null && folders.isEmpty() && files.size >= 2 &&
             first.group in setOf(ScanGroup.Games, ScanGroup.Updates, ScanGroup.Dlc) &&
-            files.all { it.target == target && it.group == first.group && it.onByDefault } &&
+            files.all { it.target == target && it.group == first.group && it.onByDefault && !it.extract } &&
             sameStorage(dir, target)
         ) {
             val reason = "Folder with ${files.size} files: ${first.reason}"
@@ -206,12 +209,16 @@ object ScanPlanner {
         }
 
         val ext = FileNames.extOf(file.name)
-        if (ext == ".7z" || ext == ".rar") return item(ScanGroup.Review, "$ext archive: not looked into on the Thor")
+        if (ext == ".rar") return item(ScanGroup.Review, "$ext archive: not looked into on the Thor")
         if (library == null) return item(ScanGroup.Review, "No game library (ROMs folder) found")
 
         val guess = Classifier.classify(file, library)
         val system = guess.system ?: return item(ScanGroup.Review, guess.reason)
-        if (!guess.packedOk) {
+        val unpack = !guess.packedOk && Unpacker.supports(ext)
+        if (unpack && Unpacker.list(file) == null) {
+            return item(ScanGroup.Review, "Can't read $ext archive (damaged, or protected by a password)")
+        }
+        if (!guess.packedOk && !unpack) {
             return item(ScanGroup.Review, "${guess.reason}: extract it first (not done on the Thor)")
         }
         if (guess.askSwitch) {
@@ -225,7 +232,7 @@ object ScanPlanner {
         }
         val target = settingsTarget
             ?: if (guess.sub.isEmpty()) File(library.path, system) else File(File(library.path, system), guess.sub)
-        if (sameFolder(file.parentFile, target)) {
+        if (!unpack && sameFolder(file.parentFile, target)) {
             val where = if (settingsTarget != null) "your ${guess.switchKind?.let(::kindLabel)} folder (Settings)" else library.full(system)
             return item(ScanGroup.InPlace, "Already in $where")
         }
@@ -234,8 +241,9 @@ object ScanPlanner {
             SwitchKind.Dlc -> ScanGroup.Dlc
             else -> ScanGroup.Games
         }
-        val reason = if (settingsTarget != null) "${guess.reason} → your ${guess.switchKind?.let(::kindLabel)} folder (Settings)" else guess.reason
-        return ScanItem(file, size, modified, group, target, reason, onByDefault = guess.sure)
+        val where = if (settingsTarget != null) "${guess.reason} → your ${guess.switchKind?.let(::kindLabel)} folder (Settings)" else guess.reason
+        val reason = if (unpack) "$where · will be unpacked, the archive stays" else where
+        return ScanItem(file, size, modified, group, target, reason, onByDefault = guess.sure, extract = unpack)
     }
 
     private fun kindLabel(kind: SwitchKind) = when (kind) {

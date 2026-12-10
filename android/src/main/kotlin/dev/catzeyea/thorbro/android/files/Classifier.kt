@@ -35,8 +35,8 @@ data class Guess(
  *
  * Differences on the Thor (decisions for the Android app):
  * - Title IDs are also accepted between underscores (`_01007EF00011E800_`).
- * - Only `.zip` archives are looked into (java.util.zip). `.7z` and `.rar` are not classified here,
- *   the scan sends them to Review.
+ * - `.zip` and `.7z` archives are looked into ([Unpacker]); `.rar` is not classified here, the scan
+ *   sends it to Review.
  * - A 3DS `.cia` (also inside a .zip) never gets a system: it is installed in the emulator, not
  *   loaded from the ROMs folder, and updates and DLC are .cia files too (EmuDeck Azahar guide).
  * - A `CISO` header does not decide the system: PS2 and PSP both use .cso, so the extension does.
@@ -142,7 +142,7 @@ object Classifier {
 
     fun isTaggedBase(name: String): Boolean = name.contains("[BASE]", ignoreCase = true)
 
-    /** The file that is examined: the file itself, or for a .zip the largest file inside (by name only). */
+    /** The file that is examined: the file itself, or for a .zip / .7z the largest file inside (by name only). */
     private data class Probe(val file: File, val name: String, val ext: String, val archiveExt: String, val via: String)
 
     fun classify(file: File, lib: GameLibrary): Guess {
@@ -165,8 +165,8 @@ object Classifier {
 
     private fun probeFor(file: File): Probe {
         val ext = FileNames.extOf(file.name)
-        if (ext == ".zip") {
-            val inner = zipLargestEntry(file)
+        if (Unpacker.supports(ext)) {
+            val inner = Unpacker.largestEntry(file)
             if (inner != null) {
                 val innerExt = FileNames.extOf(inner)
                 // An archive inside an archive tells us nothing, keep looking at the outer one.

@@ -154,17 +154,26 @@ class ScanPlannerTest {
     }
 
     @Test
-    fun `7z, rar, zips that need extracting and folders stay in Review`() {
+    fun `rar and folders stay in Review`() {
         val lib = TestFiles.library(tmp.newFolder("sd"))
         val dl = tmp.newFolder("Download")
         TestFiles.file(dl, "TLOZ-BOTW-_Update160_.rar")
-        TestFiles.file(dl, "pack.7z")
-        TestFiles.zip(dl, "BotW (Update)_01007EF00011E800__US_.zip", mapOf("update.nsp" to 100))
         File(dl, "Some folder").mkdirs()
         val result = plan(dl, lib)
         result.items.forEach { assertEquals(it.file.name, ScanGroup.Review, it.group) }
-        assertTrue(result.item("BotW (Update)_01007EF00011E800__US_.zip").reason.contains("extract"))
         assertTrue(result.item("Some folder").reason.startsWith("Folder"))
+    }
+
+    @Test
+    fun `a zip that has to be unpacked becomes an extract item and the archive stays`() {
+        val lib = TestFiles.library(tmp.newFolder("sd"))
+        val dl = tmp.newFolder("Download")
+        TestFiles.zip(dl, "BotW (Update)_01007EF00011E800__US_.zip", mapOf("update.nsp" to 100))
+        val item = plan(dl, lib).items.single()
+        assertEquals(ScanGroup.Updates, item.group)
+        assertTrue(item.extract)
+        assertEquals(File(File(lib.path, "switch"), "update"), item.target)
+        assertTrue(item.reason.contains("unpacked"))
     }
 
     @Test
