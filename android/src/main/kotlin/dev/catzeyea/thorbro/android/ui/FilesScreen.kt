@@ -273,7 +273,8 @@ private fun previewLines(result: ScanResult): List<PreviewLine> {
         if (items.isEmpty()) continue
         val target = when (group) {
             ScanGroup.Review -> "stays in ${result.folder.name} (Review)"
-            ScanGroup.Mods -> "stays in ${result.folder.name} (not moved)"
+            ScanGroup.Mods -> items.mapNotNull { it.target }.distinct().takeIf { it.isNotEmpty() }
+                ?.joinToString(", ") { t -> t.path } ?: "stays in ${result.folder.name} (not moved)"
             ScanGroup.Skipped -> "ignored this time"
             ScanGroup.InPlace -> "nothing to do"
             else -> items.mapNotNull { it.target }.distinct().joinToString(", ") { t -> library?.let { relativeTarget(it.path, t) } ?: t.path }

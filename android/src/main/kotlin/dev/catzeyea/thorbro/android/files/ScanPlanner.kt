@@ -13,7 +13,7 @@ enum class ScanGroup(val title: String) {
     /** Recognized, and already in the folder it belongs in: nothing to do. */
     InPlace("Already in place"),
 
-    /** Mods and patches (ROM patches, Switch exefs patches): recognized, but nothing is moved yet. */
+    /** Mods and patches (ROM patches, Switch exefs patches): nothing moves, except a `.pchtxt` into the Mods folder set in Settings. */
     Mods("Mods & patches"),
 
     /** Unclear: stays where it is, nothing is moved. */
@@ -46,6 +46,8 @@ data class ScanResult(
     val folder: File,
     val library: GameLibrary?,
     val items: List<ScanItem>,
+    /** The Settings folders used for this scan, also for the answers to Switch questions. */
+    val targets: ScanTargets = ScanTargets.NONE,
 ) {
     /** Files that can be moved (each one can be switched on or off in the preview). */
     val toMove: List<ScanItem> get() = items.filter { it.target != null }
@@ -68,6 +70,9 @@ data class ScanResult(
  *   library itself and very full folders are not entered (Review). A whole folder only moves within
  *   one file system (a rename); else its files are listed one by one.
  * - Unfinished downloads (by name, or a size/time change while scanning) are skipped.
+ * - Switch updates and DLC go to the Update / DLC folder set in the Settings tab ([ScanTargets]), a
+ *   `.pchtxt` patch to the Mods folder (starts switched off); without those settings the old rules
+ *   apply (`switch/update`, mods stay).
  * - Saves, cheats, APKs and firmware are not guessed: they go to Review. Mods and patches are not
  *   guessed either: they get their own group, but nothing in it moves (target folders are not
  *   known yet).
@@ -120,12 +125,13 @@ object ScanPlanner {
         library: GameLibrary?,
         now: Long = System.currentTimeMillis(),
         stillGrowing: (File, Long, Long) -> Boolean = ::sampleAgain,
+        targets: ScanTargets = ScanTargets.NONE,
         sameStorage: (File, File) -> Boolean = { _, _ -> true },
     ): ScanResult {
         val items = entriesOf(folder).flatMap { entry ->
-            if (entry.isDirectory) planFolder(entry, library, now, stillGrowing, sameStorage) else listOf(planOne(entry, library, now, stillGrowing))
+            if (entry.isDirectory) planFolder(entry, library, now, stillGrowing, sameStorage, targets) else listOf(planOne(entry, library, now, stillGrowing, targets))
         }
-        return ScanResult(folder, library, items)
+        return ScanResult(folder, library, items, targets)
     }
 
     /**
@@ -136,13 +142,14 @@ object ScanPlanner {
         folder: File,
         library: GameLibrary?,
         roots: List<File>,
+        targets: ScanTargets = ScanTargets.NONE,
         sameStorage: (File, File) -> Boolean = { _, _ -> true },
     ): ScanResult {
-        val refusal = Protection.scanRefusal(folder, roots) ?: return plan(folder, library, sameStorage = sameStorage)
+        val refusal = Protection.scanRefusal(folder, roots) ?: return plan(folder, library, sameStorage = sameStorage, targets = targets)
         val items = entriesOf(folder).map { file ->
             ScanItem(file, if (file.isFile) file.length() else 0L, file.lastModified(), ScanGroup.Review, null, refusal)
         }
-        return ScanResult(folder, library, items)
+        return ScanResult(folder, library, items, targets)
     }
 
     private fun entriesOf(folder: File): List<File> =
@@ -155,6 +162,7 @@ object ScanPlanner {
         now: Long,
         stillGrowing: (File, Long, Long) -> Boolean,
         sameStorage: (File, File) -> Boolean,
+        targets: ScanTargets,
     ): List<ScanItem> {
         fun review(reason: String) = listOf(ScanItem(dir, 0L, dir.lastModified(), ScanGroup.Review, null, reason))
         if (dir.name.lowercase() in NEVER_ENTERED) return review("Folder: not looked into")
@@ -165,7 +173,7 @@ object ScanPlanner {
         if (children.isEmpty()) return review("Folder is empty")
         if (children.size > MAX_FOLDER_ENTRIES) return review("Folder with more than $MAX_FOLDER_ENTRIES entries: not looked into")
 
-        val files = children.filter { !it.isDirectory }.map { planOne(it, library, now, stillGrowing) }
+        val files = children.filter { !it.isDirectory }.map { planOne(it, library, now, stillGrowing, targets) }
         val folders = children.filter { it.isDirectory }
         val first = files.firstOrNull()
         val target = first?.target
@@ -182,7 +190,7 @@ object ScanPlanner {
             folders.map { ScanItem(it, 0L, it.lastModified(), ScanGroup.Review, null, "Folder inside a folder: not looked into ($inside)") }
     }
 
-    private fun planOne(file: File, library: GameLibrary?, now: Long, stillGrowing: (File, Long, Long) -> Boolean): ScanItem {
+    private fun planOne(file: File, library: GameLibrary?, now: Long, stillGrowing: (File, Long, Long) -> Boolean, targets: ScanTargets): ScanItem {
         val size = if (file.isFile) file.length() else 0L
         val modified = file.lastModified()
         fun item(group: ScanGroup, reason: String, target: File? = null) = ScanItem(file, size, modified, group, target, reason)
@@ -192,7 +200,10 @@ object ScanPlanner {
         if (now - modified in 0 until RECENT_MILLIS && stillGrowing(file, size, modified)) {
             return item(ScanGroup.Skipped, "Still being written")
         }
-        notGuessed(file.name)?.let { return item(it.group, it.reason) }
+        notGuessed(file.name)?.let { skipped ->
+            modsTarget(file, skipped, targets)?.let { return it }
+            return item(skipped.group, skipped.reason)
+        }
 
         val ext = FileNames.extOf(file.name)
         if (ext == ".7z" || ext == ".rar") return item(ScanGroup.Review, "$ext archive: not looked into on the Thor")
@@ -206,16 +217,47 @@ object ScanPlanner {
         if (guess.askSwitch) {
             return ScanItem(file, size, modified, ScanGroup.Ask, null, guess.reason, onByDefault = false, askGroup = askKey(file.name))
         }
-        val target = if (guess.sub.isEmpty()) File(library.path, system) else File(File(library.path, system), guess.sub)
-        if (file.parentFile?.absoluteFile?.normalize() == target.absoluteFile.normalize()) {
-            return item(ScanGroup.InPlace, "Already in ${library.full(system)}")
+        // A Switch update or DLC goes to the folder set in the Settings tab, if there is one.
+        val settingsTarget = when (guess.switchKind) {
+            SwitchKind.Update -> targets.update
+            SwitchKind.Dlc -> targets.dlc
+            else -> null
+        }
+        val target = settingsTarget
+            ?: if (guess.sub.isEmpty()) File(library.path, system) else File(File(library.path, system), guess.sub)
+        if (sameFolder(file.parentFile, target)) {
+            val where = if (settingsTarget != null) "your ${guess.switchKind?.let(::kindLabel)} folder (Settings)" else library.full(system)
+            return item(ScanGroup.InPlace, "Already in $where")
         }
         val group = when (guess.switchKind) {
             SwitchKind.Update -> ScanGroup.Updates
             SwitchKind.Dlc -> ScanGroup.Dlc
             else -> ScanGroup.Games
         }
-        return ScanItem(file, size, modified, group, target, guess.reason, onByDefault = guess.sure)
+        val reason = if (settingsTarget != null) "${guess.reason} → your ${guess.switchKind?.let(::kindLabel)} folder (Settings)" else guess.reason
+        return ScanItem(file, size, modified, group, target, reason, onByDefault = guess.sure)
+    }
+
+    private fun kindLabel(kind: SwitchKind) = when (kind) {
+        SwitchKind.Update -> "Update"
+        SwitchKind.Dlc -> "DLC"
+        SwitchKind.Game -> "Game"
+    }
+
+    private fun sameFolder(a: File?, b: File): Boolean = a?.absoluteFile?.normalize() == b.absoluteFile.normalize()
+
+    /**
+     * A Switch exefs patch (`.pchtxt`) goes to the Mods folder from the Settings tab, if one is set.
+     * It starts switched off: Eden expects `<mods>/<game>/exefs/`, so the user decides in the preview
+     * (other patch types, e.g. ROM patches `.ips`, fit other systems and stay put).
+     */
+    private fun modsTarget(file: File, skipped: NotGuessed, targets: ScanTargets): ScanItem? {
+        val mods = targets.mods ?: return null
+        if (skipped.group != ScanGroup.Mods || FileNames.extOf(file.name) != ".pchtxt") return null
+        val size = file.length()
+        val modified = file.lastModified()
+        if (sameFolder(file.parentFile, mods)) return ScanItem(file, size, modified, ScanGroup.InPlace, null, "Already in your Mods folder (Settings)")
+        return ScanItem(file, size, modified, ScanGroup.Mods, mods, "Switch patch (.pchtxt) → your Mods folder (Settings); check the game's folder there", onByDefault = false)
     }
 
     /**
@@ -257,7 +299,11 @@ object ScanPlanner {
                 return@map item.copy(group = ScanGroup.Ask, target = null, reason = Classifier.ASK_REASON, onByDefault = false)
             }
             val switchDir = File(library.path, switch)
-            val target = if (kind == SwitchKind.Game) switchDir else File(switchDir, "update")
+            val target = when (kind) {
+                SwitchKind.Game -> switchDir
+                SwitchKind.Update -> result.targets.update ?: File(switchDir, "update")
+                SwitchKind.Dlc -> result.targets.dlc ?: File(switchDir, "update")
+            }
             if (item.file.parentFile?.absoluteFile?.normalize() == target.absoluteFile.normalize()) {
                 return@map item.copy(group = ScanGroup.InPlace, target = null, reason = "Already in ${library.full(switch)}", onByDefault = false)
             }
