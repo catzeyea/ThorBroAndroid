@@ -105,6 +105,7 @@ The Thor's side of ThorBro on the PC:
 - **Connection:** whether a PC is connected by USB, whether USB debugging and wireless debugging are on, and the PC of the stream profile. With USB debugging off, a card explains how to switch it on and opens Developer options.
 - **Last moves:** the last four scans and pastes from `ThorBro/logs`. **Undo newest** puts back the files of the newest scan or cut that is not undone yet, after asking (**B** cancels the question). Nothing is overwritten; a file whose old place is taken stays. Copies are only undone in Files right after pasting.
 - **Save backups:** how many games have backups, how many there are, and the newest.
+- **Setup backup:** **Back up or restore setup** opens a list of the ES-DE folders (gamelists and favorites, collections, settings, custom systems; ticked) and the settings folders of installed emulators (not ticked) that exist on this Thor. **Back up** writes one zip to `ThorBro/SetupBackups` in the same format as the PC app, so each app can restore the other's backups. Restoring a zip shows first, per folder, how many files are new, changed or look the same; it then saves the current state of exactly those folders as another zip and merges: files from the zip replace files with the same name, files only on the Thor stay, nothing is deleted. Saves, covers and videos are not part of it.
 - **Updates:** the installed version. The app does not check for updates itself; ThorBro on the PC tells you when a new version is out, and **Latest release** opens the release page.
 
 ## Picking files for other apps
@@ -120,6 +121,7 @@ Apps that use Android's own picker (`ACTION_OPEN_DOCUMENT`, or `ACTION_OPEN_DOCU
 
 ## Menu (Y)
 
+- **Settings → Notifications:** **Notify about new downloads** (off by default). Once an hour Android runs a short check of the file names in your default scan folder; if new game files or archives arrived (finished, not hidden, an extension one of your game folders knows), one notification "3 new games in Download. Sort them now?" opens the scan preview. Nothing is moved by itself, and there is no service that stays running. It needs All files access and the notification permission.
 - **Setup:** four steps to connect the PC, and **Animations** on or off (buttons and cards lifting on focus and sinking on A, thumbnail fade-in, menus popping in, smooth scrolling). Android's "Remove animations" turns them off as well.
 - **About:** app version, whether Moonlight and Tailscale are installed (with download links), profile details and the font license.
 - **How it works:** a short card per tab.

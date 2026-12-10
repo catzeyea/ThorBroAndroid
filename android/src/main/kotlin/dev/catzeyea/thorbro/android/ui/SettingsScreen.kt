@@ -71,6 +71,25 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
             }
         }
         Column(
+            Modifier.fillMaxWidth().panel(ThorShapes.SetupCards[2], shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
+            verticalArrangement = Arrangement.spacedBy(6.du),
+        ) {
+            Text("Notifications", style = ThorType.style(22, FontWeight.Bold, lineHeight = 1.2f))
+            Text(
+                "Once an hour ThorBro looks at the names of the files in your default scan folder (Download unless you changed it). " +
+                    "If new games arrived it shows one notification that opens the scan preview. Nothing is moved by itself. " +
+                    "Needs All files access and the notification permission.",
+                style = ThorType.small(),
+            )
+            ListRow(
+                "Notify about new downloads",
+                onActivate = { actions.onSetWatchDownloads(!settings.watchDownloads) },
+                trailing = if (settings.watchDownloads) "on" else "off",
+                selected = settings.watchDownloads,
+                titleSize = 18,
+            )
+        }
+        Column(
             Modifier.fillMaxWidth().panel(ThorShapes.SetupCards[1], shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
             verticalArrangement = Arrangement.spacedBy(6.du),
         ) {
