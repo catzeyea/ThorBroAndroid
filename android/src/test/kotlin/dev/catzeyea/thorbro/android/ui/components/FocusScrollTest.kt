@@ -24,8 +24,8 @@ class FocusScrollTest {
 
     @Test
     fun smallContainerUsesWhatRoomThereIs() {
-        // 80 px container, 60 px row: 10 px room on each side at most.
-        assertEquals(10f, FocusScroll.scrollDistance(offset = 30f, size = 60f, containerSize = 80f), 0f)
+        // 80 px container, 60 px row: 10 px room on each side at most, so the row ends up at offset 10.
+        assertEquals(20f, FocusScroll.scrollDistance(offset = 30f, size = 60f, containerSize = 80f), 0f)
     }
 
     @Test
