@@ -44,6 +44,13 @@ class ThorBroController(
     private val logDir = File(internal, "ThorBro/logs")
     private val backupRoot = File(internal, "ThorBro/SaveBackups")
 
+    /** "Receive from PC" over Wi-Fi (issue #52). Off until started in the ThorBro tab. */
+    val receive = dev.catzeyea.thorbro.android.receive.ReceiveController(
+        context,
+        appVersion = { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?" },
+        notify = notify,
+    )
+
     var adb by mutableStateOf(AdbState(null, null))
         private set
     var history by mutableStateOf<List<MoveHistory.Batch>>(emptyList())

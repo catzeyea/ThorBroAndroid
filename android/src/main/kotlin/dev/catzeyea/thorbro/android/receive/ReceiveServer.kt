@@ -1,0 +1,206 @@
+package dev.catzeyea.thorbro.android.receive
+
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.SocketTimeoutException
+import java.net.URLDecoder
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * "Receive files from the PC over Wi-Fi" (issue #52): a tiny HTTP server, off by default, started by
+ * the user. Protocol: docs/RECEIVE-PROTOCOL.md. Pure JDK (no Android classes), so it is unit-tested.
+ *
+ * Safety: only clients on the local network (private, link-local or loopback addresses) are served;
+ * every request but `GET /ping` needs the pairing [code]; after [MAX_FAILURES] wrong codes the server
+ * answers 429 to everyone until it is restarted (a new code); files never overwrite (a taken name gets
+ * `name (2).ext`); a file is written as `.thorbro-part` and renamed when complete; names and folders
+ * cannot leave [destination].
+ */
+class ReceiveServer(
+    private val destination: File,
+    val code: String,
+    private val appVersion: String,
+    private val onReceived: (name: String, bytes: Long) -> Unit = { _, _ -> },
+    /** Test hook: replaces the "is this client on the LAN" check. */
+    private val isLocal: (InetAddress) -> Boolean = ::isLocalAddress,
+) {
+    companion object {
+        const val API = 1
+        const val MAX_FAILURES = 5
+        const val PART_SUFFIX = ".thorbro-part"
+        private const val MAX_HEADER = 16 * 1024
+        private const val TIMEOUT_MS = 30_000
+
+        fun isLocalAddress(address: InetAddress): Boolean =
+            address.isLoopbackAddress || address.isSiteLocalAddress || address.isLinkLocalAddress ||
+                // IPv6 unique local addresses (fc00::/7)
+                (address.address.size == 16 && (address.address[0].toInt() and 0xFE) == 0xFC)
+
+        /** A file name without folders or tricks; null when nothing usable is left. */
+        fun cleanName(raw: String): String? {
+            val name = raw.replace('\\', '/').substringAfterLast('/').trim().trimEnd('.', ' ')
+            if (name.isEmpty() || name == "." || name == ".." || name.any { it.code < 32 } || name.length > 200) return null
+            if (name.endsWith(PART_SUFFIX)) return null
+            return name
+        }
+
+        /** A relative folder below the destination ("switch/update"); null if it tries to leave it or is invalid. Empty = no folder. */
+        fun cleanDir(raw: String?): List<String>? {
+            if (raw.isNullOrBlank()) return emptyList()
+            val parts = raw.replace('\\', '/').split('/').filter { it.isNotBlank() }
+            if (parts.any { it == "." || it == ".." || it.any { c -> c.code < 32 } || it.length > 200 }) return null
+            return parts.map { it.trim() }
+        }
+
+        /** [name] if free in [dir], else `name (2).ext`, `name (3).ext`, ... (same rule as Paste in Files). */
+        fun freeName(dir: File, name: String): String {
+            if (!File(dir, name).exists()) return name
+            val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+            val stem = name.substring(0, dot)
+            val ext = name.substring(dot)
+            var n = 2
+            while (File(dir, "$stem ($n)$ext").exists()) n++
+            return "$stem ($n)$ext"
+        }
+    }
+
+    private var socket: ServerSocket? = null
+    private val pool = Executors.newCachedThreadPool()
+    private val failures = AtomicInteger(0)
+
+    @Volatile
+    var running = false
+        private set
+
+    /** Starts listening on [port] (0 = any free port) and returns the port. */
+    fun start(port: Int = 0): Int {
+        val server = ServerSocket(port)
+        socket = server
+        running = true
+        pool.execute {
+            while (running) {
+                val client = try { server.accept() } catch (e: IOException) { break }
+                pool.execute { handle(client) }
+            }
+        }
+        return server.localPort
+    }
+
+    fun stop() {
+        running = false
+        runCatching { socket?.close() }
+        pool.shutdownNow()
+    }
+
+    private class Request(val method: String, val path: String, val query: Map<String, String>, val headers: Map<String, String>)
+
+    private fun handle(client: Socket) {
+        client.use {
+            it.soTimeout = TIMEOUT_MS
+            val out = it.getOutputStream()
+            try {
+                if (!isLocal(it.inetAddress)) return respond(out, 403, "Only the local network is allowed")
+                val input = it.getInputStream()
+                val request = readRequest(input) ?: return respond(out, 400, "Bad request")
+                route(request, input, out)
+            } catch (e: SocketTimeoutException) {
+                runCatching { respond(out, 408, "Timeout") }
+            } catch (e: IOException) {
+                // the client went away
+            }
+        }
+    }
+
+    private fun route(request: Request, input: InputStream, out: OutputStream) {
+        if (request.method == "GET" && request.path == "/ping") {
+            return respond(out, 200, """{"app":"ThorBro","api":$API,"version":${json(appVersion)}}""")
+        }
+        if (failures.get() >= MAX_FAILURES) return respond(out, 429, "Too many wrong codes. Restart receiving on the Thor.")
+        if (request.headers["x-thorbro-code"] != code) {
+            failures.incrementAndGet()
+            return respond(out, 401, "Wrong code")
+        }
+        when {
+            request.method == "GET" && request.path == "/info" ->
+                respond(out, 200, """{"api":$API,"freeBytes":${destination.usableSpace}}""")
+            request.method == "PUT" && request.path == "/upload" -> upload(request, input, out)
+            else -> respond(out, 404, "Not found")
+        }
+    }
+
+    private fun upload(request: Request, input: InputStream, out: OutputStream) {
+        val name = cleanName(request.query["name"].orEmpty()) ?: return respond(out, 400, "Missing or invalid name")
+        val dirParts = cleanDir(request.query["dir"]) ?: return respond(out, 400, "Invalid dir")
+        val length = request.headers["content-length"]?.toLongOrNull()?.takeIf { it >= 0 } ?: return respond(out, 411, "Content-Length required")
+        val folder = dirParts.fold(destination) { dir, part -> File(dir, part) }
+        if (!folder.isDirectory && !folder.mkdirs()) return respond(out, 500, "Can't create the folder")
+        if (folder.usableSpace < length) return respond(out, 507, "Not enough space")
+
+        // Reserve a free name, write to a part file, rename when complete.
+        val finalName = synchronized(this) { freeName(folder, name).also { File(folder, it + PART_SUFFIX).createNewFile() } }
+        val part = File(folder, finalName + PART_SUFFIX)
+        var written = 0L
+        try {
+            BufferedOutputStream(part.outputStream()).use { file ->
+                val buffer = ByteArray(64 * 1024)
+                while (written < length) {
+                    val n = input.read(buffer, 0, minOf(buffer.size.toLong(), length - written).toInt())
+                    if (n < 0) throw IOException("The connection ended after $written of $length bytes")
+                    file.write(buffer, 0, n)
+                    written += n
+                }
+            }
+        } catch (e: IOException) {
+            part.delete()
+            throw e
+        }
+        val target = File(folder, finalName)
+        if (target.exists() || !part.renameTo(target)) {
+            part.delete()
+            return respond(out, 500, "Can't save the file")
+        }
+        onReceived(finalName, written)
+        respond(out, 201, """{"saved":${json(finalName)},"bytes":$written}""")
+    }
+
+    private fun readRequest(input: InputStream): Request? {
+        val head = StringBuilder()
+        while (head.length < MAX_HEADER) {
+            val b = input.read()
+            if (b < 0) return null
+            head.append(b.toChar())
+            if (head.endsWith("\r\n\r\n")) break
+        }
+        if (!head.endsWith("\r\n\r\n")) return null
+        val lines = head.toString().split("\r\n")
+        val parts = lines.first().split(" ")
+        if (parts.size < 3) return null
+        val target = parts[1]
+        val path = target.substringBefore('?')
+        val query = target.substringAfter('?', "").split('&').filter { it.isNotEmpty() }.associate {
+            val key = URLDecoder.decode(it.substringBefore('='), "UTF-8")
+            val value = URLDecoder.decode(it.substringAfter('=', ""), "UTF-8")
+            key to value
+        }
+        val headers = lines.drop(1).filter { ':' in it }.associate { it.substringBefore(':').trim().lowercase() to it.substringAfter(':').trim() }
+        return Request(parts[0], path, query, headers)
+    }
+
+    private fun respond(out: OutputStream, status: Int, body: String) {
+        val text = if (body.startsWith("{")) body else """{"error":${json(body)}}"""
+        val bytes = text.toByteArray()
+        val reason = mapOf(200 to "OK", 201 to "Created", 400 to "Bad Request", 401 to "Unauthorized", 403 to "Forbidden", 404 to "Not Found", 408 to "Request Timeout", 411 to "Length Required", 429 to "Too Many Requests", 500 to "Internal Server Error", 507 to "Insufficient Storage")[status] ?: ""
+        out.write("HTTP/1.1 $status $reason\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+        out.write(bytes)
+        out.flush()
+    }
+
+    private fun json(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\""
+}

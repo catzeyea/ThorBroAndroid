@@ -48,7 +48,7 @@ import java.util.Date
  * Undo, the save backups, and the version with how updates work. Text-only cards are focusable so
  * the D-pad can scroll; B cancels a pending Undo question.
  */
-/** The user guide with troubleshooting on GitHub (the app has no internet access itself; the link opens the browser). */
+/** The user guide with troubleshooting on GitHub (the link opens the browser). */
 private const val GUIDE_URL = "https://github.com/catzeyea/ThorBroAndroid/blob/main/docs/GUIDE.md"
 
 @Composable
@@ -95,6 +95,9 @@ fun ThorBroScreen(state: AppUiState, controller: ThorBroController, entry: Focus
             Card("Updates", ThorShapes.SetupCards[0], modifier = Modifier.entrance(3)) {
                 UpdateInfo(state.appVersion, actions.onOpenUrl)
             }
+            Card("Receive from PC", ThorShapes.SetupCards[2], modifier = Modifier.entrance(4)) {
+                ReceiveCard(controller.receive)
+            }
             Card("Setup assistant", ThorShapes.SetupCards[1], modifier = Modifier.entrance(4)) {
                 Text("Files access, game library, Moonlight and pairing in one pass. You can run it again any time.", style = ThorType.body())
                 ThorButton("Open setup assistant", { actions.onOpenSubScreen(dev.catzeyea.thorbro.android.ui.navigation.SubScreen.FirstRun) }, kind = ButtonKind.Small, fontSize = 14)
@@ -111,6 +114,32 @@ fun ThorBroScreen(state: AppUiState, controller: ThorBroController, entry: Focus
                 }
             }
         }
+    }
+}
+
+/**
+ * "Receive from PC" (issue #52). Off by default. While on: the pairing code, the address to type into
+ * ThorBro on the PC if it does not find the Thor itself, and the last files. Same Wi-Fi only.
+ */
+@Composable
+private fun ReceiveCard(receive: dev.catzeyea.thorbro.android.receive.ReceiveController) {
+    val state = receive.state
+    if (state == null) {
+        Text(
+            "Let ThorBro on the PC send files to the Thor over Wi-Fi, without adb. Off until you start it, only on your own network, " +
+                "and it stops when you close the app.",
+            style = ThorType.body(),
+        )
+        ThorButton("Start receiving", receive::start, kind = ButtonKind.Small, fontSize = 14)
+    } else {
+        Column {
+            InfoRow("Code", state.code)
+            InfoRow("Address", state.addresses.firstOrNull()?.let { "$it:${state.port}" } ?: "port ${state.port}")
+            InfoRow("Saves to", state.folder, divider = false)
+        }
+        Text("Enter the code in ThorBro on the PC. Files never replace existing ones.", style = ThorType.small())
+        state.received.forEach { Text("✓ $it", style = ThorType.small()) }
+        ThorButton("Stop receiving", receive::stop, kind = ButtonKind.Small, fontSize = 14)
     }
 }
 

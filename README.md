@@ -38,7 +38,7 @@ adb shell cmd package compile -m speed-profile -f dev.catzeyea.thorbro
 
 Without it, tab switches can stutter until Android compiles the app by itself.
 
-**Updates:** the app does not go online. ThorBro on the PC tells you when a new version is out; **About → Updates** and the **ThorBro** tab show the installed version and opens the release page. Install an update the same way.
+**Updates:** the app does not check for updates itself. ThorBro on the PC tells you when a new version is out; **About → Updates** and the **ThorBro** tab show the installed version and opens the release page. Install an update the same way.
 
 If Android rejects an update because of its signature, uninstall the old app first. This deletes the stored stream profile, so send it again from ThorBro. Save backups in `ThorBro/SaveBackups` stay.
 
@@ -66,7 +66,7 @@ Touch works too: tap to open, long-press to mark a file, and use **Up** and **Ac
 
 ## Safety and privacy
 
-- The app has no `INTERNET` permission. Its one special permission is "All files access".
+- The `INTERNET` permission is only for **Receive from PC** (ThorBro tab): an opt-in server on your own Wi-Fi, off until you start it, protected by a pairing code ([protocol](docs/RECEIVE-PROTOCOL.md)). The app makes no connections to the internet. Its one special permission is "All files access".
 - Scan, Paste and Rename never overwrite a file. Restoring a save replaces it, after backing up the current one.
 - **Move to Trash** asks first. **Empty trash** deletes for good.
 - The stream profile, pins and settings stay in the app's private storage. Logs, save backups and the Trash are in `ThorBro` folders on your storage.

@@ -6,10 +6,16 @@
   Permissions: only "All files access" (MANAGE_EXTERNAL_STORAGE), for the Files and Saves tabs.
   The user grants it in Settings (the app opens that page). The Thor firmware lets apps read and
   write shared storage without it, but a firmware update could change that.
-  The app does not use the network itself (Moonlight does the streaming), so it does not need INTERNET.
+  INTERNET (and the network state) only for "Receive from PC" (receive/ReceiveServer.kt): an opt-in
+  server on the local network, off until the user starts it in the ThorBro tab. The app makes no
+  outgoing connections itself (Moonlight does the streaming).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Receive from PC (issue #52): local server and mDNS announcement. Nothing runs until the user starts it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Not for the Play Store (sideloaded app), hence ScopedStorage is ignored for lint. -->
     <uses-permission

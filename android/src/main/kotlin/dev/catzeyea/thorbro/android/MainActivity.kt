@@ -186,6 +186,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (::controllers.isInitialized) controllers.thorbro.receive.shutdown()
         usbReceiver?.let { unregisterReceiver(it) }
         usbReceiver = null
         super.onDestroy()
