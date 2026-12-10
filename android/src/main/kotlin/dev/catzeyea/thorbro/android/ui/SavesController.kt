@@ -216,6 +216,22 @@ class SavesController(
         }
     }
 
+    /**
+     * X on the console cards (issue #50): backs up every save of every detected emulator in one run,
+     * with one summary at the end ([backUpMany]). Saves that can't be backed up (an empty or unreadable
+     * memory card) are left out; the message says how many.
+     */
+    fun backUpAll() {
+        if (busy) return
+        val (usable, skipped) = all.partition { it.backUpNote == null }
+        if (usable.isEmpty()) {
+            notify(if (skipped.isEmpty()) "No saves found to back up." else "Nothing can be backed up right now (${skipped.size} skipped).", skipped.isNotEmpty())
+            return
+        }
+        notify("Backing up ${usable.size} ${if (usable.size == 1) "save" else "saves"} …", false)
+        backUpMany(usable)
+    }
+
     /** X on [entry]: marks or unmarks it. A card that can't be backed up isn't marked; a short message says why. */
     fun toggleMark(entry: SaveEntry) {
         val refusal = markRefusal(entry)
