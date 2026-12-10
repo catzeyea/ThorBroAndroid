@@ -7,6 +7,8 @@ How it was checked: reading the code, running the unit tests and debug lint on a
 - **Confirmed:** shown by the evidence in the notes.
 - **Not checked:** could not be verified this way.
 
+The step-by-step list for checking the rows below on a Thor is [DEVICE-TESTS.md](DEVICE-TESTS.md).
+
 ## Tests and lint
 
 - Unit tests (`:android:testDebugUnitTest`): all passed.
