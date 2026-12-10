@@ -81,6 +81,9 @@ class MainActivity : ComponentActivity() {
         /** Key for the selected tab in the saved instance state. */
         private const val STATE_TAB = "selected_tab"
 
+        /** Extra that makes the app open on the tab with this [AppTab] name ("Settings"). */
+        const val EXTRA_OPEN_TAB = "open_tab"
+
         /** The font license shipped in the APK (src/main/assets), shown from About. */
         private const val FONT_LICENSE_ASSET = "licenses/JetBrainsMono-OFL.txt"
     }
@@ -262,6 +265,11 @@ class MainActivity : ComponentActivity() {
 
     /** If the Intent carries a profile, validate it and save it. A normal app start has no extra. */
     private fun handleIncomingIntent(intent: Intent?) {
+        // The picker's "Open Settings" starts the app on a tab (see pick/PickFlowScreen.kt).
+        intent?.getStringExtra(EXTRA_OPEN_TAB)?.let {
+            selectedTab = AppTab.fromName(it)
+            intent.removeExtra(EXTRA_OPEN_TAB)
+        }
         val encoded = intent?.getStringExtra(EXTRA_PROFILE_B64) ?: return
         // Remove the extra, so the same profile is not imported again later from this Intent.
         intent.removeExtra(EXTRA_PROFILE_B64)
