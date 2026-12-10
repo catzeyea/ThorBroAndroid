@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity() {
             health = HealthController(applicationContext),
             files = FilesController(applicationContext, lifecycleScope, ::showNotice),
             saves = SavesController(applicationContext, lifecycleScope, settings, ::showNotice),
-            thorbro = ThorBroController(applicationContext, lifecycleScope, ::showNotice),
+            thorbro = ThorBroController(applicationContext, lifecycleScope, ::showNotice, settings),
             gameFolders = GameFoldersController(applicationContext, lifecycleScope, ::showNotice),
             settings = settings,
         )
@@ -408,6 +408,7 @@ class MainActivity : ComponentActivity() {
 
     /** A short message in the hint bar, in the app's own font (instead of a system Toast). */
     private fun showNotice(text: String, isError: Boolean) {
+        if (isError) dev.catzeyea.thorbro.android.support.RecentErrors.add(text)
         uiState = uiState.copy(notice = Notice(text, isError, id = SystemClock.uptimeMillis()))
     }
 

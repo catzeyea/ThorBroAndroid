@@ -92,6 +92,14 @@ fun ThorBroScreen(state: AppUiState, controller: ThorBroController, entry: Focus
             Card("Updates", ThorShapes.SetupCards[0], modifier = Modifier.entrance(3)) {
                 UpdateInfo(state.appVersion, actions.onOpenUrl)
             }
+            Card("Debug info", ThorShapes.SetupCards[3], modifier = Modifier.entrance(4)) {
+                Text(
+                    "Something not working? Copy a short technical summary (versions, permissions, found console folders, " +
+                        "last errors) for a bug report. No file names or personal data.",
+                    style = ThorType.body(),
+                )
+                ThorButton("Copy debug info", controller::copyDebugInfo, kind = ButtonKind.Small, fontSize = 14)
+            }
         }
     }
 }
