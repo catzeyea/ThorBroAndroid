@@ -19,8 +19,7 @@ object YuzuNand {
      */
     fun userFolders(appData: File, label: String, notes: MutableList<String>): List<File> {
         val config = runCatching { File(appData, "files/config/config.ini").readText() }.getOrNull()
-        val nand = config?.let { iniValue(it, "Data%20Storage", "nand_directory") }?.let(::File)?.takeIf { it.isDirectory }
-            ?: File(appData, "files/nand")
+        val nand = nandFolder(appData)
         val index = config?.let { iniValue(it, "System", "current_user") }?.toIntOrNull()
         val user = runCatching { File(nand, PROFILES_DAT).readBytes() }.getOrNull()?.let { userFolder(it, index) }
         val deviceSaves = File(nand, DEVICE_SAVES)
@@ -28,6 +27,13 @@ object YuzuNand {
         // Fallback: profiles.dat not readable. Use every user folder (as before) and say so.
         notes += "$label: couldn't read profiles.dat, so the saves of every user folder are shown."
         return deviceSaves.listFiles().orEmpty().filter { it.isDirectory }
+    }
+
+    /** The NAND folder: `nand_directory` of the emulator's config.ini if that folder exists, else `files/nand`. */
+    fun nandFolder(appData: File): File {
+        val config = runCatching { File(appData, "files/config/config.ini").readText() }.getOrNull()
+        return config?.let { iniValue(it, "Data%20Storage", "nand_directory") }?.let(::File)?.takeIf { it.isDirectory }
+            ?: File(appData, "files/nand")
     }
 
     /** Value of `key=` in an ini file inside `[section]`; empty values count as missing (as on the PC). */

@@ -14,6 +14,7 @@ import dev.catzeyea.thorbro.android.files.Libraries
 import dev.catzeyea.thorbro.android.saves.Backup
 import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.Emulators
+import dev.catzeyea.thorbro.android.saves.Requirements
 import dev.catzeyea.thorbro.android.saves.GameNames
 import dev.catzeyea.thorbro.android.saves.RomHeaderNames
 import dev.catzeyea.thorbro.android.saves.SaveBackups
@@ -96,6 +97,9 @@ class SavesController(
     /** Message when nothing can be listed (e.g. Android/data not readable). */
     var problem by mutableStateOf<String?>(null)
         private set
+    /** Missing BIOS, firmware and keys of the installed emulators ([Requirements], issue #51). */
+    var missingFiles by mutableStateOf<List<Requirements.Missing>>(emptyList())
+        private set
     /** Fallbacks used while looking for saves (e.g. profiles.dat not readable). */
     var notes by mutableStateOf<List<String>>(emptyList())
         private set
@@ -123,6 +127,7 @@ class SavesController(
             browse = browse.prune(consoles)
             problem = result.problem
             notes = result.notes
+            missingFiles = result.missing
             coverFiles = result.covers
             loading = false
         }
@@ -134,6 +139,7 @@ class SavesController(
         val notes: List<String>,
         val covers: Map<String, CoverRef>,
         val installed: List<EmulatorSpec> = emptyList(),
+        val missing: List<Requirements.Missing> = emptyList(),
     )
 
     private fun load(): Loaded {
@@ -162,7 +168,8 @@ class SavesController(
             val rom = save.rom ?: roms[save.emulator.system to save.emulator.names]?.get(save.titleId)
             index.find(listOf(save.emulator.system), rom, save.titleId)?.let { save.key to CoverRef(it, this.covers.key(it)) }
         }.toMap()
-        return Loaded(groups, null, scan.notes, covers, scan.installed)
+        val missing = groups.flatMap { Requirements.check(it.emulator, androidData) }
+        return Loaded(groups, null, scan.notes, covers, scan.installed, missing)
     }
 
     /** File names in the [system] folders of all [libraries], in library order. */
