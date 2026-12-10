@@ -103,3 +103,18 @@ Extra checks:
 | 7.1 | In Eden choose a file (e.g. install update), pick ThorBro | Opens in the Switch library folder, A returns the file | ☐ |
 | 7.2 | Pick several files (if the app allows) | All are returned | ☐ |
 | 7.3 | Folder pick (document tree) | ThorBro appears as a place in Android's picker | ☐ |
+
+## 8. Both Thor screens
+
+The Thor has a second (bottom) screen. `MainActivity` is resizable and handles size, density and keyboard changes itself, so moving it between the screens or resizing it should not restart the app. None of this has been tried on the device.
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| 8.1 | Start ThorBro on the top screen, then move it to the bottom screen (task switcher / drag, depending on the Thor's launcher) | The app keeps its tab, folder and scroll position; no restart, no crash | ☐ |
+| 8.2 | Start ThorBro directly on the bottom screen | Layout fits the smaller, differently shaped window; nothing is cut off, hint bar visible | ☐ |
+| 8.3 | Use every tab by touch only on the bottom screen | All actions reachable, touch targets large enough | ☐ |
+| 8.4 | Run a game on the top screen, use ThorBro on the bottom screen | ThorBro works normally; the game keeps running and keeps its input | ☐ |
+| 8.5 | With a controller connected, move ThorBro between the screens | The focus ring stays on the same element (or the first one) and the D-pad still works | ☐ |
+| 8.6 | Resize the window (split view / freeform if the launcher offers it) | Layout re-flows live; no state is lost | ☐ |
+| 8.7 | Open a dialog (e.g. a restore dialog), then change the display | The dialog stays open and usable | ☐ |
+| 8.8 | Open ThorBro as a file picker (section 7) on the bottom screen | The picker layout fits and returns the file | ☐ |
