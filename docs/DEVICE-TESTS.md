@@ -12,6 +12,8 @@ Legend: ☐ not run · ✅ pass · ❌ fail.
 | 0.2 | Start the app | Start tab shows battery, storage, CPU; no crash | ☐ |
 | 0.3 | Open the Menu (Y), choose **Allow all files access** | Android settings page opens; after allowing and coming back the banner is gone | ☐ |
 | 0.4 | Launcher icon in iiSU / default launcher | Themed (monochrome) icon looks right | ☐ |
+| 0.5 | Settings tab → **Notify about new downloads** on (allow notifications), then download a game file into the default scan folder and wait up to an hour (or run `adb shell cmd jobscheduler run -f dev.catzeyea.thorbro 5300`) | One notification "N new games in Download. Sort them now?"; tapping it opens the scan preview | ☐ |
+| 0.6 | Same with the switch off, or without All files access | No notification | ☐ |
 
 ## 1. Controls and layout
 

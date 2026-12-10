@@ -58,6 +58,7 @@ import dev.catzeyea.thorbro.android.ui.navigation.KeyRouter
 import dev.catzeyea.thorbro.android.ui.navigation.NavCommand
 import dev.catzeyea.thorbro.android.ui.SetupBackupController
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
+import dev.catzeyea.thorbro.android.watch.DownloadWatchJob
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
 import dev.catzeyea.thorbro.android.files.ScanTargets
@@ -86,6 +87,9 @@ class MainActivity : ComponentActivity() {
 
         /** Extra that makes the app open on the tab with this [AppTab] name ("Settings"). */
         const val EXTRA_OPEN_TAB = "open_tab"
+        /** Set by the "new downloads" notification: the folder to scan (opens the scan preview). */
+        const val EXTRA_SCAN_FOLDER = "scan_folder"
+        private const val REQUEST_NOTIFICATIONS = 53
 
         /** The font license shipped in the APK (src/main/assets), shown from About. */
         private const val FONT_LICENSE_ASSET = "licenses/JetBrainsMono-OFL.txt"
@@ -169,6 +173,7 @@ class MainActivity : ComponentActivity() {
             onOpenFile = ::openFile,
             onOpenDeveloperOptions = ::openDeveloperOptions,
             onPinShortcut = ::pinShortcut,
+            onSetWatchDownloads = ::setWatchDownloads,
         )
         setContent {
             ThorBroApp(
@@ -263,6 +268,23 @@ class MainActivity : ComponentActivity() {
         uiState = uiState.copy(subScreens = uiState.subScreens + screen)
     }
 
+    /**
+     * The Settings switch "Notify about new downloads" (issue #53). Turning it on asks for the
+     * notification permission (Android 13+) and needs "All files access"; the hourly check starts
+     * either way, it just stays silent while a permission is missing.
+     */
+    private fun setWatchDownloads(on: Boolean) {
+        controllers.settings.updateWatchDownloads(on)
+        DownloadWatchJob.schedule(applicationContext, on)
+        if (!on) return
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+        }
+        if (!Environment.isExternalStorageManager()) {
+            showNotice("The check needs \"All files access\" (Menu → Allow all files access) before it can look.", true)
+        }
+    }
+
     /** Closes the top sub-screen. While files are being moved, the scan screen stays (B stops instead). */
     private fun closeSubScreen() {
         val top = uiState.subScreen ?: return
@@ -281,6 +303,15 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra(EXTRA_OPEN_TAB)?.let {
             selectedTab = AppTab.fromName(it)
             intent.removeExtra(EXTRA_OPEN_TAB)
+        }
+        intent?.getStringExtra(EXTRA_SCAN_FOLDER)?.let { path ->
+            intent.removeExtra(EXTRA_SCAN_FOLDER)
+            val folder = File(path)
+            if (folder.isDirectory) {
+                selectedTab = AppTab.Files
+                controllers.files.startScan(folder)
+                openSubScreen(SubScreen.Scan)
+            }
         }
         val encoded = intent?.getStringExtra(EXTRA_PROFILE_B64) ?: return
         // Remove the extra, so the same profile is not imported again later from this Intent.

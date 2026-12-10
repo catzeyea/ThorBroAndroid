@@ -26,6 +26,15 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_ANIMATIONS, on).apply()
     }
 
+    /** "Notify about new downloads" (issue #53): off until the user switches it on. The hourly job reads the same keys. */
+    var watchDownloads by mutableStateOf(prefs.getBoolean(dev.catzeyea.thorbro.android.watch.DownloadWatchJob.KEY_WATCH, false))
+        private set
+
+    fun updateWatchDownloads(on: Boolean) {
+        watchDownloads = on
+        prefs.edit().putBoolean(dev.catzeyea.thorbro.android.watch.DownloadWatchJob.KEY_WATCH, on).apply()
+    }
+
     /** The setup assistant was shown once (it opens by itself only the first time). */
     var firstRunDone: Boolean
         get() = prefs.getBoolean(KEY_FIRST_RUN_DONE, false)
