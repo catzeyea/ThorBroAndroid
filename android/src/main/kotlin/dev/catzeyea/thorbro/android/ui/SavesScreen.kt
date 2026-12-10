@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -79,6 +80,8 @@ import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.CoverLoader
 import dev.catzeyea.thorbro.android.saves.Backup
+import dev.catzeyea.thorbro.android.saves.EmulatorRunning
+import dev.catzeyea.thorbro.android.saves.UsageAccess
 import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.Ps2MemoryCard
 import dev.catzeyea.thorbro.android.saves.SaveBackups
@@ -971,6 +974,13 @@ fun ConfirmRestoreScreen(key: String, backupPath: String, saves: SavesController
             }
         }
     }
+    // Is the emulator probably still running? Needs usage access; without it there is a hint to grant it.
+    val context = LocalContext.current
+    val usageGranted = remember { UsageAccess.granted(context) }
+    val running by produceState(EmulatorRunning.Status.NotSeen, save?.emulator?.packageName) {
+        val pkg = save?.emulator?.packageName ?: return@produceState
+        value = withContext(Dispatchers.IO) { EmulatorRunning.status(UsageAccess.events(context, pkg), System.currentTimeMillis()) }
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
             Modifier
@@ -999,10 +1009,22 @@ fun ConfirmRestoreScreen(key: String, backupPath: String, saves: SavesController
                 save.emulator.closeNote ?: "Close ${save.emulator.label} before you restore, or it may overwrite the save again.",
                 style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f),
             )
+            EmulatorRunning.warning(save.emulator.label, running)?.let {
+                Text("⚠ $it", style = ThorType.style(15, FontWeight.Bold, ThorColors.Danger, lineHeight = 1.4f))
+            }
+            if (!usageGranted) {
+                Text("ThorBro can warn you when the emulator is still open if you allow usage access (optional).", style = ThorType.style(14, color = ThorColors.Mute))
+                ThorButton(
+                    "Allow usage access",
+                    { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                    kind = ButtonKind.Small,
+                    fontSize = 14,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(16.du), verticalAlignment = Alignment.CenterVertically) {
                 ThorButton("Cancel", actions.onCloseSubScreen, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
                 ThorButton(
-                    "Restore",
+                    if (running == EmulatorRunning.Status.NotSeen) "Restore" else "Restore anyway",
                     {
                         actions.onCloseSubScreen()
                         saves.restore(save, backup)

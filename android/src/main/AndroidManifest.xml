@@ -17,6 +17,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!--
+      Optional usage access (the user grants it in Settings): lets the restore dialog warn when the
+      emulator is probably still open (saves/EmulatorRunning.kt). Without it everything works, only no warning.
+    -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Not for the Play Store (sideloaded app), hence ScopedStorage is ignored for lint. -->
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
