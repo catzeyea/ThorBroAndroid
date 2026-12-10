@@ -132,6 +132,7 @@ class MainActivity : ComponentActivity() {
             thorbro = ThorBroController(applicationContext, lifecycleScope, ::showNotice, settings),
             gameFolders = GameFoldersController(applicationContext, lifecycleScope, ::showNotice),
             settings = settings,
+            setupBackup = SetupBackupController(applicationContext, lifecycleScope, ::showNotice) { readAppVersion() },
         )
 
         // First start: the setup assistant opens once (issue #49).

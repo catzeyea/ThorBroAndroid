@@ -95,6 +95,9 @@ Extra checks:
 | 6.3 | "Last moves" after a paste and a scan | Both listed, newest can be undone | ☐ |
 | 6.4 | **Copy debug info** | Message appears, text pastes elsewhere, `ThorBro/debug-info.txt` exists | ☐ |
 | 6.5 | Updates card | Shows the version and links to the release page | ☐ |
+| 6.6 | **Back up or restore setup** → leave ES-DE ticked, **Back up** | `ThorBro/SetupBackups/ThorBro-setup-<date>.zip` exists; it contains `manifest.json` and the ES-DE folders | ☐ |
+| 6.7 | Change a gamelist/favorite in ES-DE, then restore that zip (preview shows "changed") | The change is undone, a `ThorBro-setup-before-restore-…zip` holds the state before | ☐ |
+| 6.8 | Restore a setup zip made by the PC app (and the other way round) | Preview lists the same folders, restore works both ways | ☐ |
 
 ## 7. File picker for other apps
 
