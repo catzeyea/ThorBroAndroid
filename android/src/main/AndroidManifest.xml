@@ -83,7 +83,9 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTop"
+            android:resizeableActivity="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|uiMode|keyboard|keyboardHidden|navigation">
             <!-- MAIN + LAUNCHER = show an icon on the home screen / app drawer. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
