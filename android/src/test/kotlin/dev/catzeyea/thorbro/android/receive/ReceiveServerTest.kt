@@ -44,7 +44,7 @@ class ReceiveServerTest {
             c.outputStream.use { it.write(body) }
         }
         val status = c.responseCode
-        val text = (if (status < 400) c.inputStream else c.errorStream).readBytes().decodeToString()
+        val text = ((if (status < 400) c.inputStream else c.errorStream)?.readBytes() ?: ByteArray(0)).decodeToString()
         return status to text
     }
 
