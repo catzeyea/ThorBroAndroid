@@ -56,6 +56,7 @@ import dev.catzeyea.thorbro.android.ui.navigation.ControllerNavigation
 import dev.catzeyea.thorbro.android.ui.navigation.DpadRepeat
 import dev.catzeyea.thorbro.android.ui.navigation.KeyRouter
 import dev.catzeyea.thorbro.android.ui.navigation.NavCommand
+import dev.catzeyea.thorbro.android.ui.SetupBackupController
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
@@ -137,6 +138,7 @@ class MainActivity : ComponentActivity() {
             thorbro = ThorBroController(applicationContext, lifecycleScope, ::showNotice, settings),
             gameFolders = GameFoldersController(applicationContext, lifecycleScope, ::showNotice),
             settings = settings,
+            setupBackup = SetupBackupController(applicationContext, lifecycleScope, ::showNotice) { readAppVersion() },
         )
 
         // First start: the setup assistant opens once (issue #49).
