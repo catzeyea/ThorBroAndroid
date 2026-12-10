@@ -217,6 +217,11 @@ fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester
         when (button) {
             ControllerButton.B -> back()
             ControllerButton.X -> {
+                // Level 1 (console cards): back up everything in one go.
+                if (saves.browse.open == null) {
+                    saves.backUpAll()
+                    return@OnControllerKeys true
+                }
                 val console = saves.consoles.firstOrNull { it.console == saves.browse.open } ?: return@OnControllerKeys false
                 if (!saves.optionsFocused) {
                     saves.browse.shown(console).getOrNull(saves.browse.focusIndex(console))?.let { saves.toggleMark(it) }

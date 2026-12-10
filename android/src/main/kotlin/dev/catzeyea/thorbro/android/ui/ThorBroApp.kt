@@ -325,7 +325,7 @@ private fun filesHints(files: FilesController, switchTab: Hint): List<Hint> = wh
 /** Saves tab: level 1 (console cards), level 2 in the covers or in the options bar. */
 private fun savesHints(saves: SavesController, switchTab: Hint): List<Hint> {
     val browse = saves.browse
-    if (browse.open == null) return listOf(Hint(A, "Open console"), Hint(Y, "Menu"), switchTab)
+    if (browse.open == null) return listOf(Hint(A, "Open console"), Hint(X, "Back up everything"), Hint(Y, "Menu"), switchTab)
     val back = Hint(B, if (browse.marked.isNotEmpty()) "Clear marks" else "Back")
     return if (saves.optionsFocused) {
         listOf(Hint(A, "Select"), back, switchTab)
