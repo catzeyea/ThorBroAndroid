@@ -112,7 +112,7 @@ private fun UnknownTarget(text: String, entry: FocusRequester, actions: AppActio
  * the storages), kept by the caller so the hint bar can see it.
  */
 @Composable
-private fun FolderBrowser(
+internal fun FolderBrowser(
     heading: String,
     hint: String,
     note: String,

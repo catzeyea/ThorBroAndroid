@@ -46,5 +46,5 @@ All confirmed in the code.
 - No GameCube memory card saves (Dolphin). 3DS extra data (extdata) is backed up only for games whose extdata ID is their unique ID (most games); games that use another ID (some share one) get the save only.
 - PS2 (AetherSX2 / NetherSX2): only whole memory cards are backed up and restored; the games on a card are only shown, never written. No save states, no folder memory cards. A restore with an emulator still running is only noticed (a warning, never a block) when the user allowed usage access. Backup and restore of a card, and the per-game restore dialog, have not been tried on the Thor yet. Games on a card are matched by their save folder and compared by the card's save time; a game saved twice within the same second would count as unchanged.
 - No restore for Peanuts saves: Peanuts keeps a second copy of each save (`.work`), and writing a save back has not been tested.
-- No save sync with the PC and no save import.
+- No save sync with the PC.
 - No update check in the app (the `INTERNET` permission is only used by Receive from PC). ThorBro on the PC shows the update hint; the app shows its version and links to the release page.

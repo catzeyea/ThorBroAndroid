@@ -75,6 +75,44 @@ class SaveBackups(private val backupRoot: File) {
         return copyToBackup(save, time, note)
     }
 
+    /**
+     * Adds [content] as a new backup of [save] without touching the live save (issue #70). [content] is
+     * a folder whose files become `save/` (save folders) or the one save file ([SaveEntry.path] is a
+     * file: it goes in as `save/<name of the save file>`, so Restore finds it). Same layout and
+     * backup.json as [backUp]; [source] is where the data came from (shown as `source`).
+     */
+    fun addImported(save: SaveEntry, content: File, source: String, time: Long = System.currentTimeMillis(), note: String = ""): File {
+        val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(Date(time))
+        var dir = File(gameDir(save.name), stamp)
+        var n = 2
+        while (dir.exists()) dir = File(gameDir(save.name), "$stamp.${n++}")
+        val target = File(dir, SAVE_DIR)
+        try {
+            if (save.path.isFile) {
+                Files.createDirectories(target.toPath())
+                copyFileChecked(content, File(target, save.path.name))
+            } else {
+                copyTreeChecked(content, target)
+            }
+            val meta = JsonObject(
+                mapOf(
+                    "titleId" to JsonPrimitive(save.titleId),
+                    "name" to JsonPrimitive(save.name),
+                    "emulator" to JsonPrimitive(save.emulator.packageName),
+                    "source" to JsonPrimitive(source),
+                    "time" to JsonPrimitive(time.toString()),
+                    "note" to JsonPrimitive(note),
+                ),
+            )
+            File(dir, META).writeText(meta.toString())
+        } catch (e: IOException) {
+            // Only the half-written new backup folder (made just now above) is removed.
+            if (dir.exists()) dir.walkBottomUp().forEach { it.delete() }
+            throw e
+        }
+        return dir
+    }
+
     /** [backUp] without the check: the "before restore" copy keeps whatever is there, also an empty or unreadable card. */
     private fun copyToBackup(save: SaveEntry, time: Long, note: String): File {
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(Date(time))

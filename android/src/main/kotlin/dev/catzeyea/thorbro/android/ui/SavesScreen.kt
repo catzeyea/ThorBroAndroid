@@ -889,6 +889,15 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
                 enabled = save.canBackUp,
             )
             backUpReason(save)?.let { Text(it, style = ThorType.style(14, color = ThorColors.Mute, lineHeight = 1.4f)) }
+            if (save.emulator.canRestore) {
+                ThorButton(
+                    "Import save from archive or folder",
+                    { actions.onOpenSubScreen(SubScreen.ImportSave(save.key)) },
+                    kind = ButtonKind.Secondary,
+                    fontSize = 16,
+                    enabled = !saves.busy,
+                )
+            }
             if (save.emulator.canRestore && save.backups.isNotEmpty()) {
                 ThorButton(
                     "Restore selected",
