@@ -43,7 +43,7 @@ Scan sorts the files of one folder into your main ES-DE library: the `ROMs` fold
 - Apps (APK, `.jar`, `.jad`), saves, cheats, firmware and data or text files (`.json`, `.xml`, `.txt`, `.cfg`, `.ini`) are not sorted. Saves, cheats and firmware are recognized by extension or by words in the name.
 - Mods and patches (`.pchtxt`, `.ips`, `.bps`, `.ups`, `.ppf`) are listed as **Mods & patches** and are not moved.
 - These stay in Review with their own reason: PCSX2 cheats or patches (`.pnach`), PS1 LibCrypt data (`.sbi`, belongs next to its image), Wii images from the Wii U eShop (`.nfs`, several parts plus a key) and 3DS install files (`.cia`, installed in the emulator).
-- `.7z` and `.rar` are not opened and stay.
+- `.zip` and `.7z` archives are looked into (the largest file inside decides). If the target system can't read the archive packed, the preview says "will be unpacked": the archive is unpacked into the target folder (an archive with one file: that file; otherwise a folder named like the archive), SD-card safe names, nothing overwritten, free space checked first. The archive stays unless you switch on **Delete archive after extract** in the preview (it then goes to the Trash). Undo moves the unpacked files to the Trash. `.rar` is not opened and stays.
 
 ### How a target is chosen
 

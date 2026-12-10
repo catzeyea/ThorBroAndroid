@@ -213,6 +213,19 @@ private fun PreviewScreen(scan: ScanState.Preview, files: FilesController, entry
                             style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f),
                         )
                     }
+                    if (scan.hasExtract) {
+                        Text(
+                            "Archives are unpacked into their folder and stay where they are. Undo moves the unpacked files to the Trash.",
+                            style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.4f),
+                        )
+                        ThorButton(
+                            "Delete archive after extract: ${if (scan.deleteArchives) "on (to Trash)" else "off"}",
+                            files::toggleDeleteArchives,
+                            Modifier.onFocusChanged { if (it.isFocused) files.previewFocus = PreviewFocus.Button },
+                            kind = ButtonKind.Secondary,
+                            fontSize = 18,
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
                     ThorButton(
                         "Move ${selected.size} ${if (selected.size == 1) "file" else "files"}",

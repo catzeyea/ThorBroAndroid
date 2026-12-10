@@ -9,6 +9,7 @@ import dev.catzeyea.thorbro.android.device.AdbState
 import dev.catzeyea.thorbro.android.device.FileSystems
 import dev.catzeyea.thorbro.android.files.FileMover
 import dev.catzeyea.thorbro.android.files.MoveHistory
+import dev.catzeyea.thorbro.android.files.Trash
 import dev.catzeyea.thorbro.android.files.Undo
 import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.apps.KnownApps
@@ -87,7 +88,10 @@ class ThorBroController(
         undoing = true
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { Undo.run(batch.log, FileMover(sameStorage = FileSystems::same)) }
+                runCatching {
+                    val roots = Storages.list(context).map { it.root }
+                    Undo.run(batch.log, FileMover(sameStorage = FileSystems::same), trashExtracted = { Trash(FileSystems::same).moveIn(it, roots, createdByBatch = true) is Trash.Result.Trashed })
+                }
             }
             undoing = false
             result.onSuccess { r ->

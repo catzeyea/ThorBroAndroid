@@ -44,7 +44,7 @@ object MoveHistory {
 
     fun batch(log: MoveLog): Batch? {
         val entries = log.entries()
-        val done = entries.filter { it.kind == MoveLog.Kind.Move || it.kind == MoveLog.Kind.Copy }
+        val done = entries.filter { it.kind == MoveLog.Kind.Move || it.kind == MoveLog.Kind.Copy || it.kind == MoveLog.Kind.Extract }
         if (done.isEmpty()) return null
         val target = log.target
         val kind = when {

@@ -89,6 +89,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.kotlinx.serialization.json)
+    // Unpacks .7z (and zip) in the scan.
+    implementation(libs.commons.compress)
+    implementation(libs.xz)
 
     // Local unit tests (run on the PC's JVM, no device needed): ./gradlew :android:testDebugUnitTest
     testImplementation(libs.junit)
