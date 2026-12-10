@@ -71,6 +71,10 @@ fun PickFileScreen(
     download: File,
     onPick: (List<File>) -> Unit,
     onCancel: () -> Unit,
+    /** The folder chosen by the popups (Settings); null = guess as before ([PickTarget.start]). */
+    startFolder: File? = null,
+    /** Shown instead of the usual "why it opened here" line when [startFolder] is set. */
+    startNote: String? = null,
 ) {
     val context = LocalContext.current
     val storages = remember { Storages.list(context) }
@@ -94,7 +98,7 @@ fun PickFileScreen(
     LaunchedEffect(Unit) {
         val (libs, start) = withContext(Dispatchers.IO) {
             val libs = Libraries.find(storages)
-            libs to PickTarget.start(remembered, request.system, libs, download)
+            libs to if (startFolder != null) PickTarget.Start(startFolder, PickTarget.Reason.LastPick) else PickTarget.start(remembered, request.system, libs, download)
         }
         libraries = libs
         reason = start.reason
@@ -207,7 +211,7 @@ fun PickFileScreen(
                 )
                 if (ready) {
                     Text(
-                        PickTarget.reasonText(reason, systemName, request.callerLabel),
+                        startNote ?: PickTarget.reasonText(reason, systemName, request.callerLabel),
                         style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
                     )
                 }

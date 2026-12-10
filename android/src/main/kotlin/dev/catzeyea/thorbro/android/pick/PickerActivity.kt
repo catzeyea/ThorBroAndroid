@@ -18,6 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.FileProvider
 import dev.catzeyea.thorbro.android.ui.AppSettings
+import dev.catzeyea.thorbro.android.ui.navigation.AppTab
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerKeys
 import dev.catzeyea.thorbro.android.ui.navigation.KeyRouter
@@ -80,17 +81,20 @@ class PickerActivity : ComponentActivity() {
         val download = File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS)
 
         // Same switch as in the app: Setup → Animations and Android's "Remove animations".
-        val motion = AppSettings(applicationContext).animations && ThorMotion.systemAnimationsOn()
+        val settings = AppSettings(applicationContext)
+        val motion = settings.animations && ThorMotion.systemAnimationsOn()
 
         setContent {
             CompositionLocalProvider(LocalKeyRouter provides keyRouter) {
                 ThorBroTheme(motion = motion) {
-                    PickFileScreen(
+                    PickFlowScreen(
                         request = request,
                         remembered = memory.lastFolder(caller)?.let { File(it) },
                         download = download,
+                        settings = settings,
                         onPick = { files -> deliver(files, request, memory) },
                         onCancel = ::cancel,
+                        onOpenSettings = ::openSettings,
                     )
                 }
             }
@@ -159,6 +163,16 @@ class PickerActivity : ComponentActivity() {
         }
         setResult(RESULT_OK, result)
         finish()
+    }
+
+    /** "Open Settings": the app on its Settings tab; this request is cancelled (the other app asks again). */
+    private fun openSettings() {
+        startActivity(
+            Intent(this, dev.catzeyea.thorbro.android.MainActivity::class.java)
+                .putExtra(dev.catzeyea.thorbro.android.MainActivity.EXTRA_OPEN_TAB, AppTab.Settings.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        cancel()
     }
 
     private fun cancel() {
