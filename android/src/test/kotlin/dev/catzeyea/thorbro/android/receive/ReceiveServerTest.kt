@@ -57,7 +57,7 @@ class ReceiveServerTest {
     fun `ping needs no code and says which app and api`() {
         val (status, body) = call("GET", "/ping", code = null)
         assertEquals(200, status)
-        assertTrue(body.contains("\"app\":\"ThorBro\"") && body.contains("\"api\":1"))
+        assertTrue(body.contains("\"app\":\"ThorBro\"") && body.contains("\"api\":2"))
     }
 
     @Test

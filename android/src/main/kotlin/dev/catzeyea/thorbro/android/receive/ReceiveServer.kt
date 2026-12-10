@@ -27,12 +27,14 @@ class ReceiveServer(
     private val destination: File,
     val code: String,
     private val appVersion: String,
+    /** `ThorBro/SaveBackups`: when set, the backup endpoints work ([BackupSync]). */
+    private val backupRoot: File? = null,
     private val onReceived: (name: String, bytes: Long) -> Unit = { _, _ -> },
     /** Test hook: replaces the "is this client on the LAN" check. */
     private val isLocal: (InetAddress) -> Boolean = ::isLocalAddress,
 ) {
     companion object {
-        const val API = 1
+        const val API = 2
         const val MAX_FAILURES = 5
         const val PART_SUFFIX = ".thorbro-part"
         private const val MAX_HEADER = 16 * 1024
@@ -120,7 +122,7 @@ class ReceiveServer(
 
     private fun route(request: Request, input: InputStream, out: OutputStream) {
         if (request.method == "GET" && request.path == "/ping") {
-            return respond(out, 200, """{"app":"ThorBro","api":$API,"version":${json(appVersion)}}""")
+            return respond(out, 200, """{"app":"ThorBro","api":$API,"version":${json(appVersion)},"features":[${if (backupRoot != null) "\"upload\",\"backups\"" else "\"upload\""}]}""")
         }
         if (failures.get() >= MAX_FAILURES) return respond(out, 429, "Too many wrong codes. Restart receiving on the Thor.")
         if (request.headers["x-thorbro-code"] != code) {
@@ -131,6 +133,9 @@ class ReceiveServer(
             request.method == "GET" && request.path == "/info" ->
                 respond(out, 200, """{"api":$API,"freeBytes":${destination.usableSpace}}""")
             request.method == "PUT" && request.path == "/upload" -> upload(request, input, out)
+            backupRoot != null && request.method == "GET" && request.path == "/backups" -> listBackups(backupRoot, out)
+            backupRoot != null && request.method == "GET" && request.path == "/backups/zip" -> sendBackup(backupRoot, request, out)
+            backupRoot != null && request.method == "PUT" && request.path == "/backups/zip" -> receiveBackup(backupRoot, request, input, out)
             else -> respond(out, 404, "Not found")
         }
     }
@@ -170,6 +175,56 @@ class ReceiveServer(
         respond(out, 201, """{"saved":${json(finalName)},"bytes":$written}""")
     }
 
+    private fun listBackups(root: File, out: OutputStream) {
+        val items = BackupSync.list(root).joinToString(",") {
+            """{"id":${json(it.id)},"game":${json(it.game)},"name":${json(it.name)},"emulator":${json(it.emulator)},"titleId":${json(it.titleId)},"time":${it.time},"bytes":${it.bytes},"note":${json(it.note)}}"""
+        }
+        respond(out, 200, """{"backups":[$items]}""")
+    }
+
+    private fun sendBackup(root: File, request: Request, out: OutputStream) {
+        val dir = BackupSync.find(root, request.query["id"]) ?: return respond(out, 404, "No such backup")
+        val temp = File.createTempFile("thorbro-backup", ".zip", root)
+        try {
+            BackupSync.zip(dir, temp)
+            out.write("HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Length: ${temp.length()}\r\nConnection: close\r\n\r\n".toByteArray())
+            temp.inputStream().use { it.copyTo(out) }
+            out.flush()
+        } finally {
+            temp.delete()
+        }
+    }
+
+    private fun receiveBackup(root: File, request: Request, input: InputStream, out: OutputStream) {
+        BackupSync.parseId(request.query["id"]) ?: return respond(out, 400, "Missing or invalid id")
+        val length = request.headers["content-length"]?.toLongOrNull()?.takeIf { it >= 0 } ?: return respond(out, 411, "Content-Length required")
+        root.mkdirs()
+        if (root.usableSpace < length * 2) return respond(out, 507, "Not enough space")
+        val temp = File.createTempFile("thorbro-import", ".zip", root)
+        try {
+            var left = length
+            temp.outputStream().buffered().use { file ->
+                val buffer = ByteArray(64 * 1024)
+                while (left > 0) {
+                    val n = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                    if (n < 0) throw IOException("The connection ended early")
+                    file.write(buffer, 0, n)
+                    left -= n
+                }
+            }
+            when (val result = BackupSync.import(root, request.query["id"], temp)) {
+                is BackupSync.Import.Added -> {
+                    onReceived("backup ${result.id}", length)
+                    respond(out, 201, """{"saved":${json(result.id)},"bytes":$length}""")
+                }
+                BackupSync.Import.AlreadyThere -> respond(out, 409, "This backup is already on the Thor")
+                is BackupSync.Import.Rejected -> respond(out, 400, result.why)
+            }
+        } finally {
+            temp.delete()
+        }
+    }
+
     private fun readRequest(input: InputStream): Request? {
         val head = StringBuilder()
         while (head.length < MAX_HEADER) {
@@ -196,7 +251,7 @@ class ReceiveServer(
     private fun respond(out: OutputStream, status: Int, body: String) {
         val text = if (body.startsWith("{")) body else """{"error":${json(body)}}"""
         val bytes = text.toByteArray()
-        val reason = mapOf(200 to "OK", 201 to "Created", 400 to "Bad Request", 401 to "Unauthorized", 403 to "Forbidden", 404 to "Not Found", 408 to "Request Timeout", 411 to "Length Required", 429 to "Too Many Requests", 500 to "Internal Server Error", 507 to "Insufficient Storage")[status] ?: ""
+        val reason = mapOf(200 to "OK", 201 to "Created", 400 to "Bad Request", 401 to "Unauthorized", 403 to "Forbidden", 404 to "Not Found", 409 to "Conflict", 408 to "Request Timeout", 411 to "Length Required", 429 to "Too Many Requests", 500 to "Internal Server Error", 507 to "Insufficient Storage")[status] ?: ""
         out.write("HTTP/1.1 $status $reason\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
         out.write(bytes)
         out.flush()
