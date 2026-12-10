@@ -113,6 +113,8 @@ class AppActions(
     val onOpenTailscale: () -> Unit,
     val onOpenMoonlight: () -> Unit,
     val onOpenUrl: (url: String) -> Unit,
+    /** Starts an installed app (Settings tab → Emulators). */
+    val onOpenApp: (packageName: String, label: String) -> Unit,
     val onShowFontLicense: () -> Unit,
     val onOpenSubScreen: (SubScreen) -> Unit,
     val onCloseSubScreen: () -> Unit,

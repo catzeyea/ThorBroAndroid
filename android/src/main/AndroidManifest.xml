@@ -42,6 +42,20 @@
           Android/data, so ThorBro asks Android whether it is installed. Package name as on the Thor.
         -->
         <package android:name="org.azahar_emu.azahar" />
+        <!--
+          Emulator overview (Settings tab): to tell installed from missing and to open one, every emulator
+          ThorBro knows is listed (melonDS and Azahar are above). Declaring a package grants no access.
+        -->
+        <package android:name="dev.eden.eden_emulator" />
+        <package android:name="dev.igawa6.edenduo" />
+        <package android:name="org.citron.citron_emu" />
+        <package android:name="org.sudachi.sudachi_emu" />
+        <package android:name="org.yuzu.yuzu_emu" />
+        <package android:name="dev.nxnative.android.peanuts" />
+        <package android:name="org.vita3k.emulator" />
+        <package android:name="org.dolphinemu.dolphinemu" />
+        <package android:name="xyz.aethersx2.android" />
+        <package android:name="info.cemu.cemu" />
     </queries>
 
     <application

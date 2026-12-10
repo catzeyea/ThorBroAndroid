@@ -13,6 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import dev.catzeyea.thorbro.android.apps.checkInstalled
+import dev.catzeyea.thorbro.android.saves.EmulatorLinks
+import dev.catzeyea.thorbro.android.saves.Emulators
 import dev.catzeyea.thorbro.android.pick.PickConsoles
 import dev.catzeyea.thorbro.android.pick.PickFolders
 import dev.catzeyea.thorbro.android.pick.PickSlot
@@ -33,6 +38,9 @@ import dev.catzeyea.thorbro.android.ui.theme.du
 @Composable
 fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppActions) {
     val folders = settings.pickFolders
+    val context = LocalContext.current
+    // Which emulators are installed: read when the tab is shown, not polled.
+    val installed = remember { Emulators.ALL.associate { it.packageName to context.packageManager.checkInstalled(it.packageName) } }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = ThorDimens.ScrollBleed),
         verticalArrangement = Arrangement.spacedBy(22.du),
@@ -60,6 +68,33 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
                         modifier = if (consoleIndex == 0 && index == 0) Modifier.focusRequester(entry) else Modifier,
                     )
                 }
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().panel(ThorShapes.SetupCards[1], shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
+            verticalArrangement = Arrangement.spacedBy(6.du),
+        ) {
+            Text("Emulators", style = ThorType.style(22, FontWeight.Bold, lineHeight = 1.2f))
+            Text("A opens an installed emulator, or its download page if it is missing. ThorBro never installs anything.", style = ThorType.small())
+            Emulators.ALL.forEach { emulator ->
+                val app = installed.getValue(emulator.packageName)
+                val link = EmulatorLinks.downloadPage(emulator.packageName)
+                ListRow(
+                    emulator.label,
+                    onActivate = {
+                        when {
+                            app.installed -> actions.onOpenApp(emulator.packageName, emulator.label)
+                            link != null -> actions.onOpenUrl(link)
+                        }
+                    },
+                    subtitle = (if (app.installed) "installed" + (app.versionName?.let { " · $it" } ?: "") else "not installed") + " · " + emulator.packageName,
+                    trailing = when {
+                        app.installed -> "Open"
+                        link != null -> "Get"
+                        else -> null
+                    },
+                    titleSize = 18,
+                )
             }
         }
     }
