@@ -11,6 +11,15 @@ import dev.catzeyea.thorbro.android.files.FileMover
 import dev.catzeyea.thorbro.android.files.MoveHistory
 import dev.catzeyea.thorbro.android.files.Undo
 import dev.catzeyea.thorbro.android.saves.SaveBackups
+import dev.catzeyea.thorbro.android.apps.KnownApps
+import dev.catzeyea.thorbro.android.apps.checkInstalled
+import dev.catzeyea.thorbro.android.device.Storages
+import dev.catzeyea.thorbro.android.files.Libraries
+import dev.catzeyea.thorbro.android.support.DebugInfo
+import dev.catzeyea.thorbro.android.support.RecentErrors
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,6 +37,7 @@ class ThorBroController(
     private val context: Context,
     private val scope: CoroutineScope,
     private val notify: (String, Boolean) -> Unit,
+    private val settings: AppSettings,
 ) {
     private val internal: File = Environment.getExternalStorageDirectory()
     // Same folders as FilesController.logDir and SavesController.backupRoot.
@@ -78,6 +88,48 @@ class ThorBroController(
                 if (r.problems.isEmpty()) notify("Put back $files.", false) else notify("Put back $files, ${r.problems.size} could not be put back.", true)
             }.onFailure { notify("Undo failed: ${it.message}", true) }
             refresh()
+        }
+    }
+
+    /**
+     * "Copy debug info" (issue #55): builds the text ([DebugInfo]), puts it on the clipboard and also
+     * writes it to ThorBro/debug-info.txt, so it can be fetched with the PC or shared as a file.
+     */
+    fun copyDebugInfo() {
+        scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                val storages = Storages.list(context)
+                val roots = storages.map { it.root.path }.toTypedArray()
+                val libraries = Libraries.find(storages).associate { it.label to it.systems.keys.toList() }
+                val backupCount = runCatching { SaveBackups(backupRoot).backupIndex().values.sumOf { it.size } }.getOrNull()
+                val adbState = AdbState.read(context.contentResolver)
+                val packages = context.packageManager
+                val info = DebugInfo.Input(
+                    appVersion = runCatching { packages.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?",
+                    androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                    device = "${Build.MANUFACTURER} ${Build.MODEL}",
+                    allFilesAccess = Environment.isExternalStorageManager(),
+                    usbDebugging = adbState.usbDebugging,
+                    wirelessDebugging = adbState.wirelessDebugging,
+                    moonlightInstalled = packages.checkInstalled(KnownApps.MOONLIGHT_PACKAGE).installed,
+                    tailscaleInstalled = packages.checkInstalled(KnownApps.TAILSCALE_PACKAGE).installed,
+                    animations = settings.animations,
+                    libraries = libraries,
+                    saveBackupCount = backupCount,
+                    recentProblems = RecentErrors.all().map { DebugInfo.scrub(it, *roots) },
+                )
+                DebugInfo.text(info)
+            }
+            val clipboard = context.getSystemService(ClipboardManager::class.java)
+            clipboard.setPrimaryClip(ClipData.newPlainText("ThorBro debug info", text))
+            val written = withContext(Dispatchers.IO) {
+                runCatching {
+                    val file = File(internal, "ThorBro/debug-info.txt")
+                    file.parentFile?.mkdirs()
+                    file.writeText(text)
+                }.isSuccess
+            }
+            notify(if (written) "Debug info copied and saved to ThorBro/debug-info.txt." else "Debug info copied.", false)
         }
     }
 }
