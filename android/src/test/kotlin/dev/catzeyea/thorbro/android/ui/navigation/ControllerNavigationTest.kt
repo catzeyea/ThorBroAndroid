@@ -27,7 +27,7 @@ class ControllerNavigationTest {
 
     @Test
     fun `tabs are Start, Files, Saves, Stream, ThorBro, Settings and Start is the start tab`() {
-        assertEquals(listOf("Start", "Files", "Saves", "Stream", "ThorBro"), AppTab.entries.map { it.title })
+        assertEquals(listOf("Start", "Files", "Saves", "Stream", "ThorBro", "Settings"), AppTab.entries.map { it.title })
         assertEquals(AppTab.Start, AppTab.START)
     }
 
