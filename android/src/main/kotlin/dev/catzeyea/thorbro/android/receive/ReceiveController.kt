@@ -35,7 +35,7 @@ class ReceiveController(private val context: Context, private val appVersion: ()
         val folder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         val code = "%06d".format(SecureRandom().nextInt(1_000_000))
         val received = mutableListOf<String>()
-        val s = ReceiveServer(folder, code, appVersion(), onReceived = { name, _ ->
+        val s = ReceiveServer(folder, code, appVersion(), backupRoot = File(Environment.getExternalStorageDirectory(), "ThorBro/SaveBackups"), onReceived = { name, _ ->
             received += name
             val current = state
             if (current != null) state = current.copy(received = received.takeLast(5))
