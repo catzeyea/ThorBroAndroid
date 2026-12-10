@@ -12,6 +12,7 @@ class AppSettings(context: Context) {
         const val KEY_ANIMATIONS = "animations"
         const val KEY_SAVE_FOLDER = "saveFolder/"
         const val KEY_PICK_FOLDER = "pickFolder/"
+        const val KEY_FIRST_RUN_DONE = "firstRunDone"
     }
 
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -24,6 +25,11 @@ class AppSettings(context: Context) {
         animations = on
         prefs.edit().putBoolean(KEY_ANIMATIONS, on).apply()
     }
+
+    /** The setup assistant was shown once (it opens by itself only the first time). */
+    var firstRunDone: Boolean
+        get() = prefs.getBoolean(KEY_FIRST_RUN_DONE, false)
+        set(value) { prefs.edit().putBoolean(KEY_FIRST_RUN_DONE, value).apply() }
 
     /** The save folder the user chose for the emulator [packageName] ("Choose folder" in the Saves tab), or null. */
     fun saveFolder(packageName: String): String? = prefs.getString(KEY_SAVE_FOLDER + packageName, null)

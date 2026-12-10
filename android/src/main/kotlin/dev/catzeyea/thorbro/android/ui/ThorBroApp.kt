@@ -386,6 +386,7 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
         }
         is SubScreen.ScanInfo -> listOf(Hint(A, "Scan"), Hint(B, "Cancel"), Hint(SELECT, "Don't show this again"))
         SubScreen.Help -> listOf(Hint(B, "Back"))
+        SubScreen.FirstRun -> listOf(Hint(A, "Select"), Hint(B, "Close"))
         else -> listOf(Hint(A, "Select"), Hint(B, "Back"))
     }
 }
@@ -544,6 +545,7 @@ private fun MenuOverlay(entry: FocusRequester, actions: AppActions, modifier: Mo
     ) {
         Text("menu", style = ThorType.label(), modifier = Modifier.padding(start = 8.du, bottom = 4.du))
         ListRow("Setup", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Setup) }, modifier = Modifier.focusRequester(entry))
+        ListRow("Setup assistant", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.FirstRun) })
         ListRow("Game folders", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.GameFolders) })
         ListRow("About", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.About) })
         ListRow("How it works", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Help) })

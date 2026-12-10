@@ -45,6 +45,9 @@ sealed interface SubScreen {
 
     data object About : SubScreen
 
+    /** First-run setup assistant (issue #49): files access, game library, Moonlight, pairing. Reachable again from the ThorBro tab and the menu. */
+    data object FirstRun : SubScreen
+
     /** "How it works": one card per tab. */
     data object Help : SubScreen
 

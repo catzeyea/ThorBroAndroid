@@ -59,6 +59,10 @@ fun SubScreenContent(subScreen: SubScreen, state: AppUiState, entry: FocusReques
         is SubScreen.ConfirmRestore -> ConfirmRestoreScreen(subScreen.saveKey, subScreen.backupPath, controllers.saves, entry, actions)
         is SubScreen.ChooseSaveFolder -> ChooseSaveFolderScreen(subScreen.packageName, controllers.saves, entry, actions)
         is SubScreen.ChoosePickFolder -> ChoosePickFolderScreen(subScreen.consoleId, subScreen.slotId, controllers.settings, entry, actions)
+        SubScreen.FirstRun -> {
+            OnControllerKeys { false }
+            FirstRunScreen(state, controllers.settings, entry, actions)
+        }
         SubScreen.Help -> HelpScreen(entry)
         SubScreen.GameFolders -> GameFoldersScreen(controllers.gameFolders, entry)
         is SubScreen.ScanInfo -> ScanInfoScreen(subScreen.folderPath, controllers.files, entry, actions)
