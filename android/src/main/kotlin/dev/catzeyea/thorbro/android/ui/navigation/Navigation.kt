@@ -66,6 +66,12 @@ sealed interface SubScreen {
     /** "Restore selected" asks first. [backupPath]: the backup folder to put back. */
     data class ConfirmRestore(val saveKey: String, val backupPath: String) : SubScreen
 
+    /** "Import save": pick an archive or folder (Downloads) that holds a save for the game [saveKey]. */
+    data class ImportSave(val saveKey: String) : SubScreen
+
+    /** "Import save", other folder: pick a folder that holds the save for the game [saveKey]. Only reads. */
+    data class ImportSaveFolder(val saveKey: String) : SubScreen
+
     /** "Choose folder" in the Saves tab: pick the save folder of the emulator [packageName]. Only reads. */
     data class ChooseSaveFolder(val packageName: String) : SubScreen
 

@@ -373,7 +373,8 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
             } else {
                 listOf(Hint(A, "Open"), Hint(X, "Use this folder"), Hint(B, "Up"))
             }
-        is SubScreen.ChooseSaveFolder ->
+        is SubScreen.ImportSave -> listOf(Hint(A, "Import"), Hint(B, "Back"))
+        is SubScreen.ImportSaveFolder, is SubScreen.ChooseSaveFolder ->
             if (controllers.saves.chooserDir == null) {
                 listOf(Hint(A, "Open"), Hint(B, "Close"))
             } else {

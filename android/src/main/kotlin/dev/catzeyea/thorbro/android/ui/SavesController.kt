@@ -20,6 +20,7 @@ import dev.catzeyea.thorbro.android.saves.RomHeaderNames
 import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
 import dev.catzeyea.thorbro.android.saves.SaveFinder
+import dev.catzeyea.thorbro.android.saves.SaveImport
 import dev.catzeyea.thorbro.android.saves.SavePlaces
 import dev.catzeyea.thorbro.android.saves.SavesScan
 import kotlinx.coroutines.CoroutineScope
@@ -254,6 +255,27 @@ class SavesController(
         if (!browse.canGoBack) return false
         browse = browse.back()
         return true
+    }
+
+    /**
+     * Adds a save from [source] (a .zip / .7z or a folder) as a new backup of [entry] ([SaveImport]).
+     * The live save is not touched; restore the new backup to use it.
+     */
+    fun importSave(entry: SaveEntry, source: File) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { SaveImport.import(source, entry, backups, File(internal, "ThorBro/import-tmp")) }
+            }
+            busy = false
+            when (val r = result.getOrNull()) {
+                is SaveImport.Result.Added -> notify("Added ${source.name} as a backup of ${entry.name}. Restore it to use it.", false)
+                is SaveImport.Result.Rejected -> notify(r.why, true)
+                null -> notify(result.exceptionOrNull()?.message ?: "Import failed", true)
+            }
+            refresh()
+        }
     }
 
     fun restore(entry: SaveEntry, backup: Backup) {

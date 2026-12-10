@@ -75,7 +75,7 @@ Touch works too: tap to open, long-press to mark a file, and use **Up** and **Ac
 ## Limitations
 
 - Most saves live in other apps' folders. The Thor's firmware allows access to them; stock Android would not. melonDS saves lie next to the ROMs, and Azahar keeps its saves in its user folder (on the Thor `ROMs/n3ds`).
-- No save sync with the PC and no save import.
+- No save sync with the PC.
 - Scan unpacks `.zip` and `.7z` (not `.rar`), but does not sort saves, cheats, apps or firmware.
 
 ## More documentation
