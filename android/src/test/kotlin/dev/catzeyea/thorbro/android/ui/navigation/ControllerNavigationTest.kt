@@ -26,7 +26,7 @@ class ControllerNavigationTest {
     private fun cmd(key: Int, tab: AppTab = AppTab.Files, open: SubScreen? = null) = ControllerNavigation.commandFor(key, tab, open)
 
     @Test
-    fun `tabs are Start, Files, Saves, Stream, ThorBro and Start is the start tab`() {
+    fun `tabs are Start, Files, Saves, Stream, ThorBro, Settings and Start is the start tab`() {
         assertEquals(listOf("Start", "Files", "Saves", "Stream", "ThorBro"), AppTab.entries.map { it.title })
         assertEquals(AppTab.Start, AppTab.START)
     }
@@ -50,7 +50,7 @@ class ControllerNavigationTest {
     @Test
     fun `L1 on the first tab and R1 on the last tab do not wrap around`() {
         assertEquals(NavCommand.Consume, cmd(l1, AppTab.Start))
-        assertEquals(NavCommand.Consume, cmd(r1, AppTab.ThorBro))
+        assertEquals(NavCommand.Consume, cmd(r1, AppTab.Settings))
     }
 
     @Test
