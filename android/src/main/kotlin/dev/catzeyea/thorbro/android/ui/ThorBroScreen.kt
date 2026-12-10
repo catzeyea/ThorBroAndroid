@@ -92,6 +92,10 @@ fun ThorBroScreen(state: AppUiState, controller: ThorBroController, entry: Focus
             Card("Save backups", ThorShapes.SetupCards[2], focusable = true, modifier = Modifier.entrance(2)) {
                 BackupDetails(controller.backups)
             }
+            Card("Setup backup", ThorShapes.SetupCards[3], modifier = Modifier.entrance(3)) {
+                Text("Back up ES-DE gamelists, favorites and collections, and the settings of your emulators. Restores with the PC app too.", style = ThorType.body())
+                ThorButton("Back up or restore setup", { actions.onOpenSubScreen(dev.catzeyea.thorbro.android.ui.navigation.SubScreen.SetupBackup) }, kind = ButtonKind.Small, fontSize = 14)
+            }
             Card("Updates", ThorShapes.SetupCards[0], modifier = Modifier.entrance(3)) {
                 UpdateInfo(state.appVersion, actions.onOpenUrl)
             }

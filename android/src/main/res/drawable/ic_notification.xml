@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon of the "new downloads" notification: an arrow into a tray (single colour, Android tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3 L12,13.2 L8.2,9.4 L6.8,10.8 L12,16 L17.2,10.8 L15.8,9.4 L12,13.2 Z M5,18 L5,20 L19,20 L19,18 Z" />
+</vector>

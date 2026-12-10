@@ -127,6 +127,8 @@ class AppActions(
     val onOpenDeveloperOptions: () -> Unit,
     /** X on a game in the Stream tab: ask the launcher for a home-screen shortcut (issue #32). */
     val onPinShortcut: (gameName: String) -> Unit,
+    /** The Settings switch "Notify about new downloads" (issue #53). */
+    val onSetWatchDownloads: (Boolean) -> Unit,
 )
 
 /** The state holders of the tabs. */
@@ -137,6 +139,7 @@ class Controllers(
     val thorbro: ThorBroController,
     val gameFolders: GameFoldersController,
     val settings: AppSettings,
+    val setupBackup: SetupBackupController,
 )
 
 private const val NOTICE_MILLIS = 4_000L
@@ -366,7 +369,8 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
             is ScanState.Done -> listOf(Hint(A, "Select"), Hint(B, "Close"))
             else -> listOf(Hint(B, "Close"))
         }
-        is SubScreen.ConfirmRestore -> listOf(Hint(A, "Select"), Hint(B, "Cancel"))
+        is SubScreen.ConfirmRestore, is SubScreen.ConfirmSetupRestore -> listOf(Hint(A, "Select"), Hint(B, "Cancel"))
+        SubScreen.SetupBackup -> listOf(Hint(A, "Select"), Hint(B, "Back"))
         is SubScreen.ChoosePickFolder ->
             if (controllers.settings.pickChooserDir == null) {
                 listOf(Hint(A, "Open"), Hint(B, "Close"))

@@ -12,6 +12,8 @@ Legend: ☐ not run · ✅ pass · ❌ fail.
 | 0.2 | Start the app | Start tab shows battery, storage, CPU; no crash | ☐ |
 | 0.3 | Open the Menu (Y), choose **Allow all files access** | Android settings page opens; after allowing and coming back the banner is gone | ☐ |
 | 0.4 | Launcher icon in iiSU / default launcher | Themed (monochrome) icon looks right | ☐ |
+| 0.5 | Settings tab → **Notify about new downloads** on (allow notifications), then download a game file into the default scan folder and wait up to an hour (or run `adb shell cmd jobscheduler run -f dev.catzeyea.thorbro 5300`) | One notification "N new games in Download. Sort them now?"; tapping it opens the scan preview | ☐ |
+| 0.6 | Same with the switch off, or without All files access | No notification | ☐ |
 
 ## 1. Controls and layout
 
@@ -95,6 +97,9 @@ Extra checks:
 | 6.3 | "Last moves" after a paste and a scan | Both listed, newest can be undone | ☐ |
 | 6.4 | **Copy debug info** | Message appears, text pastes elsewhere, `ThorBro/debug-info.txt` exists | ☐ |
 | 6.5 | Updates card | Shows the version and links to the release page | ☐ |
+| 6.6 | **Back up or restore setup** → leave ES-DE ticked, **Back up** | `ThorBro/SetupBackups/ThorBro-setup-<date>.zip` exists; it contains `manifest.json` and the ES-DE folders | ☐ |
+| 6.7 | Change a gamelist/favorite in ES-DE, then restore that zip (preview shows "changed") | The change is undone, a `ThorBro-setup-before-restore-…zip` holds the state before | ☐ |
+| 6.8 | Restore a setup zip made by the PC app (and the other way round) | Preview lists the same folders, restore works both ways | ☐ |
 
 ## 7. File picker for other apps
 
@@ -103,3 +108,18 @@ Extra checks:
 | 7.1 | In Eden choose a file (e.g. install update), pick ThorBro | Opens in the Switch library folder, A returns the file | ☐ |
 | 7.2 | Pick several files (if the app allows) | All are returned | ☐ |
 | 7.3 | Folder pick (document tree) | ThorBro appears as a place in Android's picker | ☐ |
+
+## 8. Both Thor screens
+
+The Thor has a second (bottom) screen. `MainActivity` is resizable and handles size, density and keyboard changes itself, so moving it between the screens or resizing it should not restart the app. None of this has been tried on the device.
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| 8.1 | Start ThorBro on the top screen, then move it to the bottom screen (task switcher / drag, depending on the Thor's launcher) | The app keeps its tab, folder and scroll position; no restart, no crash | ☐ |
+| 8.2 | Start ThorBro directly on the bottom screen | Layout fits the smaller, differently shaped window; nothing is cut off, hint bar visible | ☐ |
+| 8.3 | Use every tab by touch only on the bottom screen | All actions reachable, touch targets large enough | ☐ |
+| 8.4 | Run a game on the top screen, use ThorBro on the bottom screen | ThorBro works normally; the game keeps running and keeps its input | ☐ |
+| 8.5 | With a controller connected, move ThorBro between the screens | The focus ring stays on the same element (or the first one) and the D-pad still works | ☐ |
+| 8.6 | Resize the window (split view / freeform if the launcher offers it) | Layout re-flows live; no state is lost | ☐ |
+| 8.7 | Open a dialog (e.g. a restore dialog), then change the display | The dialog stays open and usable | ☐ |
+| 8.8 | Open ThorBro as a file picker (section 7) on the bottom screen | The picker layout fits and returns the file | ☐ |

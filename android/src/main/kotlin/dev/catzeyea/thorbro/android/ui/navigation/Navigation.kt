@@ -72,6 +72,12 @@ sealed interface SubScreen {
     /** "Import save", other folder: pick a folder that holds the save for the game [saveKey]. Only reads. */
     data class ImportSaveFolder(val saveKey: String) : SubScreen
 
+    /** "Back up setup" (ES-DE data and emulator settings), issue #54. */
+    data object SetupBackup : SubScreen
+
+    /** Asks before a setup backup is restored; [backupPath] is the zip. */
+    data class ConfirmSetupRestore(val backupPath: String) : SubScreen
+
     /** "Choose folder" in the Saves tab: pick the save folder of the emulator [packageName]. Only reads. */
     data class ChooseSaveFolder(val packageName: String) : SubScreen
 

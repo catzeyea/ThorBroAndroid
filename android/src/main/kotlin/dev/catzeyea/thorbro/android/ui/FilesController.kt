@@ -27,6 +27,7 @@ import dev.catzeyea.thorbro.android.files.Protection
 import dev.catzeyea.thorbro.android.files.Renames
 import dev.catzeyea.thorbro.android.files.ScanPlanner
 import dev.catzeyea.thorbro.android.files.Unpacker
+import dev.catzeyea.thorbro.android.files.ScanTargets
 import dev.catzeyea.thorbro.android.files.ScanResult
 import dev.catzeyea.thorbro.android.files.SortOrder
 import dev.catzeyea.thorbro.android.files.SwitchKind
@@ -115,7 +116,13 @@ sealed interface ScanState {
  * State of the Files tab: places, the open folder, pins and "Scan this folder" (preview, move,
  * undo). All file system work runs on Dispatchers.IO.
  */
-class FilesController(private val context: Context, private val scope: CoroutineScope, private val notify: (String, Boolean) -> Unit) {
+class FilesController(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val notify: (String, Boolean) -> Unit,
+    /** The Update / DLC / Mods folders set in the Settings tab, read at the start of each scan. */
+    private val scanTargets: () -> ScanTargets = { ScanTargets.NONE },
+) {
 
     private val internal: File = Environment.getExternalStorageDirectory()
     private val download = File(internal, Environment.DIRECTORY_DOWNLOADS)
@@ -1013,7 +1020,7 @@ class FilesController(private val context: Context, private val scope: Coroutine
             val preview = withContext(Dispatchers.IO) {
                 val found = Storages.list(context)
                 val library = Libraries.find(found).firstOrNull()
-                val result = ScanPlanner.plan(folder, library, found.map { it.root }, FileSystems::same)
+                val result = ScanPlanner.plan(folder, library, found.map { it.root }, scanTargets(), FileSystems::same)
                 val otherStorage = result.toMove.filter { !it.extract && !FileSystems.same(it.file, it.target!!) }.map { it.file }.toSet()
                 ScanState.Preview(result, result.defaultSelection, otherStorage)
             }
