@@ -3,7 +3,6 @@ package dev.catzeyea.thorbro.android.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import dev.catzeyea.thorbro.android.apps.checkInstalled
@@ -22,10 +20,9 @@ import dev.catzeyea.thorbro.android.pick.PickConsoles
 import dev.catzeyea.thorbro.android.pick.PickFolders
 import dev.catzeyea.thorbro.android.pick.PickSlot
 import dev.catzeyea.thorbro.android.ui.components.ListRow
-import dev.catzeyea.thorbro.android.ui.components.panel
+import dev.catzeyea.thorbro.android.ui.components.SectionPanel
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
-import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorThemes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
@@ -50,11 +47,7 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
             "When another app asks for a file (for example an update or DLC in Eden), ThorBro opens in the folder set here.",
             style = ThorType.body(),
         )
-        Column(
-            Modifier.fillMaxWidth().panel(ThorShapes.SetupCards[3], shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
-            verticalArrangement = Arrangement.spacedBy(6.du),
-        ) {
-            Text("Theme", style = ThorType.style(22, FontWeight.Bold, lineHeight = 1.2f))
+        SectionPanel("Theme", 3) {
             Text("Pick the colors of the whole app. It changes at once and is remembered.", style = ThorType.small())
             ThorThemes.All.forEachIndexed { index, palette ->
                 ListRow(
@@ -68,11 +61,7 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
             }
         }
         PickConsoles.ALL.forEachIndexed { consoleIndex, console ->
-            Column(
-                Modifier.fillMaxWidth().panel(ThorShapes.SetupCards[consoleIndex % ThorShapes.SetupCards.size], shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
-                verticalArrangement = Arrangement.spacedBy(6.du),
-            ) {
-                Text(console.label, style = ThorType.style(22, FontWeight.Bold, lineHeight = 1.2f))
+            SectionPanel(console.label, consoleIndex) {
                 PickSlot.entries.forEachIndexed { index, slot ->
                     ListRow(
                         slot.label,
@@ -88,11 +77,7 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
                 }
             }
         }
-        Column(
-            Modifier.fillMaxWidth().panel(ThorShapes.SetupCards[2], shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
-            verticalArrangement = Arrangement.spacedBy(6.du),
-        ) {
-            Text("Notifications", style = ThorType.style(22, FontWeight.Bold, lineHeight = 1.2f))
+        SectionPanel("Notifications", 2) {
             Text(
                 "Once an hour ThorBro looks at the names of the files in your default scan folder (Download unless you changed it). " +
                     "If new games arrived it shows one notification that opens the scan preview. Nothing is moved by itself. " +
@@ -107,11 +92,7 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
                 titleSize = 18,
             )
         }
-        Column(
-            Modifier.fillMaxWidth().panel(ThorShapes.SetupCards[1], shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
-            verticalArrangement = Arrangement.spacedBy(6.du),
-        ) {
-            Text("Emulators", style = ThorType.style(22, FontWeight.Bold, lineHeight = 1.2f))
+        SectionPanel("Emulators", 1) {
             Text("A opens an installed emulator, or its download page if it is missing. ThorBro never installs anything.", style = ThorType.small())
             Emulators.ALL.forEach { emulator ->
                 val app = installed.getValue(emulator.packageName)

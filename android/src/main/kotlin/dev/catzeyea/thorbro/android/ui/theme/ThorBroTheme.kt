@@ -269,6 +269,8 @@ object ThorType {
     @Composable @ReadOnlyComposable fun label() = style(14, color = ThorColors.Mute)
     @Composable @ReadOnlyComposable fun body() = style(16, color = ThorColors.Body, lineHeight = 1.4f)
     @Composable @ReadOnlyComposable fun small() = style(14, color = ThorColors.Mute, lineHeight = 1.5f)
+    /** Title of a panel in Settings-like screens. */
+    @Composable @ReadOnlyComposable fun sectionTitle() = style(22, FontWeight.Bold, lineHeight = 1.2f)
     @Composable @ReadOnlyComposable fun cardTitle() = style(24, FontWeight.Bold, lineHeight = 1.2f)
     @Composable @ReadOnlyComposable fun bigTitle() = style(34, FontWeight.Bold, lineHeight = 1.1f)
     @Composable @ReadOnlyComposable fun hint() = style(15, color = ThorColors.Mute)
