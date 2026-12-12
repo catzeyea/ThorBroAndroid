@@ -1,50 +1,29 @@
 package dev.catzeyea.thorbro.android.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.layout.boundsInParent
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.InstalledApp
 import dev.catzeyea.thorbro.android.profile.StoredProfile
 import dev.catzeyea.thorbro.android.ui.components.EnterFrom
@@ -52,35 +31,25 @@ import dev.catzeyea.thorbro.android.ui.components.FocusScroll
 import dev.catzeyea.thorbro.android.ui.components.FocusTracker
 import dev.catzeyea.thorbro.android.ui.components.Hint
 import dev.catzeyea.thorbro.android.ui.components.HintBar
-import dev.catzeyea.thorbro.android.ui.components.KeyChip
-import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.LocalFocusTracker
 import dev.catzeyea.thorbro.android.ui.components.LocalScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.Notice
-import dev.catzeyea.thorbro.android.ui.components.TabPlate
-import dev.catzeyea.thorbro.android.ui.components.controllerClickable
 import dev.catzeyea.thorbro.android.ui.components.edgeNudge
-import dev.catzeyea.thorbro.android.ui.components.focusRing
-import dev.catzeyea.thorbro.android.ui.components.hardShadow
 import dev.catzeyea.thorbro.android.ui.components.overlayPop
-import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.components.rememberScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.screenTransition
-import dev.catzeyea.thorbro.android.ui.components.tabPlate
+import dev.catzeyea.thorbro.android.ui.shell.Header
+import dev.catzeyea.thorbro.android.ui.shell.MenuOverlay
 import dev.catzeyea.thorbro.android.ui.navigation.AppTab
 import dev.catzeyea.thorbro.android.ui.navigation.KeyRouter
 import dev.catzeyea.thorbro.android.ui.navigation.LocalKeyRouter
 import dev.catzeyea.thorbro.android.ui.navigation.LocalPendingFocus
-import dev.catzeyea.thorbro.android.ui.navigation.OnControllerKeys
 import dev.catzeyea.thorbro.android.ui.navigation.PendingFocus
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.navigation.tryFocus
 import dev.catzeyea.thorbro.android.ui.theme.ThorBroTheme
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
-import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
-import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
-import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
 import kotlinx.coroutines.delay
 
@@ -395,166 +364,5 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
         SubScreen.Help -> listOf(Hint(B, "Back"))
         SubScreen.FirstRun -> listOf(Hint(A, "Select"), Hint(B, "Close"))
         else -> listOf(Hint(A, "Select"), Hint(B, "Back"))
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Header
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-private fun Header(
-    selectedTab: AppTab,
-    tabsEnabled: Boolean,
-    pcConnected: Boolean?,
-    onActivateTab: (AppTab) -> Unit,
-    onOpenMenu: () -> Unit,
-    contentEntry: FocusRequester,
-    motion: Boolean,
-) {
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.du)) {
-            Box(Modifier.width(66.du)) {
-                listOf(R.drawable.thorbro_bro_sage, R.drawable.thorbro_bro_orange, R.drawable.thorbro_bro_coral).forEachIndexed { i, id ->
-                    Image(painterResource(id), contentDescription = null, modifier = Modifier.offset(x = (i * 18).du).size(30.du))
-                }
-            }
-            Text("ThorBro", style = ThorType.brand(), maxLines = 1, softWrap = false)
-        }
-        // With motion on, the orange plate of the active tab is drawn by the row and slides from tab
-        // to tab; with motion off, the active tab draws its own plate as before.
-        val plate = remember { TabPlate() }
-        Row(
-            Modifier.then(if (motion) Modifier.tabPlate(plate, selectedTab) else Modifier),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.du),
-        ) {
-            KeyChip("L1", ThorShapes.ChipLeft, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
-            AppTab.entries.forEach { tab ->
-                TabButton(
-                    tab,
-                    selected = tab == selectedTab,
-                    enabled = tabsEnabled,
-                    onActivate = { onActivateTab(tab) },
-                    contentEntry = contentEntry,
-                    ownPlate = !motion,
-                    modifier = if (motion) Modifier.onPlaced { plate.bounds[tab] = it.boundsInParent() } else Modifier,
-                )
-            }
-            KeyChip("R1", ThorShapes.ChipRight, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.du)) {
-            StatusPill(pcConnected)
-            Image(
-                painterResource(if (pcConnected == false) R.drawable.thorbro_mood_wait_off else R.drawable.thorbro_mood_done),
-                contentDescription = if (pcConnected == false) "ThorBro is asleep" else "ThorBro is awake",
-                modifier = Modifier.size(44.du),
-            )
-            MenuButton(onOpenMenu, enabled = tabsEnabled)
-        }
-    }
-}
-
-@Composable
-private fun StatusPill(pcConnected: Boolean?) {
-    val shape = ThorShapes.StatusChip.shape()
-    val (text, dot) = when (pcConnected) {
-        true -> "PC" to ThorColors.Sage
-        false -> "No PC" to ThorColors.Mute
-        null -> "PC unknown" to ThorColors.Mute
-    }
-    Row(
-        Modifier.border(ThorDimens.Outline, ThorColors.InkLine, shape).padding(horizontal = 12.du, vertical = 6.du),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.du),
-    ) {
-        Box(Modifier.size(10.du).background(dot, ThorShapes.Circle))
-        Text(text, style = ThorType.style(15, FontWeight.Medium))
-    }
-}
-
-@Composable
-private fun MenuButton(onOpen: () -> Unit, enabled: Boolean) {
-    val interaction = remember { MutableInteractionSource() }
-    val shape = ThorShapes.ButtonSmall.shape()
-    Row(
-        Modifier
-            .focusRing(shape)
-            .border(ThorDimens.Outline, ThorColors.InkLine, shape)
-            .focusProperties { canFocus = enabled }
-            .controllerClickable(interaction, onOpen)
-            .padding(horizontal = 14.du, vertical = 6.du),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.du),
-    ) {
-        Text("···", style = ThorType.style(18, FontWeight.Bold))
-        Text("Y", style = ThorType.style(14, FontWeight.Bold, ThorColors.Mute))
-    }
-}
-
-@Composable
-private fun TabButton(
-    tab: AppTab,
-    selected: Boolean,
-    enabled: Boolean,
-    onActivate: () -> Unit,
-    contentEntry: FocusRequester,
-    ownPlate: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val shape = (if (selected) ThorShapes.TabActive else ThorShapes.TabIdle).shape()
-    val plated = selected && ownPlate
-    // With the sliding plate the label fades between cream and dark while the plate arrives.
-    val label = if (selected) ThorColors.OnAccent else ThorColors.Ink
-    val labelColor = if (ownPlate) label else animateColorAsState(label, tween(ThorMotion.TAB_PLATE_MILLIS), label = "tabLabel").value
-    Box(
-        modifier
-            .then(if (selected) Modifier.rotate(ThorShapes.ACTIVE_TAB_ROTATION) else Modifier)
-            .focusRing(shape)
-            .then(if (plated) Modifier.hardShadow(ThorShapes.ActiveTabShadow, shape) else Modifier)
-            .background(if (plated) ThorColors.Orange else Color.Transparent, shape)
-            .border(ThorDimens.Outline, if (plated) ThorColors.Ink else Color.Transparent, shape)
-            // D-pad Down from any tab goes to the current screen's first element.
-            .focusProperties {
-                down = contentEntry
-                canFocus = enabled
-            }
-            .controllerClickable(interaction, onActivate)
-            .heightIn(min = ThorDimens.MinTarget)
-            .padding(horizontal = (if (selected) 18 else 14).du, vertical = 9.du),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            tab.title,
-            style = ThorType.style(18, if (selected) FontWeight.Bold else FontWeight.Medium, labelColor), maxLines = 1, softWrap = false,
-        )
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Menu (Y)
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-private fun MenuOverlay(entry: FocusRequester, actions: AppActions, modifier: Modifier) {
-    OnControllerKeys { false }
-    Column(
-        modifier
-            .width(300.du)
-            .panel(ThorShapes.PcCard, background = ThorColors.PanelSelected, border = ThorColors.Ink, shadow = ThorShapes.MainCardShadow)
-            .padding(16.du),
-        verticalArrangement = Arrangement.spacedBy(6.du),
-    ) {
-        Text("menu", style = ThorType.label(), modifier = Modifier.padding(start = 8.du, bottom = 4.du))
-        ListRow("Setup", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Setup) }, modifier = Modifier.focusRequester(entry))
-        ListRow("Setup assistant", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.FirstRun) })
-        ListRow("Game folders", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.GameFolders) })
-        ListRow("About", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.About) })
-        ListRow("How it works", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Help) })
     }
 }
