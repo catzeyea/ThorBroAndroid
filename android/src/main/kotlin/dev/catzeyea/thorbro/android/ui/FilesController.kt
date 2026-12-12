@@ -183,6 +183,7 @@ class FilesController(
         const val KEY_SORT_DESCENDING = "sort_descending"
         const val KEY_GRID = "view_grid"
         const val KEY_TILE_SIZE = "tile_size"
+        const val KEY_TITLE_MODE = "grid_titles"
         const val TAG = "ThorBroFiles"
     }
 
@@ -207,6 +208,15 @@ class FilesController(
     fun updateTileSize(value: TileSize) {
         tileSize = value
         settings.edit().putString(KEY_TILE_SIZE, value.name).apply()
+    }
+
+    /** When the grid tiles show their names (Settings tab). Remembered. Default: always, as before. */
+    var gridTitles by mutableStateOf(GridTitles.byName(settings.getString(KEY_TITLE_MODE, null)))
+        private set
+
+    fun updateGridTitles(value: GridTitles) {
+        gridTitles = value
+        settings.edit().putString(KEY_TITLE_MODE, value.name).apply()
     }
 
     fun showGrid(on: Boolean) {

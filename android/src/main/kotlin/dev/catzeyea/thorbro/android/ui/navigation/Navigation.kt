@@ -81,6 +81,9 @@ sealed interface SubScreen {
     /** "Choose folder" in the Saves tab: pick the save folder of the emulator [packageName]. Only reads. */
     data class ChooseSaveFolder(val packageName: String) : SubScreen
 
+    /** Full-screen preview of the picture at [path] with Left / Right through the folder (issue #90). */
+    data class PicturePreview(val path: String) : SubScreen
+
     /** "Choose folder" in the Settings tab: pick the folder of [slotId] (a PickSlot id) for the picker console [consoleId]. Only reads. */
     data class ChoosePickFolder(val consoleId: String, val slotId: String) : SubScreen
 }

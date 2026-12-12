@@ -1016,8 +1016,8 @@ private fun EntryList(
                     details,
                     files.thumbnails,
                     animations,
-                    onActivate = { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) },
-                    onTap = { files.tapEntry(e) { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) } },
+                    onActivate = { openEntry(e, files, actions) },
+                    onTap = { files.tapEntry(e) { openEntry(e, files, actions) } },
                     onLongPress = { files.toggleMark(e.file) },
                     onFocused = {
                         if (files.entryFocused(index)) {
@@ -1037,6 +1037,15 @@ private fun EntryList(
             val fully = info.visibleItemsInfo.count { it.offset >= info.viewportStartOffset && it.offset + it.size <= info.viewportEndOffset }
             fully to listState.firstVisibleItemIndex
         }
+    }
+}
+
+/** A on a row or tile: folders open, pictures open the in-app preview (issue #90), other files go to another app. */
+private fun openEntry(e: FileEntry, files: FilesController, actions: AppActions) {
+    when {
+        e.isDir -> files.open(e.file)
+        Thumbs.canThumb(e.name) -> actions.onOpenSubScreen(SubScreen.PicturePreview(e.file.path))
+        else -> actions.onOpenFile(e.file)
     }
 }
 
@@ -1140,8 +1149,8 @@ private fun EntryGrid(
                         details,
                         files.thumbnails,
                         animations,
-                        onActivate = { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) },
-                        onTap = { files.tapEntry(e) { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) } },
+                        onActivate = { openEntry(e, files, actions) },
+                        onTap = { files.tapEntry(e) { openEntry(e, files, actions) } },
                         onLongPress = { files.toggleMark(e.file) },
                         onFocused = {
                             if (files.entryFocused(index)) {
@@ -1150,7 +1159,8 @@ private fun EntryGrid(
                             }
                         },
                         tileHeight = files.tileSize.tileHeight,
-                        focusModifier =Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
+                        showTitle = files.gridTitles.show(isEntry),
+                        focusModifier = Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
                     )
                 }
             }
@@ -1267,7 +1277,7 @@ private fun DrawScope.drawMarkBadge(stroke: Float) {
 }
 
 /**
- * A grid tile (board AndroidFM2): a 108 du box (folder icon, thumbnail or big type label), name and
+ * A grid tile (board AndroidFM2): a box [tileHeight] du high (folder icon, thumbnail or big type label), name and
  * size below. [focusModifier] goes on the box. Focus: light fill and the outline directly outside
  * the box (on the edge it would vanish into the cream border of file tiles).
  */
@@ -1285,6 +1295,7 @@ private fun GridTile(
     onLongPress: () -> Unit,
     onFocused: () -> Unit,
     tileHeight: Int,
+    showTitle: Boolean,
     focusModifier: Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -1331,8 +1342,9 @@ private fun GridTile(
                 }
             }
         }
-        BasicText(e.name, style = styles.tileName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        val meta = if (details) FolderListing.sizeText(e) else ""
+        // An empty line keeps the tile height when the name is hidden (Settings, Pictures).
+        BasicText(if (showTitle) e.name else "", style = styles.tileName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val meta = if (details && showTitle) FolderListing.sizeText(e) else ""
         BasicText(meta, style = styles.tileMeta, maxLines = 1)
     }
 }

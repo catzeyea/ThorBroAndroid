@@ -314,7 +314,8 @@ fun ThorButton(
         if (badge != null) {
             ButtonGlyph(badge, diameter = (size + 6).du, fontSize = (size * 2) / 3, color = textColor)
         }
-        Text(text, style = ThorType.style(size, weight, textColor))
+        // weight(fill = false): a long label wraps inside the button instead of running out of it.
+        Text(text, style = ThorType.style(size, weight, textColor), modifier = Modifier.weight(1f, fill = false))
     }
 }
 
