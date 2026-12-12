@@ -122,8 +122,18 @@ object ThorThemes {
         Color(0xFFB69CF0), Color(0xFF4C3A82), Color(0xFF5FE0B0), Color(0xFF1B6B50), Color(0xFFFF9CA8), Color(0xFF060C0F), Color(0xFF0B1418),
     )
 
-    val All = listOf(Thor, Midnight, Forest, Plum, Daemmerung, Aurora, Paper)
-    fun byId(id: String?): ThorPalette = All.firstOrNull { it.id == id } ?: Thor
+    /** Cherry: dark wine with a rose accent (same colors as the PC app's "cherry"). */
+    val Cherry = ThemeMath.derive("cherry", "Cherry", 0x1F1719, 0x2B2023, 0xF5E6E1, 0xE58F9B, 0xF0B04F, 0xFF8A7A, 0x1F1719, 0x0E0809)
+
+    /** High contrast: black and white with strong green and yellow (same colors as the PC app's "contrast"). */
+    val Contrast = ThemeMath.derive("contrast", "High contrast", 0x000000, 0x111111, 0xFFFFFF, 0x7CE08A, 0xFFD23F, 0xFF7A70, 0x000000, 0x2A2A2A)
+
+    /** The fixed themes. "Custom colors" (id "custom") is built from [CustomColors] and listed separately. */
+    val All = listOf(Thor, Midnight, Forest, Plum, Daemmerung, Aurora, Cherry, Paper, Contrast)
+
+    /** The fixed theme with this id, or the custom one ([custom] colors) for "custom"; the default for anything else. */
+    fun byId(id: String?, custom: CustomColors = CustomColors.Default): ThorPalette =
+        if (id == "custom") custom.toPalette() else All.firstOrNull { it.id == id } ?: Thor
 }
 
 /**

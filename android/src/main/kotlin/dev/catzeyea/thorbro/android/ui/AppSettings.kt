@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.catzeyea.thorbro.android.ui.theme.CustomColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorPalette
 import dev.catzeyea.thorbro.android.ui.theme.ThorThemes
@@ -14,6 +15,7 @@ class AppSettings(context: Context) {
     private companion object {
         const val KEY_ANIMATIONS = "animations"
         const val KEY_THEME = "theme"
+        const val KEY_CUSTOM_COLORS = "customColors"
         const val KEY_SAVE_FOLDER = "saveFolder/"
         const val KEY_PICK_FOLDER = "pickFolder/"
         const val KEY_FIRST_RUN_DONE = "firstRunDone"
@@ -31,8 +33,21 @@ class AppSettings(context: Context) {
     }
 
     /** The color theme (Settings tab). Applying it also sets [ThorColors.palette], so the whole UI recolors at once. */
-    var theme by mutableStateOf(ThorThemes.byId(prefs.getString(KEY_THEME, null)).also { ThorColors.palette = it })
+    var theme by mutableStateOf(ThorThemes.byId(prefs.getString(KEY_THEME, null), loadCustomColors()).also { ThorColors.palette = it })
         private set
+
+    /** The five colors of the "Custom colors" theme (kept even while another theme is active). */
+    var customColors by mutableStateOf(loadCustomColors())
+        private set
+
+    private fun loadCustomColors(): CustomColors = CustomColors.parse(prefs.getString(KEY_CUSTOM_COLORS, null)) ?: CustomColors.Default
+
+    /** Saves new custom colors and switches to the "Custom colors" theme at once. */
+    fun updateCustomColors(colors: CustomColors) {
+        customColors = colors
+        prefs.edit().putString(KEY_CUSTOM_COLORS, colors.encode()).apply()
+        updateTheme(colors.toPalette())
+    }
 
     fun updateTheme(palette: ThorPalette) {
         theme = palette
