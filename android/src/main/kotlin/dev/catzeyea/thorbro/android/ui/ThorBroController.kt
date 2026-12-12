@@ -66,17 +66,30 @@ class ThorBroController(
 
     val undoTarget: MoveHistory.Batch? get() = MoveHistory.undoTarget(history)
 
+    /** A refresh is running: quick tab switches must not stack file reads (issue #100). */
+    private var refreshing = false
+    private var refreshAgain = false
+
     fun refresh() {
         adb = AdbState.read(context.contentResolver)
+        if (refreshing) {
+            refreshAgain = true
+            return
+        }
+        refreshing = true
         scope.launch {
-            val (batches, summary) = withContext(Dispatchers.IO) {
+            val (batches, summary) = try { withContext(Dispatchers.IO) {
                 val batches = runCatching { MoveHistory.recent(logDir) }.getOrDefault(emptyList())
                 val index = runCatching { SaveBackups(backupRoot).backupIndex() }.getOrDefault(emptyMap())
                 val all = index.values.flatten()
                 batches to BackupSummary(index.count { it.value.isNotEmpty() }, all.size, all.maxOfOrNull { it.time })
-            }
+            } } finally { refreshing = false }
             history = batches
             backups = summary
+            if (refreshAgain) {
+                refreshAgain = false
+                refresh()
+            }
         }
     }
 
