@@ -180,7 +180,10 @@ class MainActivity : ComponentActivity() {
             ThorBroApp(
                 state = uiState,
                 selectedTab = selectedTab,
-                onSelectTab = { selectedTab = it },
+                onSelectTab = {
+                    selectedTab = it
+                    if (it == AppTab.Files) controllers.files.refreshIfChanged()
+                },
                 actions = actions,
                 controllers = controllers,
                 keyRouter = keyRouter,
@@ -227,6 +230,8 @@ class MainActivity : ComponentActivity() {
             allFilesAccess = Environment.isExternalStorageManager(),
         )
         controllers.files.refreshPlaces()
+        // Back in the app: a download may have finished while the Files tab was open (issue #106).
+        if (selectedTab == AppTab.Files) controllers.files.refreshIfChanged()
         // Back from Developer options: USB debugging may have changed.
         if (selectedTab == AppTab.ThorBro) controllers.thorbro.refresh()
     }
@@ -255,7 +260,7 @@ class MainActivity : ComponentActivity() {
         // Act once per press; the matching key-up and auto-repeats are swallowed too.
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             when (command) {
-                is NavCommand.ShowTab -> selectedTab = command.tab
+                is NavCommand.ShowTab -> { selectedTab = command.tab; if (command.tab == AppTab.Files) controllers.files.refreshIfChanged() }
                 NavCommand.Back -> if (!keyRouter.handle(ControllerButton.B)) closeSubScreen()
                 NavCommand.OpenMenu -> openSubScreen(SubScreen.Menu)
                 NavCommand.CloseMenu -> closeSubScreen()

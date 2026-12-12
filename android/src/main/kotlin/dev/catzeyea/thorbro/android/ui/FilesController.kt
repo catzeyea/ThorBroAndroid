@@ -979,6 +979,35 @@ class FilesController(
 
     fun refresh() = dir?.let { open(it, shown.getOrNull(focusIndex)?.name) }
 
+    /**
+     * Re-reads the open folder when the user comes back to the Files tab or to the app (issue #106):
+     * a finished download or a copy via adb shows up without leaving the folder. Quiet: no loading
+     * state, and the list is only replaced when names, sizes or dates actually differ, so focus,
+     * marks and scroll position stay put.
+     */
+    fun refreshIfChanged() {
+        val folder = dir ?: return
+        if (trashOpen || loading) return
+        scope.launch {
+            val listed = withContext(Dispatchers.IO) { FolderListing.read(folder) } ?: return@launch
+            if (dir != folder || trashOpen) return@launch
+            val same = listed.size == entries.size && listed.zip(entries).all { (a, b) ->
+                a.file == b.file && a.isDir == b.isDir && a.size == b.size && a.modified == b.modified
+            }
+            if (same) return@launch
+            val focusName = shown.getOrNull(focusIndex)?.name
+            entries = listed
+            listError = null
+            marked = Marks.prune(marked, entries)
+            val list = shown
+            val byName = focusName?.let { name -> list.indexOfFirst { it.name == name } }?.takeIf { it >= 0 }
+            focusIndex = (byName ?: focusIndex).coerceIn(0, (list.size - 1).coerceAtLeast(0))
+            focusHold.hold(focusIndex)
+            listToken++
+            if (listed.any { it.isDir }) countChildren(folder, listed)
+        }
+    }
+
     /** B: one folder up. False at a storage root (nothing above it here). */
     fun up(): Boolean {
         val current = dir ?: return false
