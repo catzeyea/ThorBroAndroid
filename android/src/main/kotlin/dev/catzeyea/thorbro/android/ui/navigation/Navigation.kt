@@ -7,13 +7,13 @@ import android.view.KeyEvent
 
 /** The main tabs, in screen order. */
 enum class AppTab(val title: String) {
+    /** The link to ThorBro on the PC: connection, last moves with Undo, saves, version (issue #30). Sits first: the header draws it as the logo at the far left. */
+    ThorBro("ThorBro"),
+
     Start("Start"),
     Files("Files"),
     Saves("Saves"),
     Stream("Stream"),
-
-    /** The link to ThorBro on the PC: connection, last moves with Undo, saves, version (issue #30). */
-    ThorBro("ThorBro"),
 
     /** Settings for ThorBro as a file picker: per console the folders for Update, DLC, Mods, Gamesave and the game directory (issue #46). */
     Settings("Settings");

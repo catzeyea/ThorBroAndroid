@@ -59,14 +59,14 @@ internal fun Header(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.du)) {
-            Box(Modifier.width(66.du)) {
-                listOf(R.drawable.thorbro_bro_sage, R.drawable.thorbro_bro_orange, R.drawable.thorbro_bro_coral).forEachIndexed { i, id ->
-                    Image(painterResource(id), contentDescription = null, modifier = Modifier.offset(x = (i * 18).du).size(30.du))
-                }
-            }
-            Text("ThorBro", style = ThorType.brand(), maxLines = 1, softWrap = false)
-        }
+        // The ThorBro tab is the logo at the far left; when the tab is hidden it is a plain logo.
+        LogoTab(
+            selected = selectedTab == AppTab.ThorBro,
+            isTab = AppTab.ThorBro in tabs,
+            enabled = tabsEnabled,
+            onActivate = { onActivateTab(AppTab.ThorBro) },
+            contentEntry = contentEntry,
+        )
         // With motion on, the orange plate of the active tab is drawn by the row and slides from tab
         // to tab; with motion off, the active tab draws its own plate as before.
         val plate = remember { TabPlate() }
@@ -76,7 +76,7 @@ internal fun Header(
             horizontalArrangement = Arrangement.spacedBy(4.du),
         ) {
             KeyChip("L1", ThorShapes.ChipLeft, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
-            tabs.forEach { tab ->
+            tabs.filter { it != AppTab.ThorBro }.forEach { tab ->
                 TabButton(
                     tab,
                     selected = tab == selectedTab,
@@ -174,6 +174,52 @@ private fun TabButton(
         Text(
             tab.title,
             style = ThorType.style(18, if (selected) FontWeight.Bold else FontWeight.Medium, labelColor), maxLines = 1, softWrap = false,
+        )
+    }
+}
+
+/** The ThorBro tab drawn as the logo: the three bros and the wordmark, with the orange plate when selected. */
+@Composable
+private fun LogoTab(
+    selected: Boolean,
+    isTab: Boolean,
+    enabled: Boolean,
+    onActivate: () -> Unit,
+    contentEntry: FocusRequester,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val shape = (if (selected) ThorShapes.TabActive else ThorShapes.TabIdle).shape()
+    val base = Modifier
+        .then(if (selected) Modifier.rotate(ThorShapes.ACTIVE_TAB_ROTATION) else Modifier)
+        .then(
+            if (isTab) {
+                Modifier
+                    .focusRing(shape)
+                    .then(if (selected) Modifier.hardShadow(ThorShapes.ActiveTabShadow, shape) else Modifier)
+                    .background(if (selected) ThorColors.Orange else Color.Transparent, shape)
+                    .border(ThorDimens.Outline, if (selected) ThorColors.Ink else Color.Transparent, shape)
+                    .focusProperties {
+                        down = contentEntry
+                        canFocus = enabled
+                    }
+                    .controllerClickable(interaction, onActivate)
+            } else {
+                Modifier
+            },
+        )
+        .heightIn(min = ThorDimens.MinTarget)
+        .padding(horizontal = 10.du, vertical = 4.du)
+    Row(base, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.du)) {
+        Box(Modifier.width(66.du)) {
+            listOf(R.drawable.thorbro_bro_sage, R.drawable.thorbro_bro_orange, R.drawable.thorbro_bro_coral).forEachIndexed { i, id ->
+                Image(painterResource(id), contentDescription = null, modifier = Modifier.offset(x = (i * 18).du).size(30.du))
+            }
+        }
+        Text(
+            "ThorBro",
+            style = ThorType.brand().let { if (selected) it.copy(color = ThorColors.OnAccent) else it },
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
