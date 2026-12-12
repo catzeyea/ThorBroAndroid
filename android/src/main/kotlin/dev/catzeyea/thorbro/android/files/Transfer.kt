@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -68,7 +70,7 @@ class Transfer(
                     bytesBefore += size
                     record(MoveLog.Entry(source, outcome.to, size, copied = true, kind = MoveLog.Kind.Copy))
                     // A cut whose original could not be removed: both exist now, stop here.
-                    if (mode == Mode.Cut) return Result.Failed(source, "Copied, but the original could not be removed")
+                    if (mode == Mode.Cut) return Result.Failed(source, L10n.s(R.string.tr_copied_not_removed))
                     return Result.Done(source, outcome.to)
                 }
                 is MoveOutcome.Moved -> {
@@ -81,7 +83,7 @@ class Transfer(
                 is MoveOutcome.Cancelled -> return Result.Cancelled(source)
             }
         }
-        return Result.Skipped(source, "No free name found")
+        return Result.Skipped(source, L10n.s(R.string.tr_no_free_name))
     }
 
     private fun folder(source: File, dir: File, mode: Mode): Result {
@@ -95,7 +97,7 @@ class Transfer(
                 is MoveOutcome.Skipped -> Result.Skipped(source, outcome.reason)
                 is MoveOutcome.Failed -> Result.Failed(source, outcome.reason)
                 is MoveOutcome.Cancelled -> Result.Cancelled(source)
-                is MoveOutcome.Copied -> Result.Failed(source, "Unexpected copy")
+                is MoveOutcome.Copied -> Result.Failed(source, L10n.s(R.string.tr_unexpected_copy))
             }
         }
         val target = freeTarget(dir, source.name, isDir = true)
@@ -103,15 +105,15 @@ class Transfer(
             Files.createDirectories(dir.toPath())
             Files.createDirectory(target.toPath())
         } catch (e: IOException) {
-            return Result.Failed(source, e.message ?: "Could not create the folder")
+            return Result.Failed(source, e.message ?: L10n.s(R.string.tr_cant_create_folder))
         }
         record(MoveLog.Entry(source, target, 0, copied = true, kind = MoveLog.Kind.Mkdir))
         val children = source.listFiles()?.sortedBy { it.name.lowercase() }
-            ?: return Result.Failed(source, "Can't read the folder")
+            ?: return Result.Failed(source, L10n.s(R.string.tr_cant_read_folder))
         for (child in children) {
             if (cancelled()) return Result.Cancelled(child)
             if (Files.isSymbolicLink(child.toPath())) {
-                problems += "${child.name}: link, not copied"
+                problems += L10n.s(R.string.tr_link, child.name)
                 continue
             }
             val result = if (child.isDirectory) folder(child, target, mode) else file(child, target, mode)
@@ -127,7 +129,7 @@ class Transfer(
                 Files.delete(source.toPath())
                 record(MoveLog.Entry(source, target, 0, copied = true, kind = MoveLog.Kind.Rmdir))
             } catch (e: IOException) {
-                problems += "${source.name}: kept, not everything in it was moved"
+                problems += L10n.s(R.string.tr_kept, source.name)
             }
         }
         return Result.Done(source, target)
@@ -138,9 +140,9 @@ class Transfer(
         fun refusal(source: File, targetDir: File, mode: Mode): String? {
             val parent = source.absoluteFile.parentFile
             return when {
-                !source.exists() -> "No longer there"
-                source.isDirectory && FileNames.isInside(source, targetDir) -> "Can't put a folder into itself"
-                mode == Mode.Cut && parent != null && parent.normalize() == targetDir.absoluteFile.normalize() -> "Already in this folder"
+                !source.exists() -> L10n.s(R.string.trash_r_gone)
+                source.isDirectory && FileNames.isInside(source, targetDir) -> L10n.s(R.string.tr_into_itself)
+                mode == Mode.Cut && parent != null && parent.normalize() == targetDir.absoluteFile.normalize() -> L10n.s(R.string.tr_already_here)
                 else -> null
             }
         }
@@ -178,8 +180,8 @@ class Transfer(
 
         /** Why the batch can't start (not enough room, file too big for FAT32), or null. */
         fun preflight(bytes: Long, free: Long, largest: Long, fat32: Boolean): String? = when {
-            fat32 && largest > FAT32_LIMIT -> "A file is larger than 4 GB, which this card (FAT32) can't hold"
-            bytes + RESERVE > free -> "Needs ${FileNames.human(bytes)}, ${FileNames.human((free - RESERVE).coerceAtLeast(0))} free there"
+            fat32 && largest > FAT32_LIMIT -> L10n.s(R.string.tr_fat32)
+            bytes + RESERVE > free -> L10n.s(R.string.tr_needs_space, FileNames.human(bytes), FileNames.human((free - RESERVE).coerceAtLeast(0)))
             else -> null
         }
 

@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.files.Unpacker
 import java.io.File
@@ -60,21 +62,21 @@ object SaveImport {
                     val unpacked = if (freeSpace != null) Unpacker.extract(source, staging, freeSpace = freeSpace) else Unpacker.extract(source, staging)
                     when (unpacked) {
                         is Unpacker.Result.Done -> if (unpacked.created.isDirectory) unpacked.created else staging
-                        is Unpacker.Result.NoSpace -> return Result.Rejected("Not enough space to unpack $label")
+                        is Unpacker.Result.NoSpace -> return Result.Rejected(L10n.s(R.string.imp_no_space, label))
                         is Unpacker.Result.Failed -> return Result.Rejected(unpacked.reason)
-                        Unpacker.Result.Cancelled -> return Result.Rejected("Stopped")
+                        Unpacker.Result.Cancelled -> return Result.Rejected(L10n.s(R.string.imp_stopped))
                     }
                 }
-                else -> return Result.Rejected("$label is not a .zip, .7z or folder")
+                else -> return Result.Rejected(L10n.s(R.string.imp_not_archive, label))
             }
             val root = stripWrappers(content, save)
             val files = root.walkTopDown().filter { it.isFile }.toList()
-            if (files.isEmpty()) return Result.Rejected("$label has no files")
+            if (files.isEmpty()) return Result.Rejected(L10n.s(R.string.imp_no_files, label))
             return if (save.path.isFile) {
                 val wanted = FileNames.extOf(save.path.name)
                 val fit = files.filter { FileNames.extOf(it.name).equals(wanted, ignoreCase = true) }
                 if (files.size != 1 || fit.size != 1) {
-                    Result.Rejected("${save.name} is one ${wanted.ifEmpty { "file" }} file, but $label has ${files.size} ${if (files.size == 1) "file" else "files"} (${fit.size} of type ${wanted.ifEmpty { "any" }})")
+                    Result.Rejected(L10n.s(R.string.imp_wrong_files, save.name, wanted.ifEmpty { "–" }, label, L10n.p(R.plurals.files_count, files.size, files.size), fit.size))
                 } else {
                     Result.Added(backups.addImported(save, fit.single(), source.path, time, "imported from $label"))
                 }
@@ -82,7 +84,7 @@ object SaveImport {
                 Result.Added(backups.addImported(save, root, source.path, time, "imported from $label"))
             }
         } catch (e: IOException) {
-            return Result.Rejected(e.message ?: "Could not import $label")
+            return Result.Rejected(e.message ?: L10n.s(R.string.imp_failed, label))
         } finally {
             // Only the folder this import made (inside the app's work folder).
             if (staging.exists()) staging.walkBottomUp().forEach { it.delete() }

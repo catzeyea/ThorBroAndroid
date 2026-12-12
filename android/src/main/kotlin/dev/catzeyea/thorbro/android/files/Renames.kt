@@ -1,5 +1,8 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
+
 /**
  * The name check of Rename. The typed name is made FAT-safe ([FileNames.safeName], the same rule as
  * Paste), so the dialog can show what will really be saved. Names that can't be saved at all are
@@ -17,13 +20,13 @@ object Renames {
     fun check(typed: String): Check {
         val trimmed = typed.trim()
         return when {
-            trimmed.isEmpty() -> Check.Invalid("Enter a name")
-            trimmed == "." || trimmed == ".." -> Check.Invalid("Not a valid name")
-            '/' in trimmed -> Check.Invalid("A name can't contain /")
+            trimmed.isEmpty() -> Check.Invalid(L10n.s(R.string.ren_enter))
+            trimmed == "." || trimmed == ".." -> Check.Invalid(L10n.s(R.string.ren_invalid))
+            '/' in trimmed -> Check.Invalid(L10n.s(R.string.ren_slash))
             else -> {
                 val safe = FileNames.safeName(trimmed)
                 when {
-                    safe.toByteArray(Charsets.UTF_8).size > MAX_BYTES -> Check.Invalid("The name is too long")
+                    safe.toByteArray(Charsets.UTF_8).size > MAX_BYTES -> Check.Invalid(L10n.s(R.string.ren_too_long))
                     else -> Check.Ok(safe, changed = safe != trimmed)
                 }
             }

@@ -52,6 +52,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.files.ScanGroup
 import dev.catzeyea.thorbro.android.files.ScanItem
@@ -74,8 +76,8 @@ import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
-import kotlinx.coroutines.launch
 import java.io.File
+import kotlinx.coroutines.launch
 
 /** Tries to focus [requester] now, then on the next few frames (a lazy row may not exist yet). */
 suspend fun focusSoon(requester: FocusRequester, attempts: Int = 4) {
@@ -94,11 +96,11 @@ fun AccessBanner(actions: AppActions) {
         horizontalArrangement = Arrangement.spacedBy(14.du),
     ) {
         Text(
-            "All files access is off. It works on this firmware, but may stop after an update.",
+            L10n.s(R.string.files_access_off),
             style = ThorType.style(13, color = ThorColors.Body),
             modifier = Modifier.weight(1f),
         )
-        ThorButton("Allow", actions.onOpenAllFilesAccess, kind = ButtonKind.Small, fontSize = 14, minHeight = 40.dp)
+        ThorButton(L10n.s(R.string.files_allow), actions.onOpenAllFilesAccess, kind = ButtonKind.Small, fontSize = 14, minHeight = 40.dp)
     }
 }
 
@@ -121,16 +123,16 @@ fun ScanScreen(files: FilesController, entry: FocusRequester, actions: AppAction
     }
     when (val scan = files.scan) {
         ScanState.Idle -> Unit
-        is ScanState.Scanning -> MessagePanel("scanning", "Looking through ${scan.folder.name} …", "Nothing is moved while scanning.")
+        is ScanState.Scanning -> MessagePanel(L10n.s(R.string.scan_label_scanning), L10n.s(R.string.scan_looking, scan.folder.name), L10n.s(R.string.scan_nothing_moved_while))
         is ScanState.Preview -> PreviewScreen(scan, files, entry, actions)
         is ScanState.Moving -> MovingPanel(scan)
         is ScanState.Done -> DonePanel(scan, files, entry, actions)
-        ScanState.Undoing -> MessagePanel("undo", "Putting the files back …", "Nothing is overwritten.")
+        ScanState.Undoing -> MessagePanel(L10n.s(R.string.scan_label_undo), L10n.s(R.string.scan_putting_back), L10n.s(R.string.scan_nothing_overwritten))
         is ScanState.Undone -> MessagePanel(
-            "undo",
-            "Put back ${scan.restored} files",
-            scan.problems.joinToString("\n").ifEmpty { "Everything is where it was before." },
-            button = { ThorButton("Close", actions.onCloseSubScreen, Modifier.focusRequester(entry)) },
+            L10n.s(R.string.scan_label_undo),
+            L10n.s(R.string.scan_put_back_n, scan.restored),
+            scan.problems.joinToString("\n").ifEmpty { L10n.s(R.string.scan_all_back) },
+            button = { ThorButton(L10n.s(R.string.hint_close), actions.onCloseSubScreen, Modifier.focusRequester(entry)) },
         )
     }
 }
@@ -169,72 +171,79 @@ private fun PreviewScreen(scan: ScanState.Preview, files: FilesController, entry
                 .padding(26.du),
             verticalArrangement = Arrangement.spacedBy(12.du),
         ) {
-            Text("nothing has moved yet", style = ThorType.label())
+            Text(L10n.s(R.string.scan_nothing_moved_yet), style = ThorType.label())
             when {
                 result.toMove.isEmpty() && questions > 0 -> {
-                    Text(if (questions == 1) "One question" else "$questions questions", style = ThorType.style(28, FontWeight.Bold))
+                    Text(L10n.p(R.plurals.scan_questions, questions, questions), style = ThorType.style(28, FontWeight.Bold))
                     Text(
-                        "Some Switch files have no title ID in their name. Answer game, update or DLC in the list; " +
-                            "files you don't answer stay where they are.",
+                        L10n.s(R.string.scan_questions_body),
                         style = ThorType.body(),
                     )
                     Spacer(Modifier.weight(1f))
-                    ThorButton("Close", actions.onCloseSubScreen, Modifier.focusEntryButton(entry, files), kind = ButtonKind.Secondary)
+                    ThorButton(L10n.s(R.string.hint_close), actions.onCloseSubScreen, Modifier.focusEntryButton(entry, files), kind = ButtonKind.Secondary)
                 }
                 result.toMove.isEmpty() -> {
-                    Text("Nothing to move", style = ThorType.style(28, FontWeight.Bold))
+                    Text(L10n.s(R.string.scan_nothing_to_move), style = ThorType.style(28, FontWeight.Bold))
                     Text(
                         if (inPlace > 0) {
-                            "Nothing to move: $inPlace ${if (inPlace == 1) "file is" else "files are"} already in their library folder."
+                            L10n.p(R.plurals.scan_all_in_place, inPlace, inPlace)
                         } else {
-                            "No file was recognized. Unclear files are not touched."
+                            L10n.s(R.string.scan_none_recognized)
                         },
                         style = ThorType.body(),
                     )
                     Spacer(Modifier.weight(1f))
-                    ThorButton("Close", actions.onCloseSubScreen, Modifier.focusEntryButton(entry, files), kind = ButtonKind.Secondary)
+                    ThorButton(L10n.s(R.string.hint_close), actions.onCloseSubScreen, Modifier.focusEntryButton(entry, files), kind = ButtonKind.Secondary)
                 }
                 selected.isEmpty() -> {
-                    Text("No file switched on", style = ThorType.style(28, FontWeight.Bold))
-                    Text("Switch files on with A to move them. Unclear files are not touched.", style = ThorType.body())
+                    Text(L10n.s(R.string.scan_none_on), style = ThorType.style(28, FontWeight.Bold))
+                    Text(L10n.s(R.string.scan_none_on_body), style = ThorType.body())
                     Spacer(Modifier.weight(1f))
-                    ThorButton("Cancel", actions.onCloseSubScreen, Modifier.focusEntryButton(entry, files), kind = ButtonKind.Secondary, fontSize = 18)
+                    ThorButton(L10n.s(R.string.hint_cancel), actions.onCloseSubScreen, Modifier.focusEntryButton(entry, files), kind = ButtonKind.Secondary, fontSize = 18)
                 }
                 else -> {
-                    Text("Move ${selected.size} ${if (selected.size == 1) "file" else "files"}?", style = ThorType.style(28, FontWeight.Bold))
-                    Text(
-                        "${FileNames.human(selected.sumOf { it.size })} in total. Nothing is overwritten, every move is written to " +
-                            "ThorBro/logs, and Undo on the result screen puts the files back. Unclear files are not touched.",
-                        style = ThorType.body(),
-                    )
-                    if (scan.copies > 0) {
+                    // The texts take the free space and scroll when they are long (a longer language, many
+                    // copies), so the buttons below are never cut off (issue #56). Only texts scroll here:
+                    // a button inside would lose its hard shadow at the edge.
+                    Column(
+                        Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.du),
+                    ) {
+                        Text(L10n.p(R.plurals.scan_move_q, selected.size, selected.size), style = ThorType.style(28, FontWeight.Bold))
                         Text(
-                            "${scan.copies} of them go to another storage: they are copied, checked, and only then deleted here. That takes longer.",
-                            style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f),
+                            L10n.s(R.string.scan_move_body, FileNames.human(selected.sumOf { it.size })),
+                            style = ThorType.body(),
                         )
+                        if (scan.copies > 0) {
+                            Text(
+                                L10n.s(R.string.scan_copies, scan.copies),
+                                style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f),
+                            )
+                        }
+                        if (scan.hasExtract) {
+                            Text(
+                                L10n.s(R.string.scan_archives),
+                                style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.4f),
+                            )
+                        }
                     }
                     if (scan.hasExtract) {
-                        Text(
-                            "Archives are unpacked into their folder and stay where they are. Undo moves the unpacked files to the Trash.",
-                            style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.4f),
-                        )
                         ThorButton(
-                            "Delete archive after extract: ${if (scan.deleteArchives) "on (to Trash)" else "off"}",
+                            L10n.s(R.string.scan_delete_archive, if (scan.deleteArchives) L10n.s(R.string.scan_delete_archive_on) else L10n.s(R.string.settings_off)),
                             files::toggleDeleteArchives,
                             Modifier.onFocusChanged { if (it.isFocused) files.previewFocus = PreviewFocus.Button },
                             kind = ButtonKind.Secondary,
                             fontSize = 18,
                         )
                     }
-                    Spacer(Modifier.weight(1f))
                     ThorButton(
-                        "Move ${selected.size} ${if (selected.size == 1) "file" else "files"}",
+                        L10n.p(R.plurals.scan_move_button, selected.size, selected.size),
                         files::confirmMove,
                         Modifier.focusEntryButton(entry, files),
                         kind = ButtonKind.Main,
                         fontSize = 22,
                     )
-                    ThorButton("Cancel", actions.onCloseSubScreen, Modifier.onFocusChanged { if (it.isFocused) files.previewFocus = PreviewFocus.Button }, kind = ButtonKind.Secondary, fontSize = 18)
+                    ThorButton(L10n.s(R.string.hint_cancel), actions.onCloseSubScreen, Modifier.onFocusChanged { if (it.isFocused) files.previewFocus = PreviewFocus.Button }, kind = ButtonKind.Secondary, fontSize = 18)
                 }
             }
         }
@@ -278,18 +287,18 @@ private fun previewLines(result: ScanResult): List<PreviewLine> {
         if (group == ScanGroup.Ask) {
             val asked = result.items.filter { it.askGroup != null }.groupBy { it.askGroup!! }
             if (asked.isEmpty()) continue
-            lines += PreviewLine.Heading(group, asked.values.sumOf { it.size }, "one answer per game, unanswered files stay")
+            lines += PreviewLine.Heading(group, asked.values.sumOf { it.size }, L10n.s(R.string.scan_one_answer))
             asked.forEach { (key, items) -> lines += PreviewLine.Question(key, ScanPlanner.askTitle(items.map { it.file.name }), items, answerOf(items)) }
             continue
         }
         val items = result.group(group)
         if (items.isEmpty()) continue
         val target = when (group) {
-            ScanGroup.Review -> "stays in ${result.folder.name} (Review)"
+            ScanGroup.Review -> L10n.s(R.string.scan_stays_review, result.folder.name)
             ScanGroup.Mods -> items.mapNotNull { it.target }.distinct().takeIf { it.isNotEmpty() }
-                ?.joinToString(", ") { t -> t.path } ?: "stays in ${result.folder.name} (not moved)"
-            ScanGroup.Skipped -> "ignored this time"
-            ScanGroup.InPlace -> "nothing to do"
+                ?.joinToString(", ") { t -> t.path } ?: L10n.s(R.string.scan_stays_not_moved, result.folder.name)
+            ScanGroup.Skipped -> L10n.s(R.string.scan_ignored)
+            ScanGroup.InPlace -> L10n.s(R.string.scan_nothing_to_do)
             else -> items.mapNotNull { it.target }.distinct().joinToString(", ") { t -> library?.let { relativeTarget(it.path, t) } ?: t.path }
         }
         lines += PreviewLine.Heading(group, items.size, target)
@@ -311,10 +320,10 @@ private fun PreviewList(scan: ScanState.Preview, files: FilesController, modifie
     val result = scan.result
     val lines = remember(result) { previewLines(result) }
     Column(modifier.panel(ThorShapes.GamesList, shadow = ThorShapes.PcCardShadow).padding(horizontal = 18.du, vertical = 18.du)) {
-        Text("scan result for ${result.folder.name}", style = ThorType.label(), modifier = Modifier.padding(start = 8.du))
-        Text("${result.items.size} files found", style = ThorType.style(30, FontWeight.Bold), modifier = Modifier.padding(start = 8.du, bottom = 4.du))
+        Text(L10n.s(R.string.scan_result_for, result.folder.name), style = ThorType.label(), modifier = Modifier.padding(start = 8.du))
+        Text(L10n.s(R.string.scan_files_found, result.items.size), style = ThorType.style(30, FontWeight.Bold), modifier = Modifier.padding(start = 8.du, bottom = 4.du))
         if (result.library == null) {
-            Text("No game library (ROMs folder) was found, so nothing can be sorted. Menu (Y) → Game folders creates one.", style = ThorType.small(), modifier = Modifier.padding(start = 8.du))
+            Text(L10n.s(R.string.scan_no_library), style = ThorType.small(), modifier = Modifier.padding(start = 8.du))
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
@@ -375,15 +384,15 @@ private fun PreviewHeading(line: PreviewLine.Heading) {
 private fun PreviewQuestion(line: PreviewLine.Question, onAnswer: (SwitchKind?) -> Unit, onFocused: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.du, vertical = 6.du), verticalArrangement = Arrangement.spacedBy(4.du)) {
         val count = line.items.size
-        Text("${line.title} · $count ${if (count == 1) "file" else "files"}", style = ThorType.style(17, FontWeight.SemiBold))
+        Text(L10n.s(R.string.scan_question_line, line.title, L10n.p(R.plurals.files_count, count, count)), style = ThorType.style(17, FontWeight.SemiBold))
         line.items.forEach {
             BasicText(it.file.name, style = ThorType.style(13, color = ThorColors.Mute), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(Modifier.padding(top = 4.du), horizontalArrangement = Arrangement.spacedBy(10.du)) {
-            AnswerChip("Game", line.answer == SwitchKind.Game, { onAnswer(SwitchKind.Game) }, onFocused)
-            AnswerChip("Update", line.answer == SwitchKind.Update, { onAnswer(SwitchKind.Update) }, onFocused)
-            AnswerChip("DLC", line.answer == SwitchKind.Dlc, { onAnswer(SwitchKind.Dlc) }, onFocused)
-            AnswerChip("Don't know", line.answer == null, { onAnswer(null) }, onFocused, isLast = true)
+            AnswerChip(L10n.s(R.string.scan_answer_game), line.answer == SwitchKind.Game, { onAnswer(SwitchKind.Game) }, onFocused)
+            AnswerChip(L10n.s(R.string.scan_answer_update), line.answer == SwitchKind.Update, { onAnswer(SwitchKind.Update) }, onFocused)
+            AnswerChip(L10n.s(R.string.scan_answer_dlc), line.answer == SwitchKind.Dlc, { onAnswer(SwitchKind.Dlc) }, onFocused)
+            AnswerChip(L10n.s(R.string.scan_answer_dont_know), line.answer == null, { onAnswer(null) }, onFocused, isLast = true)
         }
     }
 }
@@ -431,7 +440,7 @@ private fun PreviewFileRow(item: ScanItem, checked: Boolean?, onToggle: () -> Un
         Column(Modifier.weight(1f)) {
             BasicText(item.file.name, style = ThorType.style(15, color = ThorColors.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(
-                if (checked == false && !item.onByDefault) "${item.reason} · off: not sure" else item.reason,
+                if (checked == false && !item.onByDefault) L10n.s(R.string.scan_off_not_sure, item.reason) else item.reason,
                 style = ThorType.style(13, color = ThorColors.Mute),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -468,20 +477,20 @@ private fun relativeTarget(libraryPath: File, target: File): String =
 private fun MovingPanel(scan: ScanState.Moving) {
     val detail = buildString {
         append(scan.current)
-        if (scan.copying && scan.bytesTotal > 0) append("\ncopying ${FileNames.human(scan.bytes)} of ${FileNames.human(scan.bytesTotal)}")
-        append(if (scan.stopping) "\nStopping …" else "\nPress B to stop. A file being copied is rolled back.")
+        if (scan.copying && scan.bytesTotal > 0) append(L10n.s(R.string.scan_copying, FileNames.human(scan.bytes), FileNames.human(scan.bytesTotal)))
+        append(if (scan.stopping) L10n.s(R.string.scan_stopping) else L10n.s(R.string.scan_press_b))
     }
-    MessagePanel("moving", "Moving ${scan.done + 1} of ${scan.total}", detail)
+    MessagePanel(L10n.s(R.string.scan_label_moving), L10n.s(R.string.scan_moving_n, scan.done + 1, scan.total), detail)
 }
 
 @Composable
 private fun DonePanel(scan: ScanState.Done, files: FilesController, entry: FocusRequester, actions: AppActions) {
-    val title = if (scan.stopped) "Stopped: moved ${scan.moved} of ${scan.total}" else "Moved ${scan.moved} of ${scan.total} files"
-    val text = scan.problems.joinToString("\n").ifEmpty { "All done. The log is in ThorBro/logs." }
-    MessagePanel("done", title, text) {
+    val title = if (scan.stopped) L10n.s(R.string.scan_stopped, scan.moved, scan.total) else L10n.s(R.string.scan_moved, scan.moved, scan.total)
+    val text = scan.problems.joinToString("\n").ifEmpty { L10n.s(R.string.scan_all_done) }
+    MessagePanel(L10n.s(R.string.scan_label_done), title, text) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.du)) {
-            ThorButton("Close", actions.onCloseSubScreen, Modifier.focusRequester(entry))
-            if (scan.log != null) ThorButton("Undo", files::undo, kind = ButtonKind.Secondary)
+            ThorButton(L10n.s(R.string.hint_close), actions.onCloseSubScreen, Modifier.focusRequester(entry))
+            if (scan.log != null) ThorButton(L10n.s(R.string.hint_undo), files::undo, kind = ButtonKind.Secondary)
         }
     }
 }

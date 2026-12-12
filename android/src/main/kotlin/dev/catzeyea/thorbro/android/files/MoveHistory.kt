@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 
 /**
@@ -9,13 +11,16 @@ import java.io.File
  */
 object MoveHistory {
 
-    enum class Kind(val label: String) {
+    enum class Kind(private val labelId: Int) {
         /** "Scan this folder": op move, no common target. */
-        Scan("Scan"),
+        Scan(R.string.mh_scan),
         /** Cut and paste. */
-        Cut("Move"),
+        Cut(R.string.mh_move),
         /** Copy and paste. */
-        Copy("Copy"),
+        Copy(R.string.mh_copy),
+        ;
+
+        val label: String get() = L10n.s(labelId)
     }
 
     data class Batch(
@@ -75,12 +80,11 @@ object MoveHistory {
 
     /** "Scan of Download: 12 files" / "Move to ROMs/switch: 1 file". */
     fun title(batch: Batch): String {
-        val files = if (batch.count == 1) "1 file" else "${batch.count} files"
-        val where = when (batch.kind) {
-            Kind.Scan -> "of ${batch.folder?.let(::lastPart) ?: "a folder"}"
-            Kind.Cut, Kind.Copy -> "to ${batch.target?.let(::lastPart) ?: "a folder"}"
+        val files = L10n.p(R.plurals.files_count, batch.count, batch.count)
+        return when (batch.kind) {
+            Kind.Scan -> L10n.s(R.string.mh_title_scan, batch.kind.label, batch.folder?.let(::lastPart) ?: L10n.s(R.string.mh_a_folder), files)
+            Kind.Cut, Kind.Copy -> L10n.s(R.string.mh_title_to, batch.kind.label, batch.target?.let(::lastPart) ?: L10n.s(R.string.mh_a_folder), files)
         }
-        return "${batch.kind.label} $where: $files"
     }
 
     private fun lastPart(path: String): String = path.trimEnd('/').substringAfterLast('/').ifEmpty { path }

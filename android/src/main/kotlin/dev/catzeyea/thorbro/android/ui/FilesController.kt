@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.ThumbnailLoader
 import dev.catzeyea.thorbro.android.device.FileSystems
 import dev.catzeyea.thorbro.android.device.Storages
@@ -26,17 +28,20 @@ import dev.catzeyea.thorbro.android.files.MoveOutcome
 import dev.catzeyea.thorbro.android.files.Protection
 import dev.catzeyea.thorbro.android.files.Renames
 import dev.catzeyea.thorbro.android.files.ScanPlanner
-import dev.catzeyea.thorbro.android.files.Unpacker
-import dev.catzeyea.thorbro.android.files.ScanTargets
 import dev.catzeyea.thorbro.android.files.ScanResult
+import dev.catzeyea.thorbro.android.files.ScanTargets
 import dev.catzeyea.thorbro.android.files.SortOrder
-import dev.catzeyea.thorbro.android.files.SwitchKind
 import dev.catzeyea.thorbro.android.files.StorageRoot
+import dev.catzeyea.thorbro.android.files.SwitchKind
 import dev.catzeyea.thorbro.android.files.Transfer
 import dev.catzeyea.thorbro.android.files.Trash
 import dev.catzeyea.thorbro.android.files.TrashItem
 import dev.catzeyea.thorbro.android.files.Undo
+import dev.catzeyea.thorbro.android.files.Unpacker
 import dev.catzeyea.thorbro.android.ui.navigation.FocusHold
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,9 +49,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** A storage or pinned folder in the left column of Files. */
 data class Place(val label: String, val path: File, val detail: String, val isStorage: Boolean)
@@ -274,10 +276,10 @@ class FilesController(
     private fun buildPlaces(found: List<StorageRoot>, prefs: FolderPrefs): List<Place> {
         val storagePlaces = found.map { root ->
             val free = runCatching { StatFs(root.root.path).availableBytes }.getOrNull()
-            Place(root.label, root.root, free?.let { "${FileNames.human(it)} free" } ?: "", isStorage = true)
+            Place(root.label, root.root, free?.let { L10n.s(R.string.files_gb_free, FileNames.human(it)) } ?: "", isStorage = true)
         }
         val pins = prefs.pins.map(::File).map { path ->
-            Place(pinLabel(path, found), path, if (path.path == prefs.defaultScan) "default scan" else "", isStorage = false)
+            Place(pinLabel(path, found), path, if (path.path == prefs.defaultScan) L10n.s(R.string.files_default_scan_short) else "", isStorage = false)
         }
         return storagePlaces + pins
     }
@@ -315,7 +317,7 @@ class FilesController(
             loading = false
             if (listed == null) {
                 entries = emptyList()
-                listError = "This folder can't be opened."
+                listError = L10n.s(R.string.files_cant_open)
             } else {
                 entries = listed
                 listError = null
@@ -418,7 +420,7 @@ class FilesController(
         if (items.isEmpty()) return
         clipboard = Clipboard(items, Transfer.Mode.Copy)
         marked = emptySet()
-        notify(clipboardNotice("Copy", items), false)
+        notify(clipboardNotice(L10n.s(R.string.clip_copied), items), false)
     }
 
     /** A warning about a special place (see [Protection.warnings]) waiting for the user's yes: [go] runs on it. */
@@ -442,17 +444,17 @@ class FilesController(
     fun cut(items: List<File>) {
         if (items.isEmpty()) return
         items.firstNotNullOfOrNull { item -> Protection.cutRefusal(item, roots)?.let { "${item.name}: $it" } }?.let {
-            notify("Can't cut. $it.", true)
+            notify(L10n.s(R.string.files_cant_cut, it), true)
             return
         }
         clipboard = Clipboard(items, Transfer.Mode.Cut)
         marked = emptySet()
-        notify(clipboardNotice("Cut", items), false)
+        notify(clipboardNotice(L10n.s(R.string.clip_cut), items), false)
     }
 
     private fun clipboardNotice(verb: String, items: List<File>): String {
-        val what = items.singleOrNull()?.name ?: "${items.size} items"
-        return "$verb: $what. Open the target folder, then Select › Paste."
+        val what = items.singleOrNull()?.name ?: L10n.p(R.plurals.items_count, items.size, items.size)
+        return L10n.s(R.string.clip_notice, verb, what)
     }
 
     /** Pastes the clipboard into [targetDir]: checks room first, never overwrites, logs every step. */
@@ -464,13 +466,13 @@ class FilesController(
             return
         }
         Protection.pasteSourcesRefusal(clip.items, clip.mode, roots)?.let {
-            notify("Can't paste. $it.", true)
+            notify(L10n.s(R.string.files_cant_paste, it), true)
             return
         }
         if (!confirmed) {
             val warnings = Protection.warnings(if (clip.mode == Transfer.Mode.Cut) clip.items else emptyList(), targetDir, roots)
             if (warnings.isNotEmpty()) {
-                protectionAsk = ProtectionAsk("Paste into ${targetDir.name}?", warnings, "Paste anyway") { pasteInto(targetDir, confirmed = true) }
+                protectionAsk = ProtectionAsk(L10n.s(R.string.files_paste_into_q, targetDir.name), warnings, L10n.s(R.string.files_paste_anyway)) { pasteInto(targetDir, confirmed = true) }
                 return
             }
         }
@@ -489,7 +491,7 @@ class FilesController(
             if (refusal != null) {
                 pasting = false
                 paste = PasteState.Idle
-                notify("Can't paste. $refusal.", true)
+                notify(L10n.s(R.string.files_cant_paste_refusal, refusal), true)
                 return@launch
             }
             paste = PasteState.Working(mode, 0, sources.size, "", 0, bytes, false)
@@ -637,7 +639,7 @@ class FilesController(
     fun createFolder(name: String) {
         val open = dir ?: return
         newFolderOpen = false
-        val wanted = FileNames.safeName(name.trim().ifEmpty { "New folder" })
+        val wanted = FileNames.safeName(name.trim().ifEmpty { L10n.s(R.string.files_new_folder) })
         scope.launch {
             val created = withContext(Dispatchers.IO) {
                 runCatching {
@@ -647,7 +649,7 @@ class FilesController(
                 }
             }
             created.onSuccess { open(open, focusName = it.name) }
-                .onFailure { notify("Could not create the folder: ${it.message}", true) }
+                .onFailure { notify(L10n.s(R.string.files_cant_create, it.message), true) }
         }
     }
 
@@ -676,14 +678,14 @@ class FilesController(
 
     fun openRename(file: File) {
         Protection.renameRefusal(file, roots)?.let {
-            notify("Can't rename ${file.name}. $it.", true)
+            notify(L10n.s(R.string.files_cant_rename_dot, file.name, it), true)
             return
         }
         val warnings = Protection.warnings(listOf(file), null, roots)
         if (warnings.isEmpty()) {
             renaming = file
         } else {
-            protectionAsk = ProtectionAsk("Rename ${file.name}?", warnings, "Rename anyway") { renaming = file }
+            protectionAsk = ProtectionAsk(L10n.s(R.string.files_rename_q, file.name), warnings, L10n.s(R.string.files_rename_anyway)) { renaming = file }
         }
     }
 
@@ -708,12 +710,12 @@ class FilesController(
                 val refusal = Protection.renameRefusal(file, roots)
                 when {
                     refusal != null -> Result.failure(IOException(refusal))
-                    !file.exists() -> Result.failure(IOException("${file.name} is no longer there"))
-                    Renames.clashes(file.name, name) { File(parent, it).exists() } -> Result.failure(IOException("$name already exists"))
+                    !file.exists() -> Result.failure(IOException(L10n.s(R.string.files_no_longer_there, file.name)))
+                    Renames.clashes(file.name, name) { File(parent, it).exists() } -> Result.failure(IOException(L10n.s(R.string.files_name_exists, name)))
                     else -> try {
                         Result.success(FileMover(sameStorage = { _, _ -> true }).rename(file, name))
                     } catch (e: java.nio.file.FileAlreadyExistsException) {
-                        Result.failure(IOException("$name already exists"))
+                        Result.failure(IOException(L10n.s(R.string.files_name_exists, name)))
                     } catch (e: IOException) {
                         Result.failure(e)
                     }
@@ -722,8 +724,8 @@ class FilesController(
             result.onSuccess { renamed ->
                 movePins(listOf(file to renamed))
                 if (dir == parent) open(parent, focusName = renamed.name)
-                notify("Renamed to ${renamed.name}.", false)
-            }.onFailure { notify("Can't rename. ${it.message}.", true) }
+                notify(L10n.s(R.string.files_renamed_to, renamed.name), false)
+            }.onFailure { notify(L10n.s(R.string.files_cant_rename_msg, it.message), true) }
         }
     }
 
@@ -735,7 +737,7 @@ class FilesController(
     fun askTrash(items: List<File>) {
         if (items.isEmpty()) return
         items.firstNotNullOfOrNull { item -> Protection.trashRefusal(item, roots)?.let { "${item.name}: $it" } }?.let {
-            notify("Can't move to the Trash. $it.", true)
+            notify(L10n.s(R.string.files_cant_trash_dot, it), true)
             return
         }
         trashConfirm = items
@@ -756,7 +758,7 @@ class FilesController(
     fun moveToTrash(items: List<File>) {
         if (items.isEmpty()) return
         items.firstNotNullOfOrNull { item -> Protection.trashRefusal(item, roots)?.let { "${item.name}: $it" } }?.let {
-            notify("Can't move to the Trash. $it.", true)
+            notify(L10n.s(R.string.files_cant_trash_dot, it), true)
             return
         }
         val roots = roots
@@ -765,10 +767,10 @@ class FilesController(
             val ok = results.count { it is Trash.Result.Trashed }
             val problems = results.mapNotNull { trashProblem(it) }
             marked = emptySet()
-            val what = if (items.size == 1) items.single().name else "$ok of ${items.size} items"
+            val what = if (items.size == 1) items.single().name else L10n.s(R.string.files_ok_of_n_items, ok, items.size)
             val pinNote = unpinTrashed(items.zip(results).filter { it.second is Trash.Result.Trashed }.map { it.first })
-            if (problems.isEmpty()) notify("Moved $what to the Trash.$pinNote", false)
-            else notify("Moved $what to the Trash.$pinNote ${problems.first()}${if (problems.size > 1) " (+${problems.size - 1} more)" else ""}.", true)
+            if (problems.isEmpty()) notify(L10n.s(R.string.files_moved_to_trash, what) + pinNote, false)
+            else notify(L10n.s(R.string.files_moved_to_trash, what) + pinNote + " " + problems.first() + (if (problems.size > 1) L10n.s(R.string.plus_n_more, problems.size - 1) else "") + ".", true)
             refresh()
             refreshTrashCount()
         }
@@ -838,13 +840,13 @@ class FilesController(
             trashBusy = false
             val name = item.info?.name ?: item.file.name
             when (result) {
-                is Trash.Result.Restored -> notify("Restored ${result.to.name} to ${result.to.parentFile?.let(::breadcrumb) ?: ""}.", false)
+                is Trash.Result.Restored -> notify(L10n.s(R.string.trash_restored_to, result.to.name, result.to.parentFile?.let(::breadcrumb) ?: ""), false)
                 is Trash.Result.NeedsLocation -> {
                     restoreWaiting = item
                     closeTrash()
-                    notify("Can't put $name back: ${result.reason}. Open a folder, then Select › Restore here.", true)
+                    notify(L10n.s(R.string.trash_cant_put_back, name, result.reason), true)
                 }
-                else -> notify(trashProblem(result) ?: "Can't restore $name.", true)
+                else -> notify(trashProblem(result) ?: L10n.s(R.string.trash_cant_restore_name, name), true)
             }
             reloadTrash()
             if (!trashOpen) refresh()
@@ -864,9 +866,9 @@ class FilesController(
                 is Trash.Result.Restored -> {
                     restoreWaiting = null
                     open(folder, focusName = result.to.name)
-                    notify("Restored ${result.to.name}.", false)
+                    notify(L10n.s(R.string.trash_restored, result.to.name), false)
                 }
-                else -> notify(trashProblem(result) ?: "Can't restore here.", true)
+                else -> notify(trashProblem(result) ?: L10n.s(R.string.trash_cant_restore_here), true)
             }
             refreshTrashCount()
         }
@@ -884,7 +886,7 @@ class FilesController(
             val items = withContext(Dispatchers.IO) { trash.list(roots) }
             trashItems = items.takeIf { trashOpen } ?: trashItems
             trashCount = items.size
-            if (items.isEmpty()) notify("The Trash is empty.", false) else emptyConfirm = items
+            if (items.isEmpty()) notify(L10n.s(R.string.trash_is_empty), false) else emptyConfirm = items
         }
     }
 
@@ -902,8 +904,8 @@ class FilesController(
         scope.launch {
             val result = withContext(Dispatchers.IO) { trash.empty(items, roots) }
             trashBusy = false
-            if (result.problems.isEmpty()) notify("Deleted ${result.deleted} item${if (result.deleted == 1) "" else "s"} for good.", false)
-            else notify("Deleted ${result.deleted} of ${items.size}. ${result.problems.first()}${if (result.problems.size > 1) " (+${result.problems.size - 1} more)" else ""}.", true)
+            if (result.problems.isEmpty()) notify(L10n.p(R.plurals.trash_deleted_for_good, result.deleted, result.deleted), false)
+            else notify(L10n.s(R.string.trash_deleted_of, result.deleted, items.size) + " " + result.problems.first() + (if (result.problems.size > 1) L10n.s(R.string.plus_n_more, result.problems.size - 1) else "") + ".", true)
             reloadTrash()
             refreshPlaces()
         }
@@ -944,7 +946,7 @@ class FilesController(
         if (items.isEmpty()) return
         propertiesJob?.cancel()
         val single = items.singleOrNull()
-        val title = single?.name ?: "${items.size} items"
+        val title = single?.name ?: L10n.p(R.plurals.items_count, items.size, items.size)
         val location = items.first().parentFile?.let(::breadcrumb) ?: ""
         val modified = single?.lastModified()
         properties = Properties(title, location, items, modified, totals = null)
@@ -1015,8 +1017,8 @@ class FilesController(
         updatePrefs(next)
         val unpinned = before.pins.count { old -> next.pins.none { it.equals(old, ignoreCase = true) } }
         val parts = buildList {
-            if (unpinned > 0) add("Unpinned ${if (unpinned == 1) "1 folder" else "$unpinned folders"}")
-            if (next.defaultScan != before.defaultScan) add("the default scan folder is Download again")
+            if (unpinned > 0) add(L10n.p(R.plurals.files_unpinned_folders, unpinned, unpinned))
+            if (next.defaultScan != before.defaultScan) add(L10n.s(R.string.files_default_scan_reset))
         }
         return " " + parts.joinToString(", ").replaceFirstChar { it.uppercase() } + "."
     }
@@ -1069,7 +1071,7 @@ class FilesController(
                 val target = item.target ?: continue
                 if (item.extract) {
                     // An archive is unpacked into the target; the archive stays unless "delete archive" is ticked.
-                    scan = ScanState.Moving(index, items.size, "Unpacking ${item.file.name}", false, 0, item.size, stop.get())
+                    scan = ScanState.Moving(index, items.size, L10n.s(R.string.scan_unpacking, item.file.name), false, 0, item.size, stop.get())
                     val result = withContext(Dispatchers.IO) {
                         if (!logStarted) {
                             log.begin(preview.result.folder, now)
@@ -1080,14 +1082,14 @@ class FilesController(
                                 log.moved(MoveLog.Entry(item.file, unpacked.created, unpacked.bytes, copied = false, kind = MoveLog.Kind.Extract))
                                 if (preview.deleteArchives) {
                                     val gone = trash.moveIn(item.file, roots)
-                                    trashProblem(gone)?.let { problems += "${item.file.name}: unpacked, but the archive could not go to the Trash ($it)" }
+                                    trashProblem(gone)?.let { problems += L10n.s(R.string.scan_unpacked_archive_stuck, item.file.name, it) }
                                 }
                             }
                         }
                     }
                     when (result) {
                         is Unpacker.Result.Done -> moved++
-                        is Unpacker.Result.NoSpace -> problems += "${item.file.name}: not enough space (needs ${FileNames.human(result.needed)}, ${FileNames.human(result.free)} free)"
+                        is Unpacker.Result.NoSpace -> problems += L10n.s(R.string.scan_no_space, item.file.name, FileNames.human(result.needed), FileNames.human(result.free))
                         is Unpacker.Result.Failed -> problems += "${item.file.name}: ${result.reason}"
                         Unpacker.Result.Cancelled -> stopped = true
                     }
@@ -1117,7 +1119,7 @@ class FilesController(
                     is MoveOutcome.Moved -> moved++
                     is MoveOutcome.Skipped -> problems += "${item.file.name}: ${outcome.reason}"
                     is MoveOutcome.Failed -> problems += "${item.file.name}: ${outcome.reason}"
-                    is MoveOutcome.Copied -> problems += "${item.file.name}: copied, but the original could not be removed"
+                    is MoveOutcome.Copied -> problems += L10n.s(R.string.scan_copied_not_removed, item.file.name)
                     is MoveOutcome.Cancelled -> stopped = true
                 }
             }

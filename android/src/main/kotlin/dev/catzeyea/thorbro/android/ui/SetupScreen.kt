@@ -29,6 +29,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.StepNumber
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
@@ -46,20 +48,20 @@ private data class SetupStep(val title: String, val text: String, val tag: Strin
 // Texts from docs/design/thorbro-android-design/reference/setup.dc.html.
 private val STEPS = listOf(
     SetupStep(
-        "Tailscale on PC and Thor",
-        "Install Tailscale on both and log in to the same account. This lets the Thor reach your PC from anywhere.",
-        "once",
+        L10n.s(R.string.setup_tailscale),
+        L10n.s(R.string.setup_tailscale_body),
+        L10n.s(R.string.setup_once),
     ),
-    SetupStep("Sunshine on the PC", "Install Sunshine on the PC. It is the part that streams your games.", "once"),
+    SetupStep(L10n.s(R.string.setup_sunshine), L10n.s(R.string.setup_sunshine_body), L10n.s(R.string.setup_once)),
     SetupStep(
-        "Send the PC profile",
-        "On the PC open ThorBro, go to Stream and press Send to Thor app.",
-        "again when your games change",
+        L10n.s(R.string.setup_send_profile),
+        L10n.s(R.string.setup_send_profile_body),
+        L10n.s(R.string.setup_again_when),
     ),
     SetupStep(
-        "Pair Moonlight",
-        "Press Connect on the Stream tab. Moonlight shows a PIN. Type it in Sunshine on the PC.",
-        "once",
+        L10n.s(R.string.setup_pair),
+        L10n.s(R.string.setup_pair_body),
+        L10n.s(R.string.setup_once),
     ),
 )
 
@@ -89,8 +91,8 @@ fun SetupScreen(entry: FocusRequester, settings: AppSettings) {
                 Modifier.onSizeChanged { titleHeightPx = it.height },
                 verticalArrangement = Arrangement.spacedBy(4.du),
             ) {
-                Text("Connect your PC in 4 steps", style = ThorType.style(34, FontWeight.Bold, letterSpacingEm = -0.02f))
-                Text("You only do this once. After that, Connect on the Stream tab is enough.", style = ThorType.style(16, color = ThorColors.Mute))
+                Text(L10n.s(R.string.setup_title), style = ThorType.style(34, FontWeight.Bold, letterSpacingEm = -0.02f))
+                Text(L10n.s(R.string.setup_once_body), style = ThorType.style(16, color = ThorColors.Mute))
             }
             for (row in 0 until 2) {
                 Row(
@@ -132,10 +134,10 @@ private fun AnimationsSetting(settings: AppSettings) {
         horizontalArrangement = Arrangement.spacedBy(18.du),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.du)) {
-            Text("Animations", style = ThorType.style(22, FontWeight.Bold))
-            Text("Turns all motion on or off: buttons and cards lifting when they get focus and sinking when you press A, thumbnails fading in, menus popping in, smooth scrolling. Off: everything appears or moves at once. Android's \"Remove animations\" also turns it off.", style = ThorType.style(15, color = ThorColors.Body))
+            Text(L10n.s(R.string.setup_animations), style = ThorType.style(22, FontWeight.Bold))
+            Text(L10n.s(R.string.setup_animations_body), style = ThorType.style(15, color = ThorColors.Body))
         }
-        ThorButton(if (settings.animations) "On" else "Off", { settings.updateAnimations(!settings.animations) }, kind = ButtonKind.Secondary, fontSize = 18)
+        ThorButton(if (settings.animations) L10n.s(R.string.set_on) else L10n.s(R.string.set_off), { settings.updateAnimations(!settings.animations) }, kind = ButtonKind.Secondary, fontSize = 18)
     }
 }
 

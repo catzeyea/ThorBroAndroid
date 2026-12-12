@@ -1,11 +1,13 @@
 package dev.catzeyea.thorbro.android.files
 
-import org.apache.commons.compress.archivers.sevenz.SevenZFile
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipFile
+import org.apache.commons.compress.archivers.sevenz.SevenZFile
 
 /**
  * Unpacks `.zip` and `.7z` archives for the scan (issue #72). `.rar` is not supported (no library
@@ -79,10 +81,10 @@ object Unpacker {
         freeSpace: (File) -> Long = { dir -> generateSequence(dir) { it.parentFile }.firstOrNull { it.exists() }?.usableSpace ?: 0L },
         progress: (Long) -> Unit = {},
     ): Result {
-        val entries = list(archive) ?: return Result.Failed("Can't read ${archive.name} (damaged, or protected by a password)")
+        val entries = list(archive) ?: return Result.Failed(L10n.s(R.string.un_cant_read, archive.name))
         val usable = entries.mapNotNull { e -> safeParts(e.path)?.let { e to it } }
         val files = usable.filter { !it.first.isDir }
-        if (files.isEmpty()) return Result.Failed("${archive.name} has no files")
+        if (files.isEmpty()) return Result.Failed(L10n.s(R.string.un_no_files, archive.name))
         val total = files.sumOf { it.first.size }
         val free = freeSpace(targetDir)
         if (total + SPACE_MARGIN > free) return Result.NoSpace(total + SPACE_MARGIN, free)
@@ -94,7 +96,7 @@ object Unpacker {
             targetDir.mkdirs()
             root = if (single) targetDir else uniqueDir(targetDir, FileNames.safeName(archive.name.dropLast(FileNames.extOf(archive.name).length)))
             if (!single) {
-                if (!root.mkdir()) return Result.Failed("Can't create ${root.name}")
+                if (!root.mkdir()) return Result.Failed(L10n.s(R.string.trash_r_cant_create_root, root.name))
                 created += root
             }
             var done = 0L
@@ -105,7 +107,7 @@ object Unpacker {
                 if (cancelled()) throw Stopped()
                 val relative = if (single) listOf(parts.last()) else parts
                 val parent = relative.dropLast(1).fold(root) { dir, p -> File(dir, p) }
-                if (!FileNames.isInside(root, parent)) throw IOException("Unsafe path: ${parts.joinToString("/")}")
+                if (!FileNames.isInside(root, parent)) throw IOException(L10n.s(R.string.un_unsafe, parts.joinToString("/")))
                 if (dirs.add(parent) && !parent.exists()) {
                     parent.mkdirs()
                     if (parent != root) created += parent
@@ -144,7 +146,7 @@ object Unpacker {
                         writeEntry(parts, stream)
                     }
                 }
-                else -> return Result.Failed("Not supported: ${archive.name}")
+                else -> return Result.Failed(L10n.s(R.string.un_not_supported, archive.name))
             }
             return Result.Done(if (single) created.last() else root, count, done)
         } catch (e: Stopped) {
@@ -152,7 +154,7 @@ object Unpacker {
             return Result.Cancelled
         } catch (e: IOException) {
             rollBack(created)
-            return Result.Failed(e.message ?: "Could not unpack ${archive.name}")
+            return Result.Failed(e.message ?: L10n.s(R.string.un_failed, archive.name))
         }
     }
 

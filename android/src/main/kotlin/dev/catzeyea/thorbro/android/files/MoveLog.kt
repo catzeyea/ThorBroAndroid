@@ -1,5 +1,12 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
+import java.io.File
+import java.nio.file.Files
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -7,11 +14,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
-import java.io.File
-import java.nio.file.Files
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * The undo log: one JSON-lines file per batch in `ThorBro/logs` on internal storage, so it is
@@ -156,18 +158,18 @@ object Undo {
                     is MoveOutcome.Moved -> restored++
                     is MoveOutcome.Skipped -> problems += "${entry.to.name}: ${outcome.reason}"
                     is MoveOutcome.Failed -> problems += "${entry.to.name}: ${outcome.reason}"
-                    is MoveOutcome.Cancelled -> problems += "${entry.to.name}: stopped"
+                    is MoveOutcome.Cancelled -> problems += L10n.s(R.string.ml_stopped, entry.to.name)
                     is MoveOutcome.Copied -> Unit
                 }
                 MoveLog.Kind.Rmdir -> entry.from.mkdirs()
                 MoveLog.Kind.Mkdir -> {
                     // Files.delete removes a folder only if it is empty.
                     if (entry.to.isDirectory) runCatching { Files.delete(entry.to.toPath()) }
-                        .onFailure { problems += "${entry.to.name}: folder kept (not empty)" }
+                        .onFailure { problems += L10n.s(R.string.ml_folder_kept, entry.to.name) }
                 }
                 MoveLog.Kind.Copy -> Unit
                 MoveLog.Kind.Extract -> if (entry.to.exists()) {
-                    if (trashExtracted(entry.to)) restored++ else problems += "${entry.to.name}: unpacked files kept (could not go to the Trash)"
+                    if (trashExtracted(entry.to)) restored++ else problems += L10n.s(R.string.ml_unpacked_kept, entry.to.name)
                 }
             }
         }

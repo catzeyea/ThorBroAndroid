@@ -1,6 +1,5 @@
 package dev.catzeyea.thorbro.android.ui
 
-import java.io.File
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,8 +26,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
-import dev.catzeyea.thorbro.android.ui.components.ButtonKind
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.ui.components.ButtonGlyph
+import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.KeyChip
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
 import dev.catzeyea.thorbro.android.ui.components.controllerClickable
@@ -43,6 +44,7 @@ import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
+import java.io.File
 
 /** The three Scan points (orange dot, bold title, text). Shared by the info card and "How it works". */
 @Composable
@@ -89,7 +91,7 @@ fun ScanInfoScreen(folderPath: String, files: FilesController, entry: FocusReque
                 .padding(horizontal = 34.du, vertical = 28.du),
             verticalArrangement = Arrangement.spacedBy(18.du),
         ) {
-            Text("What does Scan do?", style = ThorType.style(30, FontWeight.Bold))
+            Text(L10n.s(R.string.help_what_scan), style = ThorType.style(30, FontWeight.Bold))
             Text(
                 buildAnnotatedString {
                     val intro = HelpTexts.scanIntro(folderName)
@@ -103,8 +105,8 @@ fun ScanInfoScreen(folderPath: String, files: FilesController, entry: FocusReque
             ScanPoints()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.du)) {
                 DontShowAgain(checked = files.scanInfoHidden, onToggle = toggleHidden, Modifier.weight(1f))
-                ThorButton("Scan", scan, Modifier.focusRequester(entry), kind = ButtonKind.Main, fontSize = 20, minHeight = ThorDimens.MinTarget)
-                ThorButton("Cancel", actions.onCloseSubScreen, kind = ButtonKind.Secondary, badge = "B", fontSize = 18)
+                ThorButton(L10n.s(R.string.help_scan_btn), scan, Modifier.focusRequester(entry), kind = ButtonKind.Main, fontSize = 20, minHeight = ThorDimens.MinTarget)
+                ThorButton(L10n.s(R.string.hint_cancel), actions.onCloseSubScreen, kind = ButtonKind.Secondary, badge = "B", fontSize = 18)
             }
         }
     }
@@ -125,8 +127,8 @@ private fun DontShowAgain(checked: Boolean, onToggle: () -> Unit, modifier: Modi
             horizontalArrangement = Arrangement.spacedBy(12.du),
         ) {
             CheckBox(checked)
-            Text("Don't show this again", style = ThorType.style(15, color = ThorColors.Body))
-            Text("(Select)", style = ThorType.style(13, color = ThorColors.Mute))
+            Text(L10n.s(R.string.help_dont_show), style = ThorType.style(15, color = ThorColors.Body))
+            Text(L10n.s(R.string.help_select_paren), style = ThorType.style(13, color = ThorColors.Mute))
         }
     }
 }
@@ -142,20 +144,20 @@ fun HelpScreen(entry: FocusRequester) {
     Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(24.du)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.du)) {
             // Saves has the longest text and three keys: it gets more height than the other two.
-            HelpCard("Start", HelpTexts.START, emptyList(), Modifier.weight(0.9f))
-            HelpCard("Saves", HelpTexts.SAVES, HelpTexts.SAVES_KEYS, Modifier.weight(1.25f))
-            HelpCard("Stream", HelpTexts.STREAM, listOf("A" to "connect"), Modifier.weight(0.85f))
+            HelpCard(L10n.s(R.string.nav_start), HelpTexts.START, emptyList(), Modifier.weight(0.9f))
+            HelpCard(L10n.s(R.string.nav_saves), HelpTexts.SAVES, HelpTexts.SAVES_KEYS, Modifier.weight(1.25f))
+            HelpCard(L10n.s(R.string.nav_stream), HelpTexts.STREAM, listOf("A" to L10n.s(R.string.key_connect)), Modifier.weight(0.85f))
             HelpCard("ThorBro", HelpTexts.THORBRO, emptyList(), Modifier.weight(0.85f))
         }
         val interaction = remember { MutableInteractionSource() }
         HelpCard(
-            "Files",
+            L10n.s(R.string.nav_files),
             HelpTexts.FILES,
-            listOf("A" to "open", "Select" to "actions", "Start" to "list / grid"),
+            listOf("A" to L10n.s(R.string.key_open), "Select" to L10n.s(R.string.key_actions), L10n.s(R.string.nav_start) to L10n.s(R.string.key_list_grid)),
             Modifier.weight(1.15f).fillMaxHeight().focusRequester(entry).focusableCard(ThorShapes.PcCard.shape(), interaction),
         ) {
-            Text("What does Scan do?", style = ThorType.style(17, FontWeight.Bold, ThorColors.Orange))
-            Text("Scan reads one folder: Select on it, then Scan this folder.", style = ThorType.style(14, color = ThorColors.Body, lineHeight = 1.35f))
+            Text(L10n.s(R.string.help_what_scan), style = ThorType.style(17, FontWeight.Bold, ThorColors.Orange))
+            Text(L10n.s(R.string.help_scan_one_folder), style = ThorType.style(14, color = ThorColors.Body, lineHeight = 1.35f))
             ScanPoints(textSize = 14, gap = 8)
         }
     }

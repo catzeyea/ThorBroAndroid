@@ -19,6 +19,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.KnownApps
 import dev.catzeyea.thorbro.android.device.Storages
 import dev.catzeyea.thorbro.android.files.GameLibrary
@@ -60,50 +62,49 @@ fun FirstRunScreen(state: AppUiState, settings: AppSettings, entry: FocusRequest
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = ThorDimens.ScrollBleed),
         verticalArrangement = Arrangement.spacedBy(18.du),
     ) {
-        Text("Setup assistant", style = ThorType.cardTitle())
-        Text("Four quick steps. Nothing is required, and you can open this again from the ThorBro tab or the menu.", style = ThorType.body())
+        Text(L10n.s(R.string.fr_title), style = ThorType.cardTitle())
+        Text(L10n.s(R.string.fr_intro), style = ThorType.body())
 
-        Step("1  All files access", ok = state.allFilesAccess) {
+        Step(L10n.s(R.string.fr_step1), ok = state.allFilesAccess) {
             Text(
-                if (state.allFilesAccess) "Allowed. ThorBro can sort files and back up saves."
-                else "ThorBro needs it to see and move your game files and to read the emulators' save folders. It never uploads anything. The only network feature is Receive from PC, and it is off until you start it.",
+                if (state.allFilesAccess) L10n.s(R.string.fr_access_ok)
+                else L10n.s(R.string.fr_access_why),
                 style = ThorType.body(),
             )
-            if (!state.allFilesAccess) ThorButton("Allow all files access", actions.onOpenAllFilesAccess, Modifier.focusRequester(entry), kind = ButtonKind.Small, fontSize = 14)
+            if (!state.allFilesAccess) ThorButton(L10n.s(R.string.fr_allow_access), actions.onOpenAllFilesAccess, Modifier.focusRequester(entry), kind = ButtonKind.Small, fontSize = 14)
         }
 
-        Step("2  Game library", ok = library != null) {
+        Step(L10n.s(R.string.fr_step2), ok = library != null) {
             val found = library
             Text(
                 when {
-                    !searched -> "Looking …"
-                    found == null -> "No ES-DE ROMs folder found yet. It is the folder called ROMs at the top of internal storage or the SD card, with one folder per console in it."
-                    else -> "Found ${found.path.path} (${found.label}) with ${found.systems.size} console folders: " +
+                    !searched -> L10n.s(R.string.fr_looking)
+                    found == null -> L10n.s(R.string.fr_no_library)
+                    else -> L10n.s(R.string.fr_found_library, found.path.path, found.label, found.systems.size) +
                         found.systems.keys.take(MAX_SHOWN).joinToString(", ") + if (found.systems.size > MAX_SHOWN) " …" else ""
                 },
                 style = ThorType.body(),
             )
-            ThorButton("Game folders", { actions.onOpenSubScreen(SubScreen.GameFolders) }, kind = ButtonKind.Small, fontSize = 14)
+            ThorButton(L10n.s(R.string.fr_game_folders), { actions.onOpenSubScreen(SubScreen.GameFolders) }, kind = ButtonKind.Small, fontSize = 14)
         }
 
-        Step("3  Moonlight", ok = state.moonlight.installed) {
+        Step(L10n.s(R.string.fr_step3), ok = state.moonlight.installed) {
             Text(
-                if (state.moonlight.installed) "Installed${state.moonlight.versionName?.let { " ($it)" } ?: ""}."
-                else "Moonlight plays your PC games on the Thor. It is not installed yet.",
+                if (state.moonlight.installed) L10n.s(R.string.fr_installed, state.moonlight.versionName?.let { " ($it)" } ?: "")
+                else L10n.s(R.string.fr_moonlight_missing),
                 style = ThorType.body(),
             )
-            if (!state.moonlight.installed) ThorButton("Get Moonlight", { actions.onOpenUrl(KnownApps.MOONLIGHT_WEBSITE) }, kind = ButtonKind.Small, fontSize = 14)
+            if (!state.moonlight.installed) ThorButton(L10n.s(R.string.fr_get_moonlight), { actions.onOpenUrl(KnownApps.MOONLIGHT_WEBSITE) }, kind = ButtonKind.Small, fontSize = 14)
         }
 
-        Step("4  Pair with your PC", ok = null) {
+        Step(L10n.s(R.string.fr_step4), ok = null) {
             Text(
-                "On the PC, install Sunshine and open ThorBro. In Moonlight, add your PC and enter the PIN in Sunshine's web page to pair. " +
-                    "Then plug the Thor into the PC and send the stream profile from ThorBro on the PC: your games show up in the Stream tab.",
+                L10n.s(R.string.fr_pair_body),
                 style = ThorType.body(),
             )
         }
 
-        ThorButton("Done", actions.onCloseSubScreen, if (state.allFilesAccess) Modifier.focusRequester(entry) else Modifier)
+        ThorButton(L10n.s(R.string.fr_done), actions.onCloseSubScreen, if (state.allFilesAccess) Modifier.focusRequester(entry) else Modifier)
     }
 }
 

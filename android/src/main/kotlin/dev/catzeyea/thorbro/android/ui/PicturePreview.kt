@@ -27,6 +27,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.Thumbs
 import dev.catzeyea.thorbro.android.files.FileEntry
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
@@ -34,10 +36,10 @@ import dev.catzeyea.thorbro.android.ui.navigation.OnControllerKeys
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Which picture comes next in a folder: plain logic for the preview (unit-tested). */
 object PictureStrip {
@@ -113,7 +115,7 @@ fun PicturePreviewScreen(path: String, files: FilesController, entry: FocusReque
         if (image != null) {
             Image(image, contentDescription = file.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         } else {
-            Text("Loading …", style = ThorType.body())
+            Text(L10n.s(R.string.pic_loading), style = ThorType.body())
         }
         if (details) {
             Column(

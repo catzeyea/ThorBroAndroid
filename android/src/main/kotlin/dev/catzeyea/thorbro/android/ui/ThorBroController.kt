@@ -1,31 +1,33 @@
 package dev.catzeyea.thorbro.android.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
 import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
+import dev.catzeyea.thorbro.android.apps.KnownApps
+import dev.catzeyea.thorbro.android.apps.checkInstalled
 import dev.catzeyea.thorbro.android.device.AdbState
 import dev.catzeyea.thorbro.android.device.FileSystems
+import dev.catzeyea.thorbro.android.device.Storages
 import dev.catzeyea.thorbro.android.files.FileMover
+import dev.catzeyea.thorbro.android.files.Libraries
 import dev.catzeyea.thorbro.android.files.MoveHistory
 import dev.catzeyea.thorbro.android.files.Trash
 import dev.catzeyea.thorbro.android.files.Undo
 import dev.catzeyea.thorbro.android.saves.SaveBackups
-import dev.catzeyea.thorbro.android.apps.KnownApps
-import dev.catzeyea.thorbro.android.apps.checkInstalled
-import dev.catzeyea.thorbro.android.device.Storages
-import dev.catzeyea.thorbro.android.files.Libraries
 import dev.catzeyea.thorbro.android.support.DebugInfo
 import dev.catzeyea.thorbro.android.support.RecentErrors
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.os.Build
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Save backups at a glance: how many games have backups, how many backups, the newest one. */
 data class BackupSummary(val games: Int, val backups: Int, val newest: Long?)
@@ -108,9 +110,9 @@ class ThorBroController(
             }
             undoing = false
             result.onSuccess { r ->
-                val files = if (r.restored == 1) "1 file" else "${r.restored} files"
-                if (r.problems.isEmpty()) notify("Put back $files.", false) else notify("Put back $files, ${r.problems.size} could not be put back.", true)
-            }.onFailure { notify("Undo failed: ${it.message}", true) }
+                val files = L10n.p(R.plurals.files_count, r.restored, r.restored)
+                if (r.problems.isEmpty()) notify(L10n.s(R.string.tb_put_back_done, files), false) else notify(L10n.s(R.string.tb_put_back_partly, files, r.problems.size), true)
+            }.onFailure { notify(L10n.s(R.string.tb_undo_failed, it.message), true) }
             refresh()
         }
     }
@@ -153,7 +155,7 @@ class ThorBroController(
                     file.writeText(text)
                 }.isSuccess
             }
-            notify(if (written) "Debug info copied and saved to ThorBro/debug-info.txt." else "Debug info copied.", false)
+            notify(if (written) L10n.s(R.string.tb_debug_copied_saved) else L10n.s(R.string.tb_debug_copied), false)
         }
     }
 }

@@ -1,12 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -16,6 +11,13 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 /** What the Trash knows about one item: written to `info/<name>.json` before the item is moved. */
 data class TrashInfo(
@@ -113,12 +115,12 @@ class Trash(
      */
     fun moveIn(item: File, roots: List<File>, createdByBatch: Boolean = false): Result = synchronized(LOCK) {
         Protection.trashRefusal(item, roots, createdByBatch)?.let { return Result.Refused(item, it) }
-        if (!existsNoFollow(item)) return Result.Refused(item, "No longer there")
-        val root = Protection.rootOf(item, roots) ?: return Result.Refused(item, "Not on a known storage")
-        if (FileNames.isInside(trashDir(root), item)) return Result.Refused(item, "It is the Trash itself")
-        if (FileNames.isInside(item, trashDir(root))) return Result.Refused(item, "It holds the Trash")
-        val d = dirs(root, create = true) ?: return Result.Failed(item, "The Trash folder can't be used")
-        if (!sameFs(item, d.files)) return Result.Refused(item, "Not on the same file system as its Trash")
+        if (!existsNoFollow(item)) return Result.Refused(item, L10n.s(R.string.trash_r_gone))
+        val root = Protection.rootOf(item, roots) ?: return Result.Refused(item, L10n.s(R.string.trash_r_unknown_storage))
+        if (FileNames.isInside(trashDir(root), item)) return Result.Refused(item, L10n.s(R.string.trash_r_is_trash))
+        if (FileNames.isInside(item, trashDir(root))) return Result.Refused(item, L10n.s(R.string.trash_r_holds_trash))
+        val d = dirs(root, create = true) ?: return Result.Failed(item, L10n.s(R.string.trash_r_unusable))
+        if (!sameFs(item, d.files)) return Result.Refused(item, L10n.s(R.string.trash_r_other_fs))
         val isDir = item.isDirectory && !isLink(item)
         val name = FileNames.keepBoth(item.name, isDir) { n ->
             File(d.files, n).exists() || File(d.info, n + JSON).exists() || File(d.info, n + TMP).exists()
@@ -136,14 +138,14 @@ class Trash(
             move(tmp, jsonFile)
         } catch (e: IOException) {
             tmp.delete()
-            return Result.Failed(item, "Can't write to the Trash (${e.message ?: "I/O error"})")
+            return Result.Failed(item, L10n.s(R.string.trash_r_cant_write, e.message ?: L10n.s(R.string.trash_r_io)))
         }
         return try {
             move(item, target)
             Result.Trashed(TrashItem(root, target, info, jsonFile))
         } catch (e: IOException) {
             jsonFile.delete()
-            Result.Failed(item, e.message ?: "I/O error")
+            Result.Failed(item, e.message ?: L10n.s(R.string.trash_r_io))
         }
     }
 
@@ -187,11 +189,11 @@ class Trash(
      * folder should be), the result is [Result.NeedsLocation].
      */
     fun restore(item: TrashItem, roots: List<File>): Result = synchronized(LOCK) {
-        val info = item.info ?: return Result.NeedsLocation(item, "Its origin is unknown")
-        if (item.storageRoot !in roots) return Result.Refused(item.file, "Its storage is not inserted")
+        val info = item.info ?: return Result.NeedsLocation(item, L10n.s(R.string.trash_r_origin_unknown))
+        if (item.storageRoot !in roots) return Result.Refused(item.file, L10n.s(R.string.trash_r_not_inserted))
         Protection.restoreRefusal(info.origin, item.storageRoot, roots)?.let { return Result.NeedsLocation(item, it) }
         val origin = File(info.origin)
-        val parent = origin.parentFile ?: return Result.NeedsLocation(item, "Invalid origin")
+        val parent = origin.parentFile ?: return Result.NeedsLocation(item, L10n.s(R.string.trash_r_invalid_origin))
         // Walk down from the storage root: every existing step must be a real folder.
         var step: File? = parent
         val chain = ArrayDeque<File>()
@@ -200,30 +202,30 @@ class Trash(
             step = step.parentFile
         }
         for (dir in chain) {
-            if (isLink(dir)) return Result.NeedsLocation(item, "${dir.name} is a link now")
-            if (dir.exists() && !dir.isDirectory) return Result.NeedsLocation(item, "${dir.name} is a file now")
+            if (isLink(dir)) return Result.NeedsLocation(item, L10n.s(R.string.trash_r_link_now, dir.name))
+            if (dir.exists() && !dir.isDirectory) return Result.NeedsLocation(item, L10n.s(R.string.trash_r_file_now, dir.name))
         }
         try {
             Files.createDirectories(parent.toPath())
         } catch (e: IOException) {
-            return Result.NeedsLocation(item, "Can't create ${parent.name}")
+            return Result.NeedsLocation(item, L10n.s(R.string.trash_r_cant_create, parent.name))
         }
         return moveOut(item, parent, origin.name)
     }
 
     /** Restores [item] into [folder] (chosen by the user). Same storage only (a rename). */
     fun restoreTo(item: TrashItem, folder: File, roots: List<File>): Result = synchronized(LOCK) {
-        if (item.storageRoot !in roots) return Result.Refused(item.file, "Its storage is not inserted")
+        if (item.storageRoot !in roots) return Result.Refused(item.file, L10n.s(R.string.trash_r_not_inserted))
         Protection.pasteRefusal(folder, roots)?.let { return Result.Refused(item.file, it) }
-        if (FileNames.isInside(trashDir(item.storageRoot), folder)) return Result.Refused(item.file, "Not into the Trash")
-        if (!folder.isDirectory || isLink(folder)) return Result.Refused(item.file, "Not a folder")
-        if (!sameFs(item.file, folder)) return Result.Refused(item.file, "Pick a folder on the same storage")
+        if (FileNames.isInside(trashDir(item.storageRoot), folder)) return Result.Refused(item.file, L10n.s(R.string.trash_r_not_into))
+        if (!folder.isDirectory || isLink(folder)) return Result.Refused(item.file, L10n.s(R.string.trash_r_not_folder))
+        if (!sameFs(item.file, folder)) return Result.Refused(item.file, L10n.s(R.string.trash_r_same_storage))
         return moveOut(item, folder, item.info?.name ?: item.file.name)
     }
 
     private fun moveOut(item: TrashItem, folder: File, name: String): Result {
-        if (!existsNoFollow(item.file)) return Result.Failed(item.file, "No longer in the Trash")
-        if (!sameFs(item.file, folder)) return Result.NeedsLocation(item, "The original folder is on another file system")
+        if (!existsNoFollow(item.file)) return Result.Failed(item.file, L10n.s(R.string.trash_r_not_in_trash_now))
+        if (!sameFs(item.file, folder)) return Result.NeedsLocation(item, L10n.s(R.string.trash_r_orig_other_fs))
         val free = FileNames.keepBoth(name, item.isDir) { File(folder, it).exists() }
         val target = File(folder, free)
         return try {
@@ -231,7 +233,7 @@ class Trash(
             item.infoFile?.delete()
             Result.Restored(target)
         } catch (e: IOException) {
-            Result.Failed(item.file, e.message ?: "I/O error")
+            Result.Failed(item.file, e.message ?: L10n.s(R.string.trash_r_io))
         }
     }
 
@@ -247,18 +249,18 @@ class Trash(
         val problems = mutableListOf<String>()
         for (item in items) {
             if (item.storageRoot !in roots) {
-                problems += "${item.file.name}: storage not inserted"
+                problems += L10n.s(R.string.trash_p_not_inserted, item.file.name)
                 continue
             }
             val d = dirs(item.storageRoot, create = false)
             if (d == null) {
-                problems += "${item.file.name}: the Trash folder can't be used"
+                problems += L10n.s(R.string.trash_p_unusable, item.file.name)
                 continue
             }
             val filesPath = d.files.toPath().toAbsolutePath().normalize()
             val path = item.file.toPath().toAbsolutePath().normalize()
             if (path.parent != filesPath || (item.infoFile != null && item.infoFile.parentFile?.absoluteFile?.normalize() != d.info.absoluteFile.normalize())) {
-                problems += "${item.file.name}: not in the Trash"
+                problems += L10n.s(R.string.trash_p_not_in, item.file.name)
                 continue
             }
             try {
@@ -267,7 +269,7 @@ class Trash(
                 deleted++
                 log(item.storageRoot, "Trash: deleted ${item.file.path}")
             } catch (e: IOException) {
-                problems += "${item.file.name}: ${e.message ?: "I/O error"}"
+                problems += "${item.file.name}: ${e.message ?: L10n.s(R.string.trash_r_io)}"
             }
         }
         Emptied(deleted, problems)

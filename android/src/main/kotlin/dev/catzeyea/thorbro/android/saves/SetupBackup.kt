@@ -1,15 +1,9 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.files.StorageRoot
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -20,6 +14,14 @@ import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Back up and restore the Thor's setup (issue #54): ES-DE gamelists, favorites, collections, settings
@@ -129,7 +131,7 @@ object SetupBackup {
 
     /** Writes the chosen [items] into a new zip in [dir]; returns it. Written as `.part` and renamed when complete. */
     fun backup(items: List<Candidate>, internal: File, dir: File, version: String, time: Long = System.currentTimeMillis(), prefix: String = PREFIX): File {
-        if (items.isEmpty()) throw IOException("Nothing ticked to back up.")
+        if (items.isEmpty()) throw IOException(L10n.s(R.string.sb_nothing_ticked))
         dir.mkdirs()
         val stamp = SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.ROOT).format(Date(time))
         var out = File(dir, "$prefix-$stamp.zip")
@@ -176,12 +178,12 @@ object SetupBackup {
     fun read(archive: File): Archive {
         try {
             ZipFile(archive).use { zip ->
-                val entry = zip.getEntry(MANIFEST) ?: throw IOException("Not a ThorBro setup backup (no manifest.json).")
+                val entry = zip.getEntry(MANIFEST) ?: throw IOException(L10n.s(R.string.sb_not_backup_manifest))
                 val json = Json.parseToJsonElement(zip.getInputStream(entry).readBytes().toString(Charsets.UTF_8)).jsonObject
                 val items = json["items"]?.jsonArray?.map {
                     val o = it.jsonObject
                     Item(o["id"]!!.jsonPrimitive.content, o["label"]?.jsonPrimitive?.content.orEmpty(), o["path"]!!.jsonPrimitive.content)
-                } ?: throw IOException("Broken manifest.")
+                } ?: throw IOException(L10n.s(R.string.sb_broken_manifest))
                 val manifest = Manifest(json["format"]?.jsonPrimitive?.int ?: 0, json["created"]?.jsonPrimitive?.content.orEmpty(), json["thorbro"]?.jsonPrimitive?.content.orEmpty(), items)
                 val files = mutableListOf<ArchiveFile>()
                 for (e in zip.entries()) {
@@ -195,7 +197,7 @@ object SetupBackup {
         } catch (e: IOException) {
             throw e
         } catch (e: Exception) {
-            throw IOException("Not a ThorBro setup backup: ${e.message}")
+            throw IOException(L10n.s(R.string.sb_not_backup, e.message))
         }
     }
 
@@ -208,7 +210,7 @@ object SetupBackup {
     fun preview(archive: File, internal: File): List<ItemPreview> {
         val read = read(archive)
         return read.manifest.items.map { item ->
-            val local = localPath(item.path, internal) ?: throw IOException("The backup points outside the shared storage: ${item.path}")
+            val local = localPath(item.path, internal) ?: throw IOException(L10n.s(R.string.sb_outside, item.path))
             val missing = rootMissing(local, internal)
             val files = read.files.filter { it.id == item.id }
             var new = 0
@@ -238,8 +240,8 @@ object SetupBackup {
         val skipped = mutableListOf<String>()
         val targets = mutableListOf<Pair<Item, File>>()
         for (item in chosen) {
-            val local = localPath(item.path, internal) ?: throw IOException("The backup points outside the shared storage: ${item.path}")
-            if (rootMissing(local, internal)) skipped += "${item.label}: storage not found" else targets += item to local
+            val local = localPath(item.path, internal) ?: throw IOException(L10n.s(R.string.sb_outside, item.path))
+            if (rootMissing(local, internal)) skipped += L10n.s(R.string.sb_storage_not_found, item.label) else targets += item to local
         }
         val current = targets.filter { it.second.isDirectory }.map { (item, local) -> Candidate(item.id, item.label, local, false, 0) }
         val safety = if (current.isNotEmpty()) backup(current, internal, backupDir, version, time, "$PREFIX-before-restore") else null
@@ -248,7 +250,7 @@ object SetupBackup {
             for ((item, local) in targets) {
                 for (f in read.files.filter { it.id == item.id }) {
                     val target = File(local, f.rel)
-                    if (!FileNames.isInside(local, target)) { skipped += "${f.rel}: unsafe path"; continue }
+                    if (!FileNames.isInside(local, target)) { skipped += L10n.s(R.string.sb_unsafe_path, f.rel); continue }
                     val entry = zip.getEntry("${item.id}/${f.rel}") ?: continue
                     target.parentFile?.mkdirs()
                     val part = File(target.parentFile, target.name + ".thorbro-part")

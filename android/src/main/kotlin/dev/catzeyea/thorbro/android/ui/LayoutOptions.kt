@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.ui
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.health.Gauge
 import dev.catzeyea.thorbro.android.ui.navigation.AppTab
 
@@ -7,11 +9,13 @@ import dev.catzeyea.thorbro.android.ui.navigation.AppTab
 // Start cards show, and the size of Files grid tiles. Plain logic, so it can be unit-tested.
 
 /** Text size and spacing of the whole app: the design scale is multiplied by [factor]. */
-enum class Density(val label: String, val factor: Float) {
-    Compact("Compact", 0.9f),
-    Normal("Normal", 1f),
-    Roomy("Roomy", 1.12f),
+enum class Density(private val labelId: Int, val factor: Float) {
+    Compact(R.string.density_compact, 0.9f),
+    Normal(R.string.density_normal, 1f),
+    Roomy(R.string.density_roomy, 1.12f),
     ;
+
+    val label: String get() = L10n.s(labelId)
 
     companion object {
         fun byName(name: String?): Density = entries.firstOrNull { it.name == name } ?: Normal
@@ -19,11 +23,13 @@ enum class Density(val label: String, val factor: Float) {
 }
 
 /** Size of the tiles in the Files grid (more, smaller tiles or fewer, bigger ones). [Medium] is the old fixed layout. */
-enum class TileSize(val label: String, val columns: Int, val tileHeight: Int) {
-    Small("Small", 8, 84),
-    Medium("Medium", 6, 108),
-    Large("Large", 4, 140),
+enum class TileSize(private val labelId: Int, val columns: Int, val tileHeight: Int) {
+    Small(R.string.tile_small, 8, 84),
+    Medium(R.string.tile_medium, 6, 108),
+    Large(R.string.tile_large, 4, 140),
     ;
+
+    val label: String get() = L10n.s(labelId)
 
     companion object {
         fun byName(name: String?): TileSize = entries.firstOrNull { it.name == name } ?: Medium

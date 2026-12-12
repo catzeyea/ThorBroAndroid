@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 import java.io.RandomAccessFile
 import java.util.Locale
@@ -93,7 +95,7 @@ object Classifier {
     private const val APPLICATION_ID_START = 0x0100000000010000L
 
     /** Reason of a Switch file without title ID (the scan asks game, update or DLC). */
-    const val ASK_REASON = "Switch file without title ID: game, update or DLC?"
+    val ASK_REASON: String get() = L10n.s(R.string.cls_ask_reason)
 
     /** A bare title ID (a save folder name): 16 hex digits starting with `01`. */
     private val BARE_TITLE_ID = Regex("^01[0-9A-Fa-f]{14}$")
@@ -147,7 +149,7 @@ object Classifier {
 
     fun classify(file: File, lib: GameLibrary): Guess {
         val probe = probeFor(file)
-        if (probe.ext == CIA) return Guess(reason = "3DS install file (.cia): install it in the emulator${probe.via}")
+        if (probe.ext == CIA) return Guess(reason = L10n.s(R.string.cls_cia, probe.via))
         val candidates = lib.systems.filter { probe.ext.isNotEmpty() && probe.ext in it.value.exts }.keys.toList()
         val noTitleId = switchId(file.name) == null && switchId(probe.name) == null
         val guess = guessSwitch(lib, file.name, probe, candidates)
@@ -172,7 +174,7 @@ object Classifier {
                 // An archive inside an archive tells us nothing, keep looking at the outer one.
                 if (innerExt !in ARCHIVES) {
                     val innerBase = inner.substringAfterLast('/')
-                    return Probe(file, innerBase, innerExt, ext, " (in archive: $innerBase)")
+                    return Probe(file, innerBase, innerExt, ext, L10n.s(R.string.cls_in_archive, innerBase))
                 }
             }
         }
@@ -194,10 +196,9 @@ object Classifier {
         val tail = titleId.takeLast(4)
         val tagged = if (switchId(name) != null) name else probe.name
         return when (val kind = switchKind(titleId, tagged)) {
-            SwitchKind.Game -> Guess(switch, "", "Switch game (title ID …$tail)", listOf(switch), true, kind)
+            SwitchKind.Game -> Guess(switch, "", L10n.s(R.string.cls_switch_game, tail), listOf(switch), true, kind)
             else -> {
-                val what = if (kind == SwitchKind.Update) "Update" else "DLC"
-                Guess(switch, "update", "Switch $what (title ID …$tail)", listOf(switch), true, kind)
+                                Guess(switch, "update", L10n.s(if (kind == SwitchKind.Update) R.string.cls_switch_update else R.string.cls_switch_dlc, tail), listOf(switch), true, kind)
             }
         }
     }
@@ -219,24 +220,23 @@ object Classifier {
     private fun guessByExtension(lib: GameLibrary, probe: Probe, candidates: List<String>): Guess {
         val ext = probe.ext
         if (ext in MEDIA_EXTS && !probe.name.lowercase().endsWith(PICO8_CART)) {
-            return Guess(reason = "Picture, music, video or document: not sorted${probe.via}")
+            return Guess(reason = L10n.s(R.string.cls_media, probe.via))
         }
         if (candidates.isEmpty()) {
-            val what = ext.ifEmpty { "this file" }
-            return Guess(reason = "No system knows $what${probe.via}")
+            return Guess(reason = (if (ext.isEmpty()) L10n.s(R.string.cls_no_system_file) else L10n.s(R.string.cls_no_system_ext, ext)) + probe.via)
         }
         val ranked = rank(lib, candidates)
         val top = ranked[0]
         if (ranked.size == 1) {
-            if (ext in PROGRAM_EXTS) return Guess(top, "", "Unsure: $ext is a program file${probe.via}", ranked, false)
-            return Guess(top, "", "Extension $ext${probe.via}", ranked, true)
+            if (ext in PROGRAM_EXTS) return Guess(top, "", L10n.s(R.string.cls_program, ext, probe.via), ranked, false)
+            return Guess(top, "", L10n.s(R.string.cls_extension, ext, probe.via), ranked, true)
         }
         if (ranked.size <= MAX_UNSURE_CANDIDATES || (lib.systems[top]?.count ?: 0) > 0) {
             val ellipsis = if (ranked.size > 4) " …" else ""
             val others = ranked.subList(1, minOf(4, ranked.size)).joinToString(", ") + ellipsis
-            return Guess(top, "", "Unsure: $ext also fits $others${probe.via}", ranked, false)
+            return Guess(top, "", L10n.s(R.string.cls_also_fits, ext, others, probe.via), ranked, false)
         }
-        return Guess(reason = "$ext fits ${ranked.size} systems${probe.via}", candidates = ranked)
+        return Guess(reason = L10n.s(R.string.cls_fits_n, ext, ranked.size, probe.via), candidates = ranked)
     }
 
     /** Systems with games first, then [PREFERRED], then alphabetically. Duplicates removed. */
@@ -279,19 +279,19 @@ object Classifier {
     private fun ByteArray?.isText(text: String): Boolean = this != null && String(this, Charsets.ISO_8859_1) == text
 
     fun sniffConsoleHeader(h: ByteArray): Pair<String, String>? {
-        if (h.at(0, 4).isText("PFS0") || h.at(0x100, 4).isText("HEAD")) return "switch" to "Switch header"
-        if (h.at(0x100, 4).isText("NCSD")) return "n3ds" to "3DS header"
+        if (h.at(0, 4).isText("PFS0") || h.at(0x100, 4).isText("HEAD")) return "switch" to L10n.s(R.string.cls_h_switch)
+        if (h.at(0x100, 4).isText("NCSD")) return "n3ds" to L10n.s(R.string.cls_h_3ds)
         // WIA / RVZ (Dolphin's compressed formats) store the disc type at offset 0x48.
         if (h.at(0, 4).isBytes('W'.code, 'I'.code, 'A'.code, 1) || h.at(0, 4).isBytes('R'.code, 'V'.code, 'Z'.code, 1)) {
             val type = h.at(0x48, 4)
             if (type != null) {
                 val value = type.fold(0L) { acc, b -> (acc shl 8) or (b.toLong() and 0xFF) }
-                if (value == 1L) return "gc" to "GameCube header"
-                if (value == 2L) return "wii" to "Wii header"
+                if (value == 1L) return "gc" to L10n.s(R.string.cls_h_gc)
+                if (value == 2L) return "wii" to L10n.s(R.string.cls_h_wii)
             }
         }
-        if (h.at(0x1C, 4).isBytes(0xC2, 0x33, 0x9F, 0x3D)) return "gc" to "GameCube header"
-        if (h.at(0x18, 4).isBytes(0x5D, 0x1C, 0x9E, 0xA3) || h.at(0, 4).isText("WBFS")) return "wii" to "Wii header"
+        if (h.at(0x1C, 4).isBytes(0xC2, 0x33, 0x9F, 0x3D)) return "gc" to L10n.s(R.string.cls_h_gc)
+        if (h.at(0x18, 4).isBytes(0x5D, 0x1C, 0x9E, 0xA3) || h.at(0, 4).isText("WBFS")) return "wii" to L10n.s(R.string.cls_h_wii)
         return null
     }
 
@@ -299,7 +299,7 @@ object Classifier {
         if (!pvd.at(1, 5).isText("CD001")) return null
         val systemId = String(pvd.at(8, 32) ?: return null, Charsets.ISO_8859_1).trim()
         if (systemId.startsWith("PSP GAME")) return "psp" to "PSP-ISO"
-        if (systemId.startsWith("PLAYSTATION")) return if (size > PS2_MIN_ISO_SIZE) "ps2" to "PS2-ISO" else "psx" to "PS1 image"
+        if (systemId.startsWith("PLAYSTATION")) return if (size > PS2_MIN_ISO_SIZE) "ps2" to "PS2-ISO" else "psx" to L10n.s(R.string.cls_h_ps1)
         return null
     }
 }

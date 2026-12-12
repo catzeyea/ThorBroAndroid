@@ -8,27 +8,30 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.checkInstalled
-import dev.catzeyea.thorbro.android.saves.EmulatorLinks
-import dev.catzeyea.thorbro.android.saves.Emulators
+import dev.catzeyea.thorbro.android.health.Gauge
 import dev.catzeyea.thorbro.android.pick.PickConsoles
 import dev.catzeyea.thorbro.android.pick.PickFolders
 import dev.catzeyea.thorbro.android.pick.PickSlot
+import dev.catzeyea.thorbro.android.saves.EmulatorLinks
+import dev.catzeyea.thorbro.android.saves.Emulators
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.SectionPanel
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.theme.CustomColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
-import dev.catzeyea.thorbro.android.ui.theme.hex
 import dev.catzeyea.thorbro.android.ui.theme.ThorThemes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
+import dev.catzeyea.thorbro.android.ui.theme.hex
 
 /**
  * Settings tab (issue #46): where ThorBro opens when another app asks it to pick a file for a game.
@@ -47,16 +50,16 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
         verticalArrangement = Arrangement.spacedBy(22.du),
     ) {
         Text(
-            "When another app asks for a file (for example an update or DLC in Eden), ThorBro opens in the folder set here.",
+            L10n.s(R.string.settings_picker_intro),
             style = ThorType.body(),
         )
-        SectionPanel("Theme", 3) {
-            Text("Pick the colors of the whole app. It changes at once and is remembered.", style = ThorType.small())
+        SectionPanel(L10n.s(R.string.settings_theme), 3) {
+            Text(L10n.s(R.string.settings_theme_body), style = ThorType.small())
             ThorThemes.All.forEachIndexed { index, palette ->
                 ListRow(
-                    palette.label,
+                    if (palette.id == "contrast") L10n.s(R.string.theme_high_contrast) else palette.label,
                     onActivate = { settings.updateTheme(palette) },
-                    trailing = if (settings.theme.id == palette.id) "active" else null,
+                    trailing = if (settings.theme.id == palette.id) L10n.s(R.string.settings_active) else null,
                     selected = settings.theme.id == palette.id,
                     titleSize = 18,
                     modifier = if (index == 0) Modifier.focusRequester(entry) else Modifier,
@@ -64,9 +67,9 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
             }
             // Custom colors: A on a color row steps to the next swatch of that color; the theme switches to "Custom colors" at once.
             ListRow(
-                "Custom colors",
+                L10n.s(R.string.settings_custom_colors),
                 onActivate = { settings.updateCustomColors(settings.customColors) },
-                trailing = if (settings.theme.id == "custom") "active" else null,
+                trailing = if (settings.theme.id == "custom") L10n.s(R.string.settings_active) else null,
                 selected = settings.theme.id == "custom",
                 titleSize = 18,
             )
@@ -79,49 +82,49 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                         val next = presets[(presets.indexOf(current) + 1).mod(presets.size)]
                         settings.updateCustomColors(settings.customColors.with(field, next))
                     },
-                    subtitle = hex(current) + " · A for the next color",
-                    trailing = "Change",
+                    subtitle = hex(current) + L10n.s(R.string.settings_next_color),
+                    trailing = L10n.s(R.string.settings_change),
                     titleSize = 16,
                 )
             }
             ListRow(
-                "Reset custom colors",
+                L10n.s(R.string.settings_reset_colors),
                 onActivate = { settings.updateCustomColors(CustomColors.Default) },
                 titleSize = 16,
             )
             settings.customColors.contrastWarnings().forEach { warning ->
-                Text("Warning: $warning", style = ThorType.small().copy(color = ThorColors.Danger))
+                Text(L10n.s(R.string.settings_warning, warning), style = ThorType.small().copy(color = ThorColors.Danger))
             }
         }
-        SectionPanel("Appearance", 0) {
-            Text("Size, tabs and cards. Changes apply at once and are remembered. Hidden tabs are brought back here.", style = ThorType.small())
+        SectionPanel(L10n.s(R.string.settings_appearance), 0) {
+            Text(L10n.s(R.string.settings_appearance_body), style = ThorType.small())
             ListRow(
-                "Density",
+                L10n.s(R.string.settings_density),
                 onActivate = { settings.updateDensity(Density.entries[(settings.density.ordinal + 1) % Density.entries.size]) },
-                subtitle = "Text size and spacing of the whole app",
+                subtitle = L10n.s(R.string.settings_density_sub),
                 trailing = settings.density.label,
                 titleSize = 18,
             )
             ListRow(
-                "Files: start in",
+                L10n.s(R.string.settings_files_start),
                 onActivate = { files.showGrid(!files.grid) },
-                subtitle = "The view Files opens in (the List / Grid buttons change it too)",
-                trailing = if (files.grid) "Grid" else "List",
+                subtitle = L10n.s(R.string.settings_files_start_sub),
+                trailing = if (files.grid) L10n.s(R.string.settings_grid) else L10n.s(R.string.settings_list),
                 titleSize = 18,
             )
             ListRow(
-                "Files: tile size",
+                L10n.s(R.string.settings_tile_size),
                 onActivate = { files.updateTileSize(TileSize.entries[(files.tileSize.ordinal + 1) % TileSize.entries.size]) },
-                subtitle = "Tiles in the Files grid: small = 8 per row, large = 4",
+                subtitle = L10n.s(R.string.settings_tile_size_sub),
                 trailing = files.tileSize.label,
                 titleSize = 18,
             )
             LayoutOptions.HIDEABLE_TABS.forEach { tab ->
                 val shown = tab.name !in settings.hiddenTabs
                 ListRow(
-                    "Tab: ${tab.title}",
+                    L10n.s(R.string.settings_tab, tab.title),
                     onActivate = { settings.toggleTab(tab) },
-                    trailing = if (shown) "shown" else "hidden",
+                    trailing = if (shown) L10n.s(R.string.settings_shown) else L10n.s(R.string.settings_hidden),
                     selected = shown,
                     titleSize = 18,
                 )
@@ -129,9 +132,9 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
             LayoutOptions.HIDEABLE_CARDS.forEach { gauge ->
                 val shown = gauge.name !in settings.hiddenStartCards
                 ListRow(
-                    "Start card: ${gauge.name}",
+                    L10n.s(R.string.settings_start_card, gaugeLabel(gauge)),
                     onActivate = { settings.toggleStartCard(gauge) },
-                    trailing = if (shown) "shown" else "hidden",
+                    trailing = if (shown) L10n.s(R.string.settings_shown) else L10n.s(R.string.settings_hidden),
                     selected = shown,
                     titleSize = 18,
                 )
@@ -146,40 +149,38 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                             settings.pickChooserDir = null
                             actions.onOpenSubScreen(SubScreen.ChoosePickFolder(console.id, slot.id))
                         },
-                        subtitle = folders[PickFolders.key(console.id, slot)] ?: "not set",
-                        trailing = "Choose",
+                        subtitle = folders[PickFolders.key(console.id, slot)] ?: L10n.s(R.string.settings_not_set),
+                        trailing = L10n.s(R.string.settings_choose),
                         titleSize = 18,
                         modifier = Modifier,
                     )
                 }
             }
         }
-        SectionPanel("Pictures", 4) {
-            Text("In the Files grid the picture can fill the whole tile. Choose when a tile shows its name.", style = ThorType.small())
+        SectionPanel(L10n.s(R.string.settings_pictures), 4) {
+            Text(L10n.s(R.string.settings_pictures_body), style = ThorType.small())
             ListRow(
-                "Show titles in the Files grid",
+                L10n.s(R.string.settings_show_titles),
                 onActivate = { files.updateGridTitles(files.gridTitles.next()) },
                 trailing = files.gridTitles.label,
                 titleSize = 18,
             )
         }
-        SectionPanel("Notifications", 2) {
+        SectionPanel(L10n.s(R.string.settings_notifications), 2) {
             Text(
-                "Once an hour ThorBro looks at the names of the files in your default scan folder (Download unless you changed it). " +
-                    "If new games arrived it shows one notification that opens the scan preview. Nothing is moved by itself. " +
-                    "Needs All files access and the notification permission.",
+                L10n.s(R.string.settings_notify_body),
                 style = ThorType.small(),
             )
             ListRow(
-                "Notify about new downloads",
+                L10n.s(R.string.settings_notify_downloads),
                 onActivate = { actions.onSetWatchDownloads(!settings.watchDownloads) },
-                trailing = if (settings.watchDownloads) "on" else "off",
+                trailing = if (settings.watchDownloads) L10n.s(R.string.settings_on) else L10n.s(R.string.settings_off),
                 selected = settings.watchDownloads,
                 titleSize = 18,
             )
         }
-        SectionPanel("Emulators", 1) {
-            Text("A opens an installed emulator, or its download page if it is missing. ThorBro never installs anything.", style = ThorType.small())
+        SectionPanel(L10n.s(R.string.settings_emulators), 1) {
+            Text(L10n.s(R.string.settings_emulators_body), style = ThorType.small())
             Emulators.ALL.forEach { emulator ->
                 val app = installed.getValue(emulator.packageName)
                 val link = EmulatorLinks.downloadPage(emulator.packageName)
@@ -191,10 +192,10 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                             link != null -> actions.onOpenUrl(link)
                         }
                     },
-                    subtitle = (if (app.installed) "installed" + (app.versionName?.let { " · $it" } ?: "") else "not installed") + " · " + emulator.packageName,
+                    subtitle = (if (app.installed) L10n.s(R.string.settings_installed) + (app.versionName?.let { " · $it" } ?: "") else L10n.s(R.string.settings_not_installed)) + " · " + emulator.packageName,
                     trailing = when {
-                        app.installed -> "Open"
-                        link != null -> "Get"
+                        app.installed -> L10n.s(R.string.settings_open)
+                        link != null -> L10n.s(R.string.settings_get)
                         else -> null
                     },
                     titleSize = 18,
@@ -202,4 +203,14 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
             }
         }
     }
+}
+
+/** The Start cards by name, for the Appearance list. */
+private fun gaugeLabel(gauge: Gauge): String = when (gauge) {
+    Gauge.Battery -> L10n.s(R.string.gauge_battery)
+    Gauge.Internal -> L10n.s(R.string.gauge_internal)
+    Gauge.Sd -> L10n.s(R.string.gauge_sd)
+    Gauge.Cpu -> L10n.s(R.string.gauge_cpu)
+    Gauge.Ram -> L10n.s(R.string.gauge_ram)
+    Gauge.Temp -> L10n.s(R.string.gauge_temp)
 }

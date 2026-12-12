@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.KnownApps
 import dev.catzeyea.thorbro.android.profile.StreamPc
 
@@ -94,11 +96,10 @@ object MoonlightLauncher {
             // Thrown when no app has this package + class: Moonlight is missing, or it is a build
             // without ShortcutTrampoline (for example the root flavor "com.limelight.root").
             LaunchOutcome.Failed(
-                "Moonlight could not be started. Install the official Moonlight app (com.limelight) " +
-                    "and open it once. Details: ${e.message}",
+                L10n.s(R.string.ml_not_started, e.message),
             )
         } catch (e: SecurityException) {
-            LaunchOutcome.Failed("Android did not allow starting Moonlight. Details: ${e.message}")
+            LaunchOutcome.Failed(L10n.s(R.string.ml_not_allowed, e.message))
         }
     }
 }

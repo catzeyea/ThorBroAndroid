@@ -1,10 +1,12 @@
 package dev.catzeyea.thorbro.android.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.KnownApps
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
@@ -19,13 +21,11 @@ import dev.catzeyea.thorbro.android.ui.theme.du
 @Composable
 fun UpdateInfo(appVersion: String, onOpenUrl: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.du)) {
-        Text("Installed: version ${appVersion.ifBlank { "unknown" }}", style = ThorType.style(16, FontWeight.SemiBold))
+        Text(L10n.s(R.string.upd_installed, appVersion.ifBlank { L10n.s(R.string.upd_unknown) }), style = ThorType.style(16, FontWeight.SemiBold))
         Text(UPDATE_TEXT, style = ThorType.body())
-        ThorButton("Latest release", { onOpenUrl(KnownApps.THORBRO_RELEASES) }, kind = ButtonKind.Small, fontSize = 14)
+        ThorButton(L10n.s(R.string.upd_latest), { onOpenUrl(KnownApps.THORBRO_RELEASES) }, kind = ButtonKind.Small, fontSize = 14)
     }
 }
 
 /** Shown under the version. Kept in one place so About and the ThorBro tab say the same. */
-const val UPDATE_TEXT =
-    "This app never checks for updates itself. ThorBro on the PC tells you when a new version is out. " +
-        "Install it with adb or open the downloaded APK on the Thor. Your settings, profile and save backups stay."
+val UPDATE_TEXT: String get() = L10n.s(R.string.upd_body)

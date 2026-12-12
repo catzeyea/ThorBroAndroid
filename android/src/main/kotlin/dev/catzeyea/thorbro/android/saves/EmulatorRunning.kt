@@ -1,5 +1,8 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
+
 /**
  * Is an emulator probably still running before a restore (issue #71)? Android does not tell an app
  * which other apps run, but with "usage access" (granted by the user in Settings) it lists when an app
@@ -35,8 +38,8 @@ object EmulatorRunning {
     }
 
     fun warning(label: String, status: Status): String? = when (status) {
-        Status.InForeground -> "$label looks like it is open right now. Close it completely first, or it may write its old save back."
-        Status.RecentlyUsed -> "$label was open a few minutes ago and may still be running in the background. Swipe it away in recent apps first."
+        Status.InForeground -> L10n.s(R.string.run_open, label)
+        Status.RecentlyUsed -> L10n.s(R.string.run_recent, label)
         Status.NotSeen -> null
     }
 }

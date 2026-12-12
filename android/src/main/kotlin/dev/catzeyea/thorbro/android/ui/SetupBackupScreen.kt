@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ListRow
@@ -51,16 +53,14 @@ fun SetupBackupScreen(setup: SetupBackupController, entry: FocusRequester, actio
                 .padding(horizontal = 28.du, vertical = 20.du),
             verticalArrangement = Arrangement.spacedBy(10.du),
         ) {
-            Text("setup backup", style = ThorType.label())
-            Text("Back up your setup", style = ThorType.cardTitle())
+            Text(L10n.s(R.string.sb_label), style = ThorType.label())
+            Text(L10n.s(R.string.sb_title), style = ThorType.cardTitle())
             Text(
-                "ES-DE gamelists, favorites and collections are ticked; emulator settings are not (tick the ones you want). " +
-                    "Saves have their own backups, covers and videos are not included. The zip goes to ThorBro/SetupBackups and " +
-                    "also restores with the PC app.",
+                L10n.s(R.string.sb_intro),
                 style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
             )
             ThorButton(
-                if (setup.busy) "Working …" else "Back up ${setup.ticked.size} ${if (setup.ticked.size == 1) "folder" else "folders"}",
+                if (setup.busy) L10n.s(R.string.saves_working) else L10n.p(R.plurals.sb_back_up_folders, setup.ticked.size, setup.ticked.size),
                 setup::backUp,
                 Modifier.focusRequester(entry),
                 kind = ButtonKind.Main,
@@ -72,23 +72,23 @@ fun SetupBackupScreen(setup: SetupBackupController, entry: FocusRequester, actio
             Modifier.weight(1f).fillMaxWidth().panel(ThorShapes.GamesList, shadow = ThorShapes.PcCardShadow).padding(horizontal = 18.du, vertical = 18.du),
         ) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(ThorDimens.ScrollBleed), verticalArrangement = Arrangement.spacedBy(4.du)) {
-                Text("folders found · A ticks or unticks", style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
+                Text(L10n.s(R.string.sb_folders_found), style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
                 when {
-                    candidates == null -> Text("Reading …", style = ThorType.body(), modifier = Modifier.padding(10.du))
-                    candidates.isEmpty() -> Text("No ES-DE or emulator settings folders found.", style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    candidates == null -> Text(L10n.s(R.string.sb_reading), style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    candidates.isEmpty() -> Text(L10n.s(R.string.sb_none_found), style = ThorType.body(), modifier = Modifier.padding(10.du))
                 }
                 candidates.orEmpty().forEach { c ->
                     ListRow(
                         c.label,
                         onActivate = { setup.toggle(c.id) },
                         subtitle = "${c.path.path} · ${FileNames.human(c.size)}",
-                        trailing = if (c.id in setup.ticked) "on" else "off",
+                        trailing = if (c.id in setup.ticked) L10n.s(R.string.sb_on) else L10n.s(R.string.sb_off),
                         selected = c.id in setup.ticked,
                         titleSize = 18,
                     )
                 }
-                Text("backups · A restores (asks first)", style = ThorType.label(), modifier = Modifier.padding(start = 10.du, top = 14.du, bottom = 4.du))
-                if (setup.backups.isEmpty()) Text("No setup backup yet.", style = ThorType.body(), modifier = Modifier.padding(10.du))
+                Text(L10n.s(R.string.sb_backups_label), style = ThorType.label(), modifier = Modifier.padding(start = 10.du, top = 14.du, bottom = 4.du))
+                if (setup.backups.isEmpty()) Text(L10n.s(R.string.sb_no_backup), style = ThorType.body(), modifier = Modifier.padding(10.du))
                 setup.backups.forEach { file ->
                     ListRow(
                         file.name,
@@ -121,31 +121,30 @@ fun ConfirmSetupRestoreScreen(backupPath: String, setup: SetupBackupController, 
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.du),
         ) {
-            Text("restore setup", style = ThorType.label())
-            Text("Restore ${file.name}?", style = ThorType.cardTitle())
+            Text(L10n.s(R.string.sb_restore_label), style = ThorType.label())
+            Text(L10n.s(R.string.saves_restore_q_file, file.name), style = ThorType.cardTitle())
             when {
                 setup.previewError != null -> Text(setup.previewError ?: "", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Danger, lineHeight = 1.4f))
-                shown == null -> Text("Reading the backup …", style = ThorType.body())
+                shown == null -> Text(L10n.s(R.string.sb_reading_backup), style = ThorType.body())
                 else -> {
                     shown.forEach { p ->
-                        val skip = if (p.missingRoot) " · storage not found, skipped" else ""
+                        val skip = if (p.missingRoot) L10n.s(R.string.sb_skip_suffix) else ""
                         Text(
-                            "${p.item.label}: ${p.new} new, ${p.changed} changed, ${p.same} look the same$skip",
+                            L10n.s(R.string.sb_preview_line, p.item.label, p.new, p.changed, p.same) + skip,
                             style = ThorType.style(15, if (p.changed > 0) FontWeight.SemiBold else FontWeight.Normal, lineHeight = 1.4f),
                         )
                     }
                     Text(
-                        "Files in the backup replace files with the same name; files only on the Thor stay. " +
-                            "First ThorBro saves what is there now, in the same folders, as another backup. Close ES-DE and the emulators first.",
+                        L10n.s(R.string.sb_restore_body),
                         style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f),
                     )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.du), verticalAlignment = Alignment.CenterVertically) {
-                ThorButton("Cancel", actions.onCloseSubScreen, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
+                ThorButton(L10n.s(R.string.hint_cancel), actions.onCloseSubScreen, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
                 if (shown != null) {
                     ThorButton(
-                        "Restore",
+                        L10n.s(R.string.files_restore),
                         {
                             actions.onCloseSubScreen()
                             setup.restore(file)

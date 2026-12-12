@@ -1,17 +1,19 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.FileNames
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Backups of saves: list, back up, restore. No sync with the PC, no import.
@@ -156,7 +158,7 @@ class SaveBackups(private val backupRoot: File) {
         if (!save.emulator.canRestore) throw IOException(save.emulator.restoreNote)
         val isFile = save.path.isFile
         val source = if (isFile) File(backup.saveDir, save.path.name) else backup.saveDir
-        if (if (isFile) !source.isFile else !source.isDirectory) throw IOException("This backup is gone")
+        if (if (isFile) !source.isFile else !source.isDirectory) throw IOException(L10n.s(R.string.backup_gone))
         val extdata = save.extdata?.takeIf { backup.extdataDir.isDirectory }
         copyToBackup(save, time, note = "before restore")
         replace(save.path, source, isFile)
@@ -172,11 +174,11 @@ class SaveBackups(private val backupRoot: File) {
 
     /** Swaps [target] for a checked copy of [source], via `.thorbro-new` and `.thorbro-old` next to it ([restore]). */
     private fun replace(target: File, source: File, isFile: Boolean) {
-        val parent = target.parentFile ?: throw IOException("Invalid save folder")
+        val parent = target.parentFile ?: throw IOException(L10n.s(R.string.backup_invalid_folder))
         val fresh = File(parent, target.name + NEW_SUFFIX)
         val old = File(parent, target.name + OLD_SUFFIX)
         if (fresh.exists()) deleteTree(fresh, parent)
-        if (old.exists()) throw IOException("${old.name} is left over from an earlier restore. Check it first.")
+        if (old.exists()) throw IOException(L10n.s(R.string.backup_left_over, old.name))
         if (isFile) copyFileChecked(source, fresh) else copyTreeChecked(source, fresh)
         Files.move(target.toPath(), old.toPath())
         try {
@@ -190,14 +192,14 @@ class SaveBackups(private val backupRoot: File) {
 
     /** Copies one file; fails if the target exists or the copy has another size. */
     private fun copyFileChecked(from: File, to: File) {
-        if (to.exists()) throw IOException("${to.path} already exists")
+        if (to.exists()) throw IOException(L10n.s(R.string.backup_exists, to.path))
         Files.copy(from.toPath(), to.toPath())
-        if (to.length() != from.length()) throw IOException("Copy of ${from.name} is incomplete")
+        if (to.length() != from.length()) throw IOException(L10n.s(R.string.backup_incomplete_from, from.name))
     }
 
     /** Copies a folder tree; fails if the target exists or a copied file has another size. */
     private fun copyTreeChecked(from: File, to: File) {
-        if (to.exists()) throw IOException("${to.path} already exists")
+        if (to.exists()) throw IOException(L10n.s(R.string.backup_exists, to.path))
         for (file in from.walkTopDown()) {
             val relative = file.relativeTo(from)
             val target = File(to, relative.path)
@@ -205,7 +207,7 @@ class SaveBackups(private val backupRoot: File) {
                 Files.createDirectories(target.toPath())
             } else {
                 Files.copy(file.toPath(), target.toPath())
-                if (target.length() != file.length()) throw IOException("Copy of ${file.name} is incomplete")
+                if (target.length() != file.length()) throw IOException(L10n.s(R.string.backup_incomplete_file, file.name))
             }
         }
     }

@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.ui.AppActions
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.panel
@@ -31,11 +33,11 @@ internal fun MenuOverlay(entry: FocusRequester, actions: AppActions, modifier: M
             .padding(16.du),
         verticalArrangement = Arrangement.spacedBy(6.du),
     ) {
-        Text("menu", style = ThorType.label(), modifier = Modifier.padding(start = 8.du, bottom = 4.du))
-        ListRow("Setup", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Setup) }, modifier = Modifier.focusRequester(entry))
-        ListRow("Setup assistant", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.FirstRun) })
-        ListRow("Game folders", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.GameFolders) })
-        ListRow("About", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.About) })
-        ListRow("How it works", onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Help) })
+        Text(L10n.s(R.string.menu_label), style = ThorType.label(), modifier = Modifier.padding(start = 8.du, bottom = 4.du))
+        ListRow(L10n.s(R.string.menu_setup), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Setup) }, modifier = Modifier.focusRequester(entry))
+        ListRow(L10n.s(R.string.fr_title), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.FirstRun) })
+        ListRow(L10n.s(R.string.fr_game_folders), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.GameFolders) })
+        ListRow(L10n.s(R.string.menu_about), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.About) })
+        ListRow(L10n.s(R.string.menu_how), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Help) })
     }
 }

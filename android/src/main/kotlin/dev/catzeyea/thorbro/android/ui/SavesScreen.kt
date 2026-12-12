@@ -38,7 +38,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -70,6 +69,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -77,15 +77,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.CoverLoader
 import dev.catzeyea.thorbro.android.saves.Backup
 import dev.catzeyea.thorbro.android.saves.EmulatorRunning
-import dev.catzeyea.thorbro.android.saves.UsageAccess
 import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.Ps2MemoryCard
 import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
+import dev.catzeyea.thorbro.android.saves.UsageAccess
 import dev.catzeyea.thorbro.android.ui.components.ButtonGlyph
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.EnterFrom
@@ -135,7 +136,7 @@ private fun shortDate(time: Long): String = SimpleDateFormat("dd.MM.", Locale.RO
 fun backupLabel(time: Long, now: Long = System.currentTimeMillis()): String {
     val day = { t: Long -> Calendar.getInstance().apply { timeInMillis = t }.let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) } }
     val clock = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(time))
-    return if (day(time) == day(now)) "Today, $clock" else SimpleDateFormat("dd.MM.yyyy, HH:mm", Locale.ROOT).format(Date(time))
+    return if (day(time) == day(now)) L10n.s(R.string.saves_today, clock) else SimpleDateFormat("dd.MM.yyyy, HH:mm", Locale.ROOT).format(Date(time))
 }
 
 /** "Cult of the Lamb" -> "CO", "Hades" -> "H" (first letters of the first two words). */
@@ -148,7 +149,7 @@ fun initials(name: String): String =
  */
 fun cardSummary(save: SaveEntry): String? = when (save.cardStatus) {
     null -> null
-    Ps2MemoryCard.Status.Formatted -> if (save.contents.isEmpty()) "no games" else SaveNoun.Game.count(save.contents.size)
+    Ps2MemoryCard.Status.Formatted -> if (save.contents.isEmpty()) L10n.s(R.string.saves_no_games) else SaveNoun.Game.count(save.contents.size)
     Ps2MemoryCard.Status.Unformatted, Ps2MemoryCard.Status.Unreadable -> save.backUpNote
 }
 
@@ -365,7 +366,7 @@ private fun ConsoleCard(card: ConsoleSaves, onOpen: () -> Unit, onFocused: () ->
         Spacer(Modifier.weight(1f))
         val statusColor = when {
             !usable -> ThorColors.Mute
-            card.status == "save location not found" -> ThorColors.Orange
+            card.status == L10n.s(R.string.saves_location_not_found) -> ThorColors.Orange
             card.total > 0 && card.backedUp == card.total -> ThorColors.Sage
             else -> ThorColors.Mute
         }
@@ -450,10 +451,10 @@ private fun TitleRow(console: ConsoleSaves, games: Int, saves: SavesController, 
         val parts = listOfNotNull(
             console.emulatorNames.takeIf { it.isNotEmpty() },
             console.noun.count(games),
-            "$marked marked".takeIf { marked > 0 },
+            L10n.s(R.string.saves_marked, marked).takeIf { marked > 0 },
         )
         Text(parts.joinToString(" · "), style = ThorType.style(16, color = ThorColors.Mute), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (saves.busy) Text("Working …", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
+        if (saves.busy) Text(L10n.s(R.string.saves_working), style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
     }
 }
 
@@ -463,14 +464,14 @@ private fun EmptyConsole(console: ConsoleSaves) {
     val missing = console.groups.filter { it.missing }
     Column(Modifier.fillMaxSize().padding(24.du), verticalArrangement = Arrangement.spacedBy(10.du)) {
         if (missing.isNotEmpty()) {
-            Text(missing.joinToString { it.emulator.label } + ": save location not found", style = ThorType.style(20, FontWeight.Bold, ThorColors.Orange))
-            Text("Choose folder (on the right) adds a folder ThorBro looks in. It only reads it.", style = ThorType.style(16, color = ThorColors.Body))
+            Text(missing.joinToString { it.emulator.label } + L10n.s(R.string.saves_location_not_found_suffix), style = ThorType.style(20, FontWeight.Bold, ThorColors.Orange))
+            Text(L10n.s(R.string.saves_choose_folder_body), style = ThorType.style(16, color = ThorColors.Body))
         } else if (console.noun == SaveNoun.Card) {
-            Text("No memory cards found yet", style = ThorType.style(22, FontWeight.Bold))
-            Text("Start a game once in the emulator so it creates its memory cards, then come back.", style = ThorType.style(16, color = ThorColors.Body))
+            Text(L10n.s(R.string.saves_no_cards), style = ThorType.style(22, FontWeight.Bold))
+            Text(L10n.s(R.string.saves_no_cards_body), style = ThorType.style(16, color = ThorColors.Body))
         } else {
-            Text("No saves found yet", style = ThorType.style(22, FontWeight.Bold))
-            Text("Start a game once in the emulator so it creates a save, then come back.", style = ThorType.style(16, color = ThorColors.Body))
+            Text(L10n.s(R.string.saves_none), style = ThorType.style(22, FontWeight.Bold))
+            Text(L10n.s(R.string.saves_none_body), style = ThorType.style(16, color = ThorColors.Body))
         }
     }
 }
@@ -674,7 +675,7 @@ private fun SaveTile(
         EmulatorChip(save.emulator.label, Modifier.padding(start = 8.du))
         val last = save.lastBackup
         Text(
-            if (last != null) "✓ ${shortDate(last)}" else "no backup yet",
+            if (last != null) "✓ ${shortDate(last)}" else L10n.s(R.string.saves_no_backup_yet),
             style = ThorType.style(13, color = if (last != null) ThorColors.Sage else ThorColors.Mute),
             modifier = Modifier.padding(start = 8.du),
         )
@@ -748,17 +749,17 @@ private fun SavesOptionsBar(
     val targets = browse.backupTargets(console)
     val restore = browse.restoreTarget(console)
     val items = buildList {
-        add(OptionItem(if (targets.isEmpty()) "Back up" else "Back up (${targets.size})", active = false, enabled = targets.isNotEmpty() && !saves.busy, onClick = {
+        add(OptionItem(if (targets.isEmpty()) L10n.s(R.string.hint_back_up) else L10n.s(R.string.saves_back_up_n, targets.size), active = false, enabled = targets.isNotEmpty() && !saves.busy, onClick = {
             saves.backUpMany(saves.browse.backupTargets(console))
         }))
-        add(OptionItem("Restore", active = false, enabled = restore != null, onClick = {
+        add(OptionItem(L10n.s(R.string.saves_restore_short), active = false, enabled = restore != null, onClick = {
             saves.browse.restoreTarget(console)?.let { actions.onOpenSubScreen(SubScreen.SaveGame(it.key)) }
         }))
-        add(OptionItem("Mark all", active = false, enabled = shown.isNotEmpty() && !browse.allShownMarked(console), onClick = {
+        add(OptionItem(L10n.s(R.string.files_mark_all), active = false, enabled = shown.isNotEmpty() && !browse.allShownMarked(console), onClick = {
             saves.browse = saves.browse.markAll(console)
         }))
         console.groups.firstOrNull { it.canChooseFolder }?.let { group ->
-            add(OptionItem("Choose folder", active = false, onClick = {
+            add(OptionItem(L10n.s(R.string.hint_choose_folder), active = false, onClick = {
                 saves.chooserDir = null
                 actions.onOpenSubScreen(SubScreen.ChooseSaveFolder(group.emulator.packageName))
             }))
@@ -791,7 +792,7 @@ private fun SavesOptionsBar(
             .padding(horizontal = 14.du, vertical = 14.du),
         verticalArrangement = Arrangement.spacedBy(9.du),
     ) {
-        Text("options", style = ThorType.label(), modifier = Modifier.padding(start = 4.du, bottom = 2.du))
+        Text(L10n.s(R.string.files_side_options), style = ThorType.label(), modifier = Modifier.padding(start = 4.du, bottom = 2.du))
         items.forEachIndexed { index, item ->
             OptionButton(
                 item,
@@ -824,7 +825,7 @@ private fun EmptySaves(state: AppUiState, problem: String, actions: AppActions) 
             ) {
                 Image(painterResource(R.drawable.thorbro_mood_wait_off), contentDescription = null, modifier = Modifier.size(170.du))
                 Column(Modifier.widthIn(max = 560.du), verticalArrangement = Arrangement.spacedBy(12.du)) {
-                    Text("No saves found yet", style = ThorType.style(32, FontWeight.Bold))
+                    Text(L10n.s(R.string.saves_none), style = ThorType.style(32, FontWeight.Bold))
                     Text(problem, style = ThorType.style(17, color = ThorColors.Body, lineHeight = 1.45f))
                 }
             }
@@ -856,7 +857,7 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
         true
     }
     if (save == null) {
-        Text("This save is gone.", style = ThorType.cardTitle())
+        Text(L10n.s(R.string.saves_gone), style = ThorType.cardTitle())
         return
     }
     // File counts read the backup folders: off the main thread, shown when ready.
@@ -864,7 +865,6 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
         value = withContext(Dispatchers.IO) { save.backups.associate { it.dir.path to SaveBackups.fileCount(it.saveDir) } }
     }
     val isCard = save.emulator.noun == SaveNoun.Card
-    val what = if (isCard) "card" else "save"
     Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(24.du)) {
         Column(
             Modifier
@@ -888,15 +888,14 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
                 }
             }
             Text(
-                (if (isCard) "Back up copies the whole card to your backup folder." else "Back up copies this save to your backup folder.") +
-                    " Restore puts a backup back. Before it does, ThorBro backs up the $what that is there now, so you can always go back.",
+                L10n.s(if (isCard) R.string.saves_detail_body_card else R.string.saves_detail_body_save),
                 style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
             )
             (save.emulator.restoreNote ?: save.emulator.restoreWarning)?.let { Text(it, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
-            if (saves.busy) Text("Working …", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
+            if (saves.busy) Text(L10n.s(R.string.saves_working), style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
             Spacer(Modifier.weight(1f))
             ThorButton(
-                "Back up now",
+                L10n.s(R.string.saves_back_up_now),
                 { saves.backUp(save) },
                 if (save.backups.isEmpty()) Modifier.focusRequester(entry) else Modifier,
                 kind = ButtonKind.Main,
@@ -906,7 +905,7 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
             backUpReason(save)?.let { Text(it, style = ThorType.style(14, color = ThorColors.Mute, lineHeight = 1.4f)) }
             if (save.emulator.canRestore) {
                 ThorButton(
-                    "Import save from archive or folder",
+                    L10n.s(R.string.saves_import),
                     { actions.onOpenSubScreen(SubScreen.ImportSave(save.key)) },
                     kind = ButtonKind.Secondary,
                     fontSize = 16,
@@ -915,7 +914,7 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
             }
             if (save.emulator.canRestore && save.backups.isNotEmpty()) {
                 ThorButton(
-                    "Restore selected",
+                    L10n.s(R.string.hint_restore_selected),
                     { save.backups.getOrNull(selected)?.let { actions.onOpenSubScreen(SubScreen.ConfirmRestore(save.key, it.dir.path)) } },
                     kind = ButtonKind.Secondary,
                     badge = "X",
@@ -931,17 +930,17 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
             verticalArrangement = Arrangement.spacedBy(4.du),
         ) {
             if (isCard) CardGames(save)
-            Text("backups of this $what · newest first", style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
+            Text(L10n.s(if (isCard) R.string.saves_backups_of_card else R.string.saves_backups_of_save), style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(ThorDimens.ScrollBleed), verticalArrangement = Arrangement.spacedBy(4.du)) {
                 if (save.backups.isEmpty()) {
-                    Text(if (save.canBackUp) "No backup yet. Press A to make the first one." else "No backup yet.", style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    Text(if (save.canBackUp) L10n.s(R.string.saves_no_backup_press_a) else L10n.s(R.string.saves_no_backup), style = ThorType.body(), modifier = Modifier.padding(10.du))
                 }
                 save.backups.forEachIndexed { index, backup ->
                     ListRow(
-                        backupLabel(backup.time) + if (backup.note.isNotEmpty()) " (${backup.note})" else "",
+                        backupLabel(backup.time) + if (backup.note.isNotEmpty()) " (${noteLabel(backup.note)})" else "",
                         onActivate = { if (save.canBackUp) saves.backUp(save) },
                         onTap = { selected = index },
-                        trailing = counts[backup.dir.path]?.let { "$it ${if (it == 1) "file" else "files"}" },
+                        trailing = counts[backup.dir.path]?.let { L10n.p(R.plurals.files_count, it, it) },
                         selected = index == selected,
                         onFocused = { selected = index },
                         titleSize = 18,
@@ -949,7 +948,7 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
                     )
                 }
             }
-            Text("Stored in ThorBro/SaveBackups/${save.backups.firstOrNull()?.dir?.parentFile?.name ?: save.name}", style = ThorType.small(), modifier = Modifier.padding(start = 10.du))
+            Text(L10n.s(R.string.saves_stored_in, save.backups.firstOrNull()?.dir?.parentFile?.name ?: save.name), style = ThorType.small(), modifier = Modifier.padding(start = 10.du))
         }
     }
 }
@@ -961,7 +960,7 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
 @Composable
 private fun ColumnScope.CardGames(save: SaveEntry) {
     val games = save.contents
-    Text("on this card · ${cardSummary(save)}", style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
+    Text(L10n.s(R.string.saves_on_this_card, cardSummary(save)), style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
     if (games.isEmpty()) {
         Spacer(Modifier.height(12.du))
         return
@@ -1014,41 +1013,39 @@ fun ConfirmRestoreScreen(key: String, backupPath: String, saves: SavesController
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.du),
         ) {
-            Text("restore", style = ThorType.label())
+            Text(L10n.s(R.string.saves_label_restore), style = ThorType.label())
             if (save == null || backup == null) {
-                Text("This backup is gone.", style = ThorType.cardTitle())
-                ThorButton("Close", actions.onCloseSubScreen, Modifier.focusRequester(entry))
+                Text(L10n.s(R.string.saves_backup_gone), style = ThorType.cardTitle())
+                ThorButton(L10n.s(R.string.hint_close), actions.onCloseSubScreen, Modifier.focusRequester(entry))
                 return@Column
             }
-            val what = if (isCard) "card" else "save"
-            Text("Restore ${save.name}?", style = ThorType.cardTitle())
+            Text(L10n.s(R.string.saves_restore_q, save.name), style = ThorType.cardTitle())
             Text(
-                "This puts the backup from ${backupLabel(backup.time)} back into ${save.emulator.label}. " +
-                    "The $what that is there now is backed up first, so you can go back.",
+                L10n.s(if (isCard) R.string.saves_restore_body_card else R.string.saves_restore_body_save, backupLabel(backup.time), save.emulator.label),
                 style = ThorType.body(),
             )
             if (isCard) CardChanges(compare)
             save.emulator.restoreWarning?.let { Text(it, style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
             Text(
-                save.emulator.closeNote ?: "Close ${save.emulator.label} before you restore, or it may overwrite the save again.",
+                save.emulator.closeNote ?: L10n.s(R.string.saves_close_emulator, save.emulator.label),
                 style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f),
             )
             EmulatorRunning.warning(save.emulator.label, running)?.let {
                 Text("⚠ $it", style = ThorType.style(15, FontWeight.Bold, ThorColors.Danger, lineHeight = 1.4f))
             }
             if (!usageGranted) {
-                Text("ThorBro can warn you when the emulator is still open if you allow usage access (optional).", style = ThorType.style(14, color = ThorColors.Mute))
+                Text(L10n.s(R.string.saves_usage_access_body), style = ThorType.style(14, color = ThorColors.Mute))
                 ThorButton(
-                    "Allow usage access",
+                    L10n.s(R.string.saves_allow_usage),
                     { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) },
                     kind = ButtonKind.Small,
                     fontSize = 14,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.du), verticalAlignment = Alignment.CenterVertically) {
-                ThorButton("Cancel", actions.onCloseSubScreen, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
+                ThorButton(L10n.s(R.string.hint_cancel), actions.onCloseSubScreen, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
                 ThorButton(
-                    if (running == EmulatorRunning.Status.NotSeen) "Restore" else "Restore anyway",
+                    if (running == EmulatorRunning.Status.NotSeen) L10n.s(R.string.files_restore) else L10n.s(R.string.saves_restore_anyway),
                     {
                         actions.onCloseSubScreen()
                         saves.restore(save, backup)
@@ -1068,7 +1065,7 @@ private const val CHANGES_SHOWN = 3
 @Composable
 private fun CardChanges(compare: RestoreCompare?) {
     if (compare == null) {
-        Text("Reading the cards …", style = ThorType.style(15, color = ThorColors.Mute))
+        Text(L10n.s(R.string.saves_reading_cards), style = ThorType.style(15, color = ThorColors.Mute))
         return
     }
     Column(
@@ -1090,12 +1087,19 @@ private fun CardChanges(compare: RestoreCompare?) {
                 }
             }
             val more = group.lines.size - CHANGES_SHOWN
-            if (more > 0) Text("and $more more", style = ThorType.style(13, color = ThorColors.Mute), modifier = Modifier.padding(start = 14.du))
+            if (more > 0) Text(L10n.s(R.string.saves_and_more, more), style = ThorType.style(13, color = ThorColors.Mute), modifier = Modifier.padding(start = 14.du))
         }
         compare.summary?.let { Text(it, style = ThorType.style(14, color = ThorColors.Body)) }
         if (compare.groups.isEmpty() && compare.summary == null && compare.notes.isEmpty()) {
-            Text("No games on the card or in the backup.", style = ThorType.style(14, color = ThorColors.Body))
+            Text(L10n.s(R.string.saves_no_games_card_backup), style = ThorType.style(14, color = ThorColors.Body))
         }
         for (note in compare.notes) Text(note, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Ink, lineHeight = 1.4f))
     }
+}
+
+/** A backup's note as stored in its meta.json ("before restore") in the current language. */
+private fun noteLabel(note: String): String = when {
+    note == "before restore" -> L10n.s(R.string.saves_note_before_restore)
+    note.startsWith("imported from ") -> L10n.s(R.string.saves_note_imported_from, note.removePrefix("imported from "))
+    else -> note
 }

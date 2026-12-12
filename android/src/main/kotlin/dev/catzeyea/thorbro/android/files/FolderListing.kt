@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -137,8 +139,7 @@ object FolderListing {
     fun sizeText(entry: FileEntry): String = when {
         !entry.isDir -> FileNames.human(entry.size)
         entry.childCount == null -> ""
-        entry.childCount == 1 -> "1 item"
-        else -> "${entry.childCount} items"
+        else -> L10n.p(R.plurals.items_count, entry.childCount, entry.childCount)
     }
 
     /** Spaces between size and date in [metaText], and the length of a date ("22.11.2026"). */

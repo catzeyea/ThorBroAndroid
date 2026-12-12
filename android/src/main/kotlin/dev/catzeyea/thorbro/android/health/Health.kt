@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.health
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import kotlin.math.roundToInt
 
 // Thor health for the Start tab, read on the device itself. Same values, rules and mood as the PC
@@ -110,12 +112,12 @@ enum class Gauge { Battery, Internal, Sd, Cpu, Ram, Temp }
 
 object Moods {
 
-    private val HEADS = mapOf(
-        MoodKey.Asleep to "Zzz…",
-        MoodKey.Busy to "Working hard!",
-        MoodKey.Tired to "I'm tired…",
-        MoodKey.Stuffed to "I'm stuffed!",
-        MoodKey.Fit to "I feel great!",
+    private val HEADS: Map<MoodKey, String> get() = mapOf(
+        MoodKey.Asleep to L10n.s(R.string.mood_asleep),
+        MoodKey.Busy to L10n.s(R.string.mood_busy),
+        MoodKey.Tired to L10n.s(R.string.mood_tired),
+        MoodKey.Stuffed to L10n.s(R.string.mood_stuffed),
+        MoodKey.Fit to L10n.s(R.string.mood_fit),
     )
 
     /**
@@ -124,17 +126,17 @@ object Moods {
      */
     fun moodFor(pcConnected: Boolean?, reading: HealthReading, cpuPct: Int?): Mood {
         fun mood(key: MoodKey, line: String) = Mood(key, HEADS.getValue(key), line)
-        if (pcConnected == false) return mood(MoodKey.Asleep, "No PC connected. Plug me into your PC with USB.")
+        if (pcConnected == false) return mood(MoodKey.Asleep, L10n.s(R.string.mood_no_pc))
         val temp = reading.cpuTempC
-        if (cpuPct != null && cpuPct >= MoodLimits.CPU_BUSY_PCT) return mood(MoodKey.Busy, "My CPU is at $cpuPct %. Give me a minute.")
+        if (cpuPct != null && cpuPct >= MoodLimits.CPU_BUSY_PCT) return mood(MoodKey.Busy, L10n.s(R.string.mood_cpu, cpuPct))
         if (temp != null && temp >= MoodLimits.TEMP_HOT_C) {
-            return mood(MoodKey.Busy, "I'm at ${temp.roundToInt()} °C. Give me a minute to cool down.")
+            return mood(MoodKey.Busy, L10n.s(R.string.mood_hot, temp.roundToInt()))
         }
         val battery = reading.battery
         if (battery != null && battery.percent <= MoodLimits.BATTERY_TIRED_PCT && !battery.charging) {
             return mood(
                 MoodKey.Tired,
-                if (battery.percent <= 10) "Only ${battery.percent} % battery left. Plug me in now." else "Battery is at ${battery.percent} %. Plug me in soon.",
+                if (battery.percent <= 10) L10n.s(R.string.mood_battery_low, battery.percent) else L10n.s(R.string.mood_battery, battery.percent),
             )
         }
         val internal = reading.internal
@@ -143,20 +145,20 @@ object Moods {
             return mood(
                 MoodKey.Stuffed,
                 if (sd != null && sd.free > internal.free) {
-                    "Internal storage is ${internal.usedPercent} % full. Move some games to the SD card?"
+                    L10n.s(R.string.mood_full_sd, internal.usedPercent)
                 } else {
-                    "Internal storage is ${internal.usedPercent} % full. Clean out some games?"
+                    L10n.s(R.string.mood_full, internal.usedPercent)
                 },
             )
         }
         // Fit: only say what is known.
         val parts = mutableListOf<String>()
-        if (battery != null) parts += if (battery.charging) "charging up" else "plenty of battery"
-        if (internal != null) parts += "plenty of room"
+        if (battery != null) parts += if (battery.charging) L10n.s(R.string.mood_charging) else L10n.s(R.string.mood_plenty_battery)
+        if (internal != null) parts += L10n.s(R.string.mood_plenty_room)
         val sentences = mutableListOf<String>()
         if (parts.isNotEmpty()) sentences += parts.joinToString(", ") + "."
-        if (cpuPct != null) sentences += "nothing heavy running."
-        val line = sentences.joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) }.ifEmpty { "All good here." }
+        if (cpuPct != null) sentences += L10n.s(R.string.mood_nothing_heavy)
+        val line = sentences.joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) }.ifEmpty { L10n.s(R.string.mood_all_good) }
         return mood(MoodKey.Fit, line)
     }
 

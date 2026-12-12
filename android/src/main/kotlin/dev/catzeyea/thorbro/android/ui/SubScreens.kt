@@ -27,6 +27,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
 import dev.catzeyea.thorbro.android.ui.components.focusableCard
@@ -93,8 +95,8 @@ private fun LaunchErrorScreen(message: String, entry: FocusRequester, onClose: (
                 .padding(horizontal = 32.du, vertical = 28.du),
             verticalArrangement = Arrangement.spacedBy(14.du),
         ) {
-            Text("something went wrong", style = ThorType.label())
-            Text("Could not start Moonlight", style = ThorType.cardTitle())
+            Text(L10n.s(R.string.sub_wrong), style = ThorType.label())
+            Text(L10n.s(R.string.sub_no_moonlight), style = ThorType.cardTitle())
             Text(message, style = ThorType.body())
             ThorButton("OK", onClose, Modifier.padding(top = 8.du).focusRequester(entry))
         }
@@ -115,7 +117,7 @@ private fun FontLicenseScreen(text: String, entry: FocusRequester, onClose: () -
     val shape = ThorShapes.PcCard.shape()
 
     Column(Modifier.fillMaxSize().padding(bottom = 6.du), verticalArrangement = Arrangement.spacedBy(18.du)) {
-        Text("JetBrains Mono font license", style = ThorType.cardTitle())
+        Text(L10n.s(R.string.sub_font_license), style = ThorType.cardTitle())
         Box(
             Modifier
                 .weight(1f)
@@ -139,6 +141,6 @@ private fun FontLicenseScreen(text: String, entry: FocusRequester, onClose: () -
         ) {
             Text(text, style = ThorType.style(14, color = ThorColors.Body, lineHeight = 1.5f))
         }
-        ThorButton("Back", onClose, kind = ButtonKind.Secondary, fontSize = 16)
+        ThorButton(L10n.s(R.string.hint_back), onClose, kind = ButtonKind.Secondary, fontSize = 16)
     }
 }
