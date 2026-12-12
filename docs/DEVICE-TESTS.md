@@ -123,3 +123,18 @@ The Thor has a second (bottom) screen. `MainActivity` is resizable and handles s
 | 8.6 | Resize the window (split view / freeform if the launcher offers it) | Layout re-flows live; no state is lost | ☐ |
 | 8.7 | Open a dialog (e.g. a restore dialog), then change the display | The dialog stays open and usable | ☐ |
 | 8.8 | Open ThorBro as a file picker (section 7) on the bottom screen | The picker layout fits and returns the file | ☐ |
+
+## 9. Themes, layout options, previews and Saves cards
+
+New since the first version of this list (#88–#92, header logo). Not yet tried on the device.
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| 9.1 | Settings → Theme: switch through Cherry, High contrast and Custom colors | Every screen re-colors at once; text stays readable, focus ring visible in each | ☐ |
+| 9.2 | Custom colors: change a color, restart the app | The chosen colors are still applied | ☐ |
+| 9.3 | Settings → Layout: change density, hide a tab, hide a Start card | The change shows immediately; hidden tab/card is gone, the rest is reachable by D-pad | ☐ |
+| 9.4 | Settings → Layout: change the Files tile size | Grid tiles resize; focus and scrolling still work | ☐ |
+| 9.5 | Settings → Files: choose when grid tiles show their name (always / on focus / never) | Tiles follow the choice | ☐ |
+| 9.6 | Files: open a picture, press Left/Right | Previews the next/previous picture in the folder; B closes | ☐ |
+| 9.7 | Saves: look at the tiles | Emulator chip under the title; long button labels wrap instead of being cut off | ☐ |
+| 9.8 | Header: look at the far left | The ThorBro tab is the logo; it opens the ThorBro tab by touch and by D-pad | ☐ |
