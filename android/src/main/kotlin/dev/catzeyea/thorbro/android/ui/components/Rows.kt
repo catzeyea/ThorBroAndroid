@@ -3,6 +3,7 @@ package dev.catzeyea.thorbro.android.ui.components
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -79,5 +80,26 @@ fun ListRow(
             }
         }
         if (trailing != null) BasicText(trailing, style = ThorType.style(16, FontWeight.Medium), color = { ink }, maxLines = 1)
+    }
+}
+
+/**
+ * A titled panel with the standard padding and shadow, used for the cards of a settings-like screen.
+ * [cornerIndex] picks one of [ThorShapes.SetupCards] (every card gets slightly different corners).
+ */
+@Composable
+fun SectionPanel(
+    title: String,
+    cornerIndex: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val corners = ThorShapes.SetupCards[Math.floorMod(cornerIndex, ThorShapes.SetupCards.size)]
+    Column(
+        modifier.fillMaxWidth().panel(corners, shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
+        verticalArrangement = Arrangement.spacedBy(6.du),
+    ) {
+        BasicText(title, style = ThorType.sectionTitle().copy(color = ThorColors.Ink))
+        content()
     }
 }
