@@ -254,6 +254,11 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
         scope.launch { focusSoon(entry) }
         Unit
     }
+    val closeExtract = {
+        files.closeExtract()
+        scope.launch { focusSoon(entry) }
+        Unit
+    }
     val closeNewFolder = {
         files.closeNewFolder()
         scope.launch { focusSoon(entry) }
@@ -304,6 +309,13 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
         if (files.paste != PasteState.Idle) {
             if (button == ControllerButton.B) {
                 if (files.paste is PasteState.Working) files.stopPaste() else closePaste()
+            }
+            return button != ControllerButton.L1 && button != ControllerButton.R1
+        }
+        // Same for unpacking an archive.
+        if (files.extract != ExtractState.Idle) {
+            if (button == ControllerButton.B) {
+                if (files.extract is ExtractState.Working) files.stopExtract() else closeExtract()
             }
             return button != ControllerButton.L1 && button != ControllerButton.R1
         }
@@ -415,6 +427,9 @@ fun FilesScreen(state: AppUiState, files: FilesController, entry: FocusRequester
         }
         if (files.paste != PasteState.Idle) {
             PastePanel(files.paste, files, closePaste, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
+        }
+        if (files.extract != ExtractState.Idle) {
+            ExtractPanel(files.extract, files, closeExtract, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
         }
         if (files.newFolderOpen) {
             NewFolderPanel(files, closeNewFolder, Modifier.align(Alignment.TopEnd).padding(top = 60.du, end = 16.du))
@@ -1518,6 +1533,23 @@ private fun ActionsMenuOverlay(
                     onClose(false)
                 },
             )
+            selection.singleOrNull()?.takeIf { files.isArchive(it) }?.let { archive ->
+                val parent = archive.parentFile
+                if (parent != null) {
+                    add(
+                        L10n.s(R.string.files_extract_here) to {
+                            files.closeActions()
+                            files.extractInto(archive, parent)
+                        },
+                    )
+                }
+                add(
+                    L10n.s(R.string.files_extract_to) to {
+                        files.pickExtractSource(archive)
+                        onClose(false)
+                    },
+                )
+            }
             selection.singleOrNull()?.let { single ->
                 addProtected(L10n.s(R.string.files_rename), Protection.renameRefusal(single, files.roots)?.let { L10n.s(R.string.files_cant_rename, single.name, it) }) {
                     // The panel takes the focus itself.
@@ -1540,6 +1572,21 @@ private fun ActionsMenuOverlay(
                     // The paste panel takes the focus itself.
                     files.closeActions()
                     files.pasteInto(open)
+                },
+            )
+        }
+        val extractSource = files.extractSource
+        if (extractSource != null && open != null && !menu.fromPlace) {
+            add(
+                L10n.s(R.string.files_extract_named_here, extractSource.name) to {
+                    files.closeActions()
+                    files.extractInto(extractSource, open)
+                },
+            )
+            add(
+                L10n.s(R.string.files_cancel_extract) to {
+                    files.cancelExtractSource()
+                    onClose(false)
                 },
             )
         }
@@ -1659,6 +1706,27 @@ private fun ActionsMenuOverlay(
             BasicText(L10n.s(R.string.files_is_default_scan), Modifier.padding(start = 10.du, top = 4.du), style = ThorType.style(12, color = ThorColors.Mute))
         }
     }
+}
+
+/** Unpacking an archive: progress (B stops, what was written is removed), then the result. */
+@Composable
+private fun ExtractPanel(state: ExtractState, files: FilesController, onClose: () -> Unit, modifier: Modifier) {
+    val (title, lines) = when (state) {
+        is ExtractState.Working -> {
+            val detail = buildList {
+                if (state.bytesTotal > 0) add(L10n.s(R.string.files_bytes_of, FileNames.human(state.bytes), FileNames.human(state.bytesTotal)))
+                add(if (state.stopping) L10n.s(R.string.files_stopping) else L10n.s(R.string.extract_b_stops))
+            }
+            L10n.s(R.string.scan_unpacking, state.name) to detail
+        }
+        is ExtractState.Done -> state.title to problemLines(state.lines)
+        ExtractState.Idle -> "" to emptyList()
+    }
+    val buttons = when (state) {
+        is ExtractState.Working -> listOf(L10n.s(R.string.hint_stop) to files::stopExtract)
+        else -> listOf(L10n.s(R.string.hint_close) to onClose)
+    }
+    PanelWithButtons(L10n.s(R.string.files_label_extract), title, lines, buttons, focusKey = state::class, modifier = modifier)
 }
 
 /** Paste in progress (B stops, the file being copied is rolled back), then the result with Undo for a cut. */
