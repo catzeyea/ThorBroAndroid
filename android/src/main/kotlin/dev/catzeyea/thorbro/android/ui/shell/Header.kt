@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
@@ -76,7 +77,10 @@ internal fun Header(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.du),
         ) {
-            KeyChip("L1", ThorShapes.ChipLeft, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
+            // L1/R1 do nothing on the first/last tab (the logo counts as the first), so the chip fades there (issue #109).
+            Box(Modifier.alpha(if (selectedTab == tabs.firstOrNull()) 0.35f else 1f)) {
+                KeyChip("L1", ThorShapes.ChipLeft, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
+            }
             tabs.filter { it != AppTab.ThorBro }.forEach { tab ->
                 TabButton(
                     tab,
@@ -88,7 +92,9 @@ internal fun Header(
                     modifier = if (motion) Modifier.onPlaced { plate.bounds[tab] = it.boundsInParent() } else Modifier,
                 )
             }
-            KeyChip("R1", ThorShapes.ChipRight, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
+            Box(Modifier.alpha(if (selectedTab == tabs.lastOrNull()) 0.35f else 1f)) {
+                KeyChip("R1", ThorShapes.ChipRight, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.du)) {
             StatusPill(pcConnected)
