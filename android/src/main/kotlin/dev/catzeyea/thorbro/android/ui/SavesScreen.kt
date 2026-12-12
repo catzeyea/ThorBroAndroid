@@ -206,7 +206,7 @@ private const val SAVES_OPTIONS_WIDTH = 170
  */
 @Composable
 fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester, actions: AppActions) {
-    LaunchedEffect(Unit) { saves.refresh() }
+    LaunchedEffect(Unit) { saves.refreshIfStale() }
     val open by remember { derivedStateOf { saves.browse.open } }
     DisposableEffect(Unit) { onDispose { saves.optionsFocused = false } }
 

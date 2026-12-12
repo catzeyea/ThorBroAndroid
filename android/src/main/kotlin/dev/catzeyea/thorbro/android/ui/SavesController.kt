@@ -2,6 +2,7 @@ package dev.catzeyea.thorbro.android.ui
 
 import android.content.Context
 import android.os.Environment
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -119,18 +120,50 @@ class SavesController(
 
     fun byKey(key: String) = all.firstOrNull { it.key == key }
 
+    /** A load is running. Tab switches must not start a second one next to it (issue #100). */
+    private var loadRunning = false
+    /** Someone asked for a refresh while a load was running: one more load follows it. */
+    private var loadAgain = false
+    private var lastLoadedAt = 0L
+
+    /**
+     * Called when the tab is shown. Quickly switching tabs used to start one full load (walks of the
+     * ROM and art folders) per switch, all on top of each other, which made the UI lag on the Thor.
+     * A load that just finished, or is still running, is good enough.
+     */
+    fun refreshIfStale() {
+        val fresh = SystemClock.elapsedRealtime() - lastLoadedAt < FRESH_MILLIS
+        if (loadRunning || (fresh && lastLoadedAt != 0L)) return
+        refresh()
+    }
+
+    /** Loads again (after a backup, restore or import). Never runs two loads at once. */
     fun refresh() {
+        if (loadRunning) {
+            loadAgain = true
+            return
+        }
+        loadRunning = true
         loading = true
         scope.launch {
-            val result = withContext(Dispatchers.IO) { load() }
-            groups = result.groups
-            consoles = groupByConsole(result.groups, result.installed)
-            browse = browse.prune(consoles)
-            problem = result.problem
-            notes = result.notes
-            missingFiles = result.missing
-            coverFiles = result.covers
-            loading = false
+            try {
+                val result = withContext(Dispatchers.IO) { load() }
+                groups = result.groups
+                consoles = groupByConsole(result.groups, result.installed)
+                browse = browse.prune(consoles)
+                problem = result.problem
+                notes = result.notes
+                missingFiles = result.missing
+                coverFiles = result.covers
+            } finally {
+                loading = false
+                loadRunning = false
+                lastLoadedAt = SystemClock.elapsedRealtime()
+                if (loadAgain) {
+                    loadAgain = false
+                    refresh()
+                }
+            }
         }
     }
 
@@ -297,5 +330,7 @@ class SavesController(
     private companion object {
         /** ROM header names, kept for the whole process: each ROM's header is read once per app start. */
         val romHeaders = RomHeaderNames()
+        /** A load newer than this is not repeated when the tab is shown again. */
+        const val FRESH_MILLIS = 3_000L
     }
 }
