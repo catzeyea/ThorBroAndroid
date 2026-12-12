@@ -27,8 +27,9 @@ class LayoutOptionsTest {
     @Test
     fun `L1 and R1 skip hidden tabs`() {
         val visible = LayoutOptions.visibleTabs(setOf("Stream"))
-        assertEquals(AppTab.ThorBro, ControllerNavigation.neighbour(visible, AppTab.Saves, 1))
-        assertEquals(AppTab.Saves, ControllerNavigation.neighbour(visible, AppTab.ThorBro, -1))
+        assertEquals(AppTab.Settings, ControllerNavigation.neighbour(visible, AppTab.Saves, 1))
+        assertEquals(AppTab.Saves, ControllerNavigation.neighbour(visible, AppTab.Settings, -1))
+        assertEquals(AppTab.Start, ControllerNavigation.neighbour(visible, AppTab.ThorBro, 1))
         assertEquals(AppTab.Settings, ControllerNavigation.neighbour(visible, AppTab.Settings, 1))
     }
 

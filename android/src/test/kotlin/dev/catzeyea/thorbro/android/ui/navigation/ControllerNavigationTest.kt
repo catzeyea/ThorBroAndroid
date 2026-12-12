@@ -26,8 +26,8 @@ class ControllerNavigationTest {
     private fun cmd(key: Int, tab: AppTab = AppTab.Files, open: SubScreen? = null) = ControllerNavigation.commandFor(key, tab, open)
 
     @Test
-    fun `tabs are Start, Files, Saves, Stream, ThorBro, Settings and Start is the start tab`() {
-        assertEquals(listOf("Start", "Files", "Saves", "Stream", "ThorBro", "Settings"), AppTab.entries.map { it.title })
+    fun `tabs are ThorBro, Start, Files, Saves, Stream, Settings and Start is the start tab`() {
+        assertEquals(listOf("ThorBro", "Start", "Files", "Saves", "Stream", "Settings"), AppTab.entries.map { it.title })
         assertEquals(AppTab.Start, AppTab.START)
     }
 
@@ -36,20 +36,20 @@ class ControllerNavigationTest {
         assertEquals(NavCommand.ShowTab(AppTab.Files), cmd(r1, AppTab.Start))
         assertEquals(NavCommand.ShowTab(AppTab.Saves), cmd(r1, AppTab.Files))
         assertEquals(NavCommand.ShowTab(AppTab.Stream), cmd(r1, AppTab.Saves))
-        assertEquals(NavCommand.ShowTab(AppTab.ThorBro), cmd(r1, AppTab.Stream))
+        assertEquals(NavCommand.ShowTab(AppTab.Settings), cmd(r1, AppTab.Stream))
     }
 
     @Test
     fun `L1 moves to the previous tab`() {
-        assertEquals(NavCommand.ShowTab(AppTab.Stream), cmd(l1, AppTab.ThorBro))
         assertEquals(NavCommand.ShowTab(AppTab.Saves), cmd(l1, AppTab.Stream))
         assertEquals(NavCommand.ShowTab(AppTab.Files), cmd(l1, AppTab.Saves))
         assertEquals(NavCommand.ShowTab(AppTab.Start), cmd(l1, AppTab.Files))
+        assertEquals(NavCommand.ShowTab(AppTab.ThorBro), cmd(l1, AppTab.Start))
     }
 
     @Test
     fun `L1 on the first tab and R1 on the last tab do not wrap around`() {
-        assertEquals(NavCommand.Consume, cmd(l1, AppTab.Start))
+        assertEquals(NavCommand.Consume, cmd(l1, AppTab.ThorBro))
         assertEquals(NavCommand.Consume, cmd(r1, AppTab.Settings))
     }
 
