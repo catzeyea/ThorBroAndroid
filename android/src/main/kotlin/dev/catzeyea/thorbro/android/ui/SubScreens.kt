@@ -69,6 +69,7 @@ fun SubScreenContent(subScreen: SubScreen, state: AppUiState, entry: FocusReques
         }
         SubScreen.Help -> HelpScreen(entry)
         SubScreen.GameFolders -> GameFoldersScreen(controllers.gameFolders, entry)
+        is SubScreen.PicturePreview -> PicturePreviewScreen(subScreen.path, controllers.files, entry, actions)
         is SubScreen.ScanInfo -> ScanInfoScreen(subScreen.folderPath, controllers.files, entry, actions)
         // Drawn as an overlay by ThorBroApp, never as a full screen.
         SubScreen.Menu -> Unit

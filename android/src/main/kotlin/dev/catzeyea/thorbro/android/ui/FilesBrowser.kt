@@ -1019,8 +1019,8 @@ private fun EntryList(
                     details,
                     files.thumbnails,
                     animations,
-                    onActivate = { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) },
-                    onTap = { files.tapEntry(e) { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) } },
+                    onActivate = { openEntry(e, files, actions) },
+                    onTap = { files.tapEntry(e) { openEntry(e, files, actions) } },
                     onLongPress = { files.toggleMark(e.file) },
                     onFocused = {
                         if (files.entryFocused(index)) {
@@ -1040,6 +1040,15 @@ private fun EntryList(
             val fully = info.visibleItemsInfo.count { it.offset >= info.viewportStartOffset && it.offset + it.size <= info.viewportEndOffset }
             fully to listState.firstVisibleItemIndex
         }
+    }
+}
+
+/** A on a row or tile: folders open, pictures open the in-app preview (issue #90), other files go to another app. */
+private fun openEntry(e: FileEntry, files: FilesController, actions: AppActions) {
+    when {
+        e.isDir -> files.open(e.file)
+        Thumbs.canThumb(e.name) -> actions.onOpenSubScreen(SubScreen.PicturePreview(e.file.path))
+        else -> actions.onOpenFile(e.file)
     }
 }
 
@@ -1142,8 +1151,8 @@ private fun EntryGrid(
                         details,
                         files.thumbnails,
                         animations,
-                        onActivate = { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) },
-                        onTap = { files.tapEntry(e) { if (e.isDir) files.open(e.file) else actions.onOpenFile(e.file) } },
+                        onActivate = { openEntry(e, files, actions) },
+                        onTap = { files.tapEntry(e) { openEntry(e, files, actions) } },
                         onLongPress = { files.toggleMark(e.file) },
                         onFocused = {
                             if (files.entryFocused(index)) {
