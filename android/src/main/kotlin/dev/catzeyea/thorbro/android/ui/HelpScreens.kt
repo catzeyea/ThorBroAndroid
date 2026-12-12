@@ -2,15 +2,17 @@ package dev.catzeyea.thorbro.android.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -137,28 +139,35 @@ private fun DontShowAgain(checked: Boolean, onToggle: () -> Unit, modifier: Modi
 // How it works (menu)
 // ---------------------------------------------------------------------------------------------
 
-/** One card per tab, with the buttons used there. The Files card repeats the Scan explanation. */
+/**
+ * One card per tab, with the buttons used there. The Files card repeats the Scan explanation.
+ * The page scrolls as a whole and every card takes focus, so the D-pad scrolls to the rest of the
+ * text (issue #108; same idea as the About tab). Cards grow with their text instead of cutting it.
+ */
 @Composable
 fun HelpScreen(entry: FocusRequester) {
     OnControllerKeys { false }
-    Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(24.du)) {
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.du)) {
-            // Saves has the longest text and three keys: it gets more height than the other two.
-            HelpCard(L10n.s(R.string.nav_start), HelpTexts.START, emptyList(), Modifier.weight(0.9f))
-            HelpCard(L10n.s(R.string.nav_saves), HelpTexts.SAVES, HelpTexts.SAVES_KEYS, Modifier.weight(1.25f))
-            HelpCard(L10n.s(R.string.nav_stream), HelpTexts.STREAM, listOf("A" to L10n.s(R.string.key_connect)), Modifier.weight(0.85f))
-            HelpCard("ThorBro", HelpTexts.THORBRO, emptyList(), Modifier.weight(0.85f))
+    Row(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = ThorDimens.ScrollBleed),
+        horizontalArrangement = Arrangement.spacedBy(24.du),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.du)) {
+            HelpCard(L10n.s(R.string.nav_start), HelpTexts.START, emptyList(), Modifier.focusRequester(entry))
+            HelpCard(L10n.s(R.string.nav_saves), HelpTexts.SAVES, HelpTexts.SAVES_KEYS, Modifier)
+            HelpCard(L10n.s(R.string.nav_stream), HelpTexts.STREAM, listOf("A" to L10n.s(R.string.key_connect)), Modifier)
+            HelpCard("ThorBro", HelpTexts.THORBRO, emptyList(), Modifier)
         }
-        val interaction = remember { MutableInteractionSource() }
-        HelpCard(
-            L10n.s(R.string.nav_files),
-            HelpTexts.FILES,
-            listOf("A" to L10n.s(R.string.key_open), "Select" to L10n.s(R.string.key_actions), L10n.s(R.string.nav_start) to L10n.s(R.string.key_list_grid)),
-            Modifier.weight(1.15f).fillMaxHeight().focusRequester(entry).focusableCard(ThorShapes.PcCard.shape(), interaction),
-        ) {
-            Text(L10n.s(R.string.help_what_scan), style = ThorType.style(17, FontWeight.Bold, ThorColors.Orange))
-            Text(L10n.s(R.string.help_scan_one_folder), style = ThorType.style(14, color = ThorColors.Body, lineHeight = 1.35f))
-            ScanPoints(textSize = 14, gap = 8)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.du)) {
+            HelpCard(
+                L10n.s(R.string.nav_files),
+                HelpTexts.FILES,
+                listOf("A" to L10n.s(R.string.key_open), "Select" to L10n.s(R.string.key_actions), L10n.s(R.string.nav_start) to L10n.s(R.string.key_list_grid)),
+                Modifier,
+            ) {
+                Text(L10n.s(R.string.help_what_scan), style = ThorType.style(17, FontWeight.Bold, ThorColors.Orange))
+                Text(L10n.s(R.string.help_scan_one_folder), style = ThorType.style(14, color = ThorColors.Body, lineHeight = 1.35f))
+                ScanPoints(textSize = 14, gap = 8)
+            }
         }
     }
 }
@@ -171,9 +180,11 @@ private fun HelpCard(
     modifier: Modifier,
     extra: @Composable ColumnScope.() -> Unit = {},
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier
             .fillMaxWidth()
+            .focusableCard(ThorShapes.PcCard.shape(), interaction)
             .panel(ThorShapes.PcCard, shadow = ThorShapes.PcCardShadow)
             .padding(horizontal = 22.du, vertical = 14.du),
         verticalArrangement = Arrangement.spacedBy(6.du),
@@ -181,8 +192,8 @@ private fun HelpCard(
         Text(title, style = ThorType.style(20, FontWeight.Bold))
         Text(text, style = ThorType.style(14, color = ThorColors.Body, lineHeight = 1.35f))
         extra()
-        Spacer(Modifier.weight(1f))
         if (keys.isNotEmpty()) {
+            Spacer(Modifier.height(4.du))
             Row(horizontalArrangement = Arrangement.spacedBy(16.du), verticalAlignment = Alignment.CenterVertically) {
                 for ((key, label) in keys) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.du), verticalAlignment = Alignment.CenterVertically) {
