@@ -671,6 +671,7 @@ private fun SaveTile(
         // Keeps the name clear of the cover's hard shadow and the focus outline.
         Spacer(Modifier.height(8.dp))
         NamePill(save.name, focused, size = 15, maxLines = 2)
+        EmulatorChip(save.emulator.label, Modifier.padding(start = 8.du))
         val last = save.lastBackup
         Text(
             if (last != null) "✓ ${shortDate(last)}" else "no backup yet",
@@ -678,6 +679,20 @@ private fun SaveTile(
             modifier = Modifier.padding(start = 8.du),
         )
     }
+}
+
+/** The emulator of a save as a small outlined chip under the title (same chip as on the game's detail screen, smaller). */
+@Composable
+private fun EmulatorChip(label: String, modifier: Modifier = Modifier) {
+    Text(
+        label,
+        style = ThorType.style(12, FontWeight.SemiBold, ThorColors.Body),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .border(ThorDimens.Outline, ThorColors.InkSoft, ThorShapes.StatusChip.shape())
+            .padding(horizontal = 8.du, vertical = 1.du),
+    )
 }
 
 /** What is on a memory card, on its cover: light for a card that can be backed up, faint for an empty or unreadable one. */
