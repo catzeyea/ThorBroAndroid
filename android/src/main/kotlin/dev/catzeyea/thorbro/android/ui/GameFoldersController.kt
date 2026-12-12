@@ -4,16 +4,18 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.device.Storages
 import dev.catzeyea.thorbro.android.files.EsdeInfo
 import dev.catzeyea.thorbro.android.files.GameLibrary
 import dev.catzeyea.thorbro.android.files.Libraries
 import dev.catzeyea.thorbro.android.files.StorageRoot
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * State of "Game folders" (menu, issue #34): ES-DE info for the main games folder, and new game
@@ -73,7 +75,7 @@ class GameFoldersController(
         scope.launch {
             val outcomes = withContext(Dispatchers.IO) { EsdeInfo.write(EsdeInfo.plan(library?.path ?: return@withContext emptyList<EsdeInfo.Outcome>())) }
             busy = false
-            notify(EsdeInfo.summary(outcomes, "Info files written:"), outcomes.any { it is EsdeInfo.Outcome.Failed })
+            notify(EsdeInfo.summary(outcomes, L10n.s(R.string.gf_info_written)), outcomes.any { it is EsdeInfo.Outcome.Failed })
             refresh()
         }
     }
@@ -86,7 +88,7 @@ class GameFoldersController(
         scope.launch {
             val outcomes = withContext(Dispatchers.IO) { EsdeInfo.create(roms, ids) }
             busy = false
-            notify(EsdeInfo.summary(outcomes, "Folders ready:"), outcomes.any { it is EsdeInfo.Outcome.Failed })
+            notify(EsdeInfo.summary(outcomes, L10n.s(R.string.gf_folders_ready)), outcomes.any { it is EsdeInfo.Outcome.Failed })
             refresh()
         }
     }

@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 
 /**
@@ -31,5 +33,5 @@ object DownloadWatch {
 
     /** The notification text: "3 new games in Download. Sort them now?" */
     fun message(count: Int, folderName: String): String =
-        "$count new ${if (count == 1) "game" else "games"} in $folderName. Sort ${if (count == 1) "it" else "them"} now?"
+        L10n.p(R.plurals.watch_message, count, count, folderName)
 }

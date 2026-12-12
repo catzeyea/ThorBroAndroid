@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 import java.util.Locale
 
@@ -25,7 +27,7 @@ object YuzuNand {
         val deviceSaves = File(nand, DEVICE_SAVES)
         if (user != null) return listOf(File(deviceSaves, user))
         // Fallback: profiles.dat not readable. Use every user folder (as before) and say so.
-        notes += "$label: couldn't read profiles.dat, so the saves of every user folder are shown."
+        notes += L10n.s(R.string.yuzu_profiles, label)
         return deviceSaves.listFiles().orEmpty().filter { it.isDirectory }
     }
 

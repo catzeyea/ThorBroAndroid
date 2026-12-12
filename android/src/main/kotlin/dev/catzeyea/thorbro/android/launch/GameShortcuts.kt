@@ -1,5 +1,8 @@
 package dev.catzeyea.thorbro.android.launch
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
+
 /**
  * Launcher shortcuts for PC games (issue #32, the Thor side of ThorBro #36). A pinned shortcut opens
  * [GameShortcutActivity], which starts the game in Moonlight with the PC of the stored stream
@@ -26,13 +29,13 @@ object GameShortcuts {
     fun spec(game: String, pcName: String): ShortcutSpec = ShortcutSpec(
         id = "game:$game",
         shortLabel = cut(game, SHORT_LABEL_MAX),
-        longLabel = cut(if (pcName.isBlank()) game else "$game on $pcName", LONG_LABEL_MAX),
+        longLabel = cut(if (pcName.isBlank()) game else L10n.s(R.string.sc_game_on, game, pcName), LONG_LABEL_MAX),
         game = game,
     )
 
     /** [text] with at most [max] characters, ending in "…" when it was cut. Never empty. */
     fun cut(text: String, max: Int): String {
-        val clean = text.trim().ifEmpty { "Game" }
+        val clean = text.trim().ifEmpty { L10n.s(R.string.sc_game) }
         return if (clean.length <= max) clean else clean.take(max - 1).trimEnd() + "…"
     }
 }

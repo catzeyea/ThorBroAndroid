@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 
 /**
@@ -15,7 +17,7 @@ object Requirements {
 
     /** [what] is missing; [hint] says where it goes (relative to the emulator's `Android/data/<package>`). */
     data class Missing(val emulator: EmulatorSpec, val what: String, val hint: String) {
-        val text: String get() = "${emulator.label}: $what missing. $hint"
+        val text: String get() = L10n.s(R.string.req_text, emulator.label, what, hint)
     }
 
     fun check(emulator: EmulatorSpec, androidData: File): List<Missing> {
@@ -24,15 +26,15 @@ object Requirements {
         val where = "Android/data/${emulator.packageName}"
         return when {
             emulator.root == RootRule.YuzuNand -> buildList {
-                if (!File(appData, "files/keys/prod.keys").isFile) add(Missing(emulator, "keys (prod.keys)", "Install them in the emulator or put prod.keys in $where/files/keys."))
+                if (!File(appData, "files/keys/prod.keys").isFile) add(Missing(emulator, L10n.s(R.string.req_keys), L10n.s(R.string.req_keys_hint, where)))
                 val registered = File(YuzuNand.nandFolder(appData), "system/Contents/registered")
                 if (registered.listFiles().orEmpty().none { it.name.endsWith(".nca", ignoreCase = true) }) {
-                    add(Missing(emulator, "firmware", "Install it in the emulator (Tools, Install firmware)."))
+                    add(Missing(emulator, L10n.s(R.string.req_firmware), L10n.s(R.string.req_firmware_hint)))
                 }
             }
             emulator.packageName == Emulators.AETHERSX2_PACKAGE -> {
                 if (File(appData, "files/bios").listFiles().orEmpty().none { it.isFile }) {
-                    listOf(Missing(emulator, "BIOS", "Put your PS2 BIOS file in $where/files/bios."))
+                    listOf(Missing(emulator, "BIOS", L10n.s(R.string.req_bios_hint, where)))
                 } else {
                     emptyList()
                 }

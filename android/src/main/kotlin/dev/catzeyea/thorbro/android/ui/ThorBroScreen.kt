@@ -22,6 +22,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.device.AdbState
 import dev.catzeyea.thorbro.android.files.MoveHistory
@@ -71,50 +72,48 @@ fun ThorBroScreen(state: AppUiState, controller: ThorBroController, entry: Focus
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(22.du)) {
             MoodRow(state.pcConnected, Modifier.entrance(0))
-            Card("Connection", ThorShapes.SetupCards[0], focusable = true, modifier = Modifier.entrance(1).focusRequester(entry)) {
+            Card(L10n.s(R.string.tb_connection), ThorShapes.SetupCards[0], focusable = true, modifier = Modifier.entrance(1).focusRequester(entry)) {
                 ConnectionDetails(state, controller.adb)
             }
             if (controller.adb.usbDebugging == false) {
-                Card("Turn on USB debugging", ThorShapes.SetupCards[3], modifier = Modifier.entrance(2)) {
+                Card(L10n.s(R.string.tb_turn_on_usb_debugging), ThorShapes.SetupCards[3], modifier = Modifier.entrance(2)) {
                     Text(
-                        "ThorBro on the PC talks to the Thor over USB debugging. Open Developer options and switch on " +
-                            "USB debugging. No Developer options? Tap Build number in Settings → About seven times.",
+                        L10n.s(R.string.tb_usb_debugging_body),
                         style = ThorType.body(),
                     )
-                    ThorButton("Open Developer options", actions.onOpenDeveloperOptions, kind = ButtonKind.Small, fontSize = 14)
+                    ThorButton(L10n.s(R.string.tb_open_dev_options), actions.onOpenDeveloperOptions, kind = ButtonKind.Small, fontSize = 14)
                 }
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(22.du)) {
-            Card("Last moves", ThorShapes.SetupCards[1], focusable = controller.undoTarget == null, modifier = Modifier.entrance(1)) {
+            Card(L10n.s(R.string.tb_last_moves), ThorShapes.SetupCards[1], focusable = controller.undoTarget == null, modifier = Modifier.entrance(1)) {
                 LastMoves(controller)
             }
-            Card("Save backups", ThorShapes.SetupCards[2], focusable = true, modifier = Modifier.entrance(2)) {
+            Card(L10n.s(R.string.tb_save_backups), ThorShapes.SetupCards[2], focusable = true, modifier = Modifier.entrance(2)) {
                 BackupDetails(controller.backups)
             }
-            Card("Setup backup", ThorShapes.SetupCards[3], modifier = Modifier.entrance(3)) {
-                Text("Back up ES-DE gamelists, favorites and collections, and the settings of your emulators. Restores with the PC app too.", style = ThorType.body())
-                ThorButton("Back up or restore setup", { actions.onOpenSubScreen(dev.catzeyea.thorbro.android.ui.navigation.SubScreen.SetupBackup) }, kind = ButtonKind.Small, fontSize = 14)
+            Card(L10n.s(R.string.tb_setup_backup), ThorShapes.SetupCards[3], modifier = Modifier.entrance(3)) {
+                Text(L10n.s(R.string.tb_setup_backup_body), style = ThorType.body())
+                ThorButton(L10n.s(R.string.tb_setup_backup_button), { actions.onOpenSubScreen(dev.catzeyea.thorbro.android.ui.navigation.SubScreen.SetupBackup) }, kind = ButtonKind.Small, fontSize = 14)
             }
-            Card("Updates", ThorShapes.SetupCards[0], modifier = Modifier.entrance(3)) {
+            Card(L10n.s(R.string.tb_updates), ThorShapes.SetupCards[0], modifier = Modifier.entrance(3)) {
                 UpdateInfo(state.appVersion, actions.onOpenUrl)
             }
-            Card("Receive from PC", ThorShapes.SetupCards[2], modifier = Modifier.entrance(4)) {
+            Card(L10n.s(R.string.tb_receive), ThorShapes.SetupCards[2], modifier = Modifier.entrance(4)) {
                 ReceiveCard(controller.receive)
             }
-            Card("Setup assistant", ThorShapes.SetupCards[1], modifier = Modifier.entrance(4)) {
-                Text("Files access, game library, Moonlight and pairing in one pass. You can run it again any time.", style = ThorType.body())
-                ThorButton("Open setup assistant", { actions.onOpenSubScreen(dev.catzeyea.thorbro.android.ui.navigation.SubScreen.FirstRun) }, kind = ButtonKind.Small, fontSize = 14)
+            Card(L10n.s(R.string.tb_assistant), ThorShapes.SetupCards[1], modifier = Modifier.entrance(4)) {
+                Text(L10n.s(R.string.tb_assistant_body), style = ThorType.body())
+                ThorButton(L10n.s(R.string.tb_open_assistant), { actions.onOpenSubScreen(dev.catzeyea.thorbro.android.ui.navigation.SubScreen.FirstRun) }, kind = ButtonKind.Small, fontSize = 14)
             }
-            Card("Debug info", ThorShapes.SetupCards[3], modifier = Modifier.entrance(4)) {
+            Card(L10n.s(R.string.tb_debug_info), ThorShapes.SetupCards[3], modifier = Modifier.entrance(4)) {
                 Text(
-                    "Something not working? Copy a short technical summary (versions, permissions, found console folders, " +
-                        "last errors) for a bug report. No file names or personal data.",
+                    L10n.s(R.string.tb_debug_body),
                     style = ThorType.body(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(14.du)) {
-                    ThorButton("Copy debug info", controller::copyDebugInfo, kind = ButtonKind.Small, fontSize = 14)
-                    ThorButton("User guide", { actions.onOpenUrl(GUIDE_URL) }, kind = ButtonKind.Small, fontSize = 14)
+                    ThorButton(L10n.s(R.string.tb_copy_debug), controller::copyDebugInfo, kind = ButtonKind.Small, fontSize = 14)
+                    ThorButton(L10n.s(R.string.tb_user_guide), { actions.onOpenUrl(GUIDE_URL) }, kind = ButtonKind.Small, fontSize = 14)
                 }
             }
         }
@@ -130,29 +129,28 @@ private fun ReceiveCard(receive: dev.catzeyea.thorbro.android.receive.ReceiveCon
     val state = receive.state
     if (state == null) {
         Text(
-            "Let ThorBro on the PC send files to the Thor over Wi-Fi, without adb. Off until you start it, only on your own network, " +
-                "and it stops when you close the app.",
+            L10n.s(R.string.tb_receive_body),
             style = ThorType.body(),
         )
-        ThorButton("Start receiving", receive::start, kind = ButtonKind.Small, fontSize = 14)
+        ThorButton(L10n.s(R.string.tb_start_receiving), receive::start, kind = ButtonKind.Small, fontSize = 14)
     } else {
         Column {
-            InfoRow("Code", state.code)
-            InfoRow("Address", state.addresses.firstOrNull()?.let { "$it:${state.port}" } ?: "port ${state.port}")
-            InfoRow("Saves to", state.folder, divider = false)
+            InfoRow(L10n.s(R.string.tb_code), state.code)
+            InfoRow(L10n.s(R.string.tb_address), state.addresses.firstOrNull()?.let { "$it:${state.port}" } ?: L10n.s(R.string.tb_port, state.port))
+            InfoRow(L10n.s(R.string.tb_saves_to), state.folder, divider = false)
         }
-        Text("Enter the code in ThorBro on the PC. Files never replace existing ones.", style = ThorType.small())
+        Text(L10n.s(R.string.tb_enter_code), style = ThorType.small())
         state.received.forEach { Text("✓ $it", style = ThorType.small()) }
-        ThorButton("Stop receiving", receive::stop, kind = ButtonKind.Small, fontSize = 14)
+        ThorButton(L10n.s(R.string.tb_stop_receiving), receive::stop, kind = ButtonKind.Small, fontSize = 14)
     }
 }
 
 @Composable
 private fun MoodRow(pcConnected: Boolean?, modifier: Modifier) {
     val (image, head, line) = when (pcConnected) {
-        true -> Triple(R.drawable.thorbro_mood_done, "Hanging out with your PC", "The Thor is connected by USB.")
-        false -> Triple(R.drawable.thorbro_mood_wait_off, "Waiting for the PC", "Plug the Thor into your PC to use ThorBro there.")
-        null -> Triple(R.drawable.thorbro_mood_wait_off, "On my own", "This Thor does not say whether a PC is connected.")
+        true -> Triple(R.drawable.thorbro_mood_done, L10n.s(R.string.tb_mood_connected), L10n.s(R.string.tb_mood_connected_sub))
+        false -> Triple(R.drawable.thorbro_mood_wait_off, L10n.s(R.string.tb_mood_waiting), L10n.s(R.string.tb_mood_waiting_sub))
+        null -> Triple(R.drawable.thorbro_mood_wait_off, L10n.s(R.string.tb_mood_alone), L10n.s(R.string.tb_mood_alone_sub))
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.du)) {
         Image(painterResource(image), contentDescription = null, modifier = Modifier.size(120.du))
@@ -168,16 +166,16 @@ private fun ConnectionDetails(state: AppUiState, adb: AdbState) {
     fun yesNo(value: Boolean?, yes: String, no: String) = when (value) {
         true -> yes
         false -> no
-        null -> "unknown"
+        null -> L10n.s(R.string.tb_unknown)
     }
     Column {
-        InfoRow("PC by USB", yesNo(state.pcConnected, "connected", "not connected"))
-        InfoRow("USB debugging", yesNo(adb.usbDebugging, "on", "off"))
-        InfoRow("Wireless debugging", yesNo(adb.wirelessDebugging, "on", "off"))
+        InfoRow(L10n.s(R.string.tb_pc_by_usb), yesNo(state.pcConnected, L10n.s(R.string.tb_connected), L10n.s(R.string.tb_not_connected)))
+        InfoRow(L10n.s(R.string.tb_usb_debugging), yesNo(adb.usbDebugging, L10n.s(R.string.settings_on), L10n.s(R.string.settings_off)))
+        InfoRow(L10n.s(R.string.tb_wireless_debugging), yesNo(adb.wirelessDebugging, L10n.s(R.string.settings_on), L10n.s(R.string.settings_off)))
         val profile = state.storedProfile
         InfoRow(
-            "Stream profile",
-            profile?.let { "${it.profile.pc.displayName}, ${formatTime(it.receivedAtMillis)}" } ?: "not received yet",
+            L10n.s(R.string.tb_stream_profile),
+            profile?.let { "${it.profile.pc.displayName}, ${formatTime(it.receivedAtMillis)}" } ?: L10n.s(R.string.tb_not_received),
             divider = false,
         )
     }
@@ -187,43 +185,43 @@ private fun ConnectionDetails(state: AppUiState, adb: AdbState) {
 private fun LastMoves(controller: ThorBroController) {
     val history = controller.history
     if (history.isEmpty()) {
-        Text("No scans or pastes yet. They are listed here, and the newest one can be undone.", style = ThorType.body())
+        Text(L10n.s(R.string.tb_no_moves), style = ThorType.body())
         return
     }
     history.forEach { batch ->
         Column(verticalArrangement = Arrangement.spacedBy(2.du)) {
             Text(MoveHistory.title(batch), style = ThorType.style(16, FontWeight.SemiBold))
-            val note = listOfNotNull(batch.time?.let(::formatTime), "${formatGB(batch.bytes)} GB", "undone".takeIf { batch.undone })
+            val note = listOfNotNull(batch.time?.let(::formatTime), L10n.s(R.string.tb_gb, formatGB(batch.bytes)), L10n.s(R.string.tb_undone).takeIf { batch.undone })
             Text(note.joinToString(" · "), style = ThorType.small())
         }
     }
     val target = controller.undoTarget ?: return
-    val files = if (target.count == 1) "1 file" else "${target.count} files"
+    val files = L10n.p(R.plurals.files_count, target.count, target.count)
     when {
-        controller.undoing -> Text("Putting files back …", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
+        controller.undoing -> Text(L10n.s(R.string.tb_putting_back), style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
         controller.confirmUndo -> {
-            Text("Put $files of \"${MoveHistory.title(target)}\" back? Nothing is overwritten.", style = ThorType.body())
+            Text(L10n.s(R.string.tb_put_back_q, files, MoveHistory.title(target)), style = ThorType.body())
             Row(horizontalArrangement = Arrangement.spacedBy(14.du)) {
-                ThorButton("Undo now", controller::undo, kind = ButtonKind.Small, fontSize = 14)
-                ThorButton("Cancel", { controller.confirmUndo = false }, kind = ButtonKind.Small, fontSize = 14)
+                ThorButton(L10n.s(R.string.tb_undo_now), controller::undo, kind = ButtonKind.Small, fontSize = 14)
+                ThorButton(L10n.s(R.string.hint_cancel), { controller.confirmUndo = false }, kind = ButtonKind.Small, fontSize = 14)
             }
         }
-        else -> ThorButton("Undo newest ($files)", { controller.confirmUndo = true }, kind = ButtonKind.Small, fontSize = 14)
+        else -> ThorButton(L10n.s(R.string.tb_undo_newest, files), { controller.confirmUndo = true }, kind = ButtonKind.Small, fontSize = 14)
     }
 }
 
 @Composable
 private fun BackupDetails(summary: BackupSummary?) {
     when {
-        summary == null -> Text("Reading …", style = ThorType.small())
-        summary.backups == 0 -> Text("No save backups yet. Back up saves in the Saves tab.", style = ThorType.body())
+        summary == null -> Text(L10n.s(R.string.tb_reading), style = ThorType.small())
+        summary.backups == 0 -> Text(L10n.s(R.string.tb_no_backups), style = ThorType.body())
         else -> Column {
-            InfoRow("Games with backups", "${summary.games}")
-            InfoRow("Backups", "${summary.backups}")
-            InfoRow("Newest", summary.newest?.let(::formatTime) ?: "unknown", divider = false)
+            InfoRow(L10n.s(R.string.tb_games_with_backups), "${summary.games}")
+            InfoRow(L10n.s(R.string.tb_backups), "${summary.backups}")
+            InfoRow(L10n.s(R.string.tb_newest), summary.newest?.let(::formatTime) ?: L10n.s(R.string.tb_unknown), divider = false)
         }
     }
-    Text("Kept in ThorBro/SaveBackups on internal storage.", style = ThorType.small())
+    Text(L10n.s(R.string.tb_kept_in), style = ThorType.small())
 }
 
 private fun formatTime(millis: Long): String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(millis))

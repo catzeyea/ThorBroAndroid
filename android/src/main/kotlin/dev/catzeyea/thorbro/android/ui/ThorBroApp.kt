@@ -16,16 +16,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.TransformOrigin
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.InstalledApp
 import dev.catzeyea.thorbro.android.profile.StoredProfile
 import dev.catzeyea.thorbro.android.ui.components.EnterFrom
@@ -40,8 +42,6 @@ import dev.catzeyea.thorbro.android.ui.components.edgeNudge
 import dev.catzeyea.thorbro.android.ui.components.overlayPop
 import dev.catzeyea.thorbro.android.ui.components.rememberScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.screenTransition
-import dev.catzeyea.thorbro.android.ui.shell.Header
-import dev.catzeyea.thorbro.android.ui.shell.MenuOverlay
 import dev.catzeyea.thorbro.android.ui.navigation.AppTab
 import dev.catzeyea.thorbro.android.ui.navigation.KeyRouter
 import dev.catzeyea.thorbro.android.ui.navigation.LocalKeyRouter
@@ -49,6 +49,8 @@ import dev.catzeyea.thorbro.android.ui.navigation.LocalPendingFocus
 import dev.catzeyea.thorbro.android.ui.navigation.PendingFocus
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.navigation.tryFocus
+import dev.catzeyea.thorbro.android.ui.shell.Header
+import dev.catzeyea.thorbro.android.ui.shell.MenuOverlay
 import dev.catzeyea.thorbro.android.ui.theme.ThorBroTheme
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
@@ -271,34 +273,34 @@ private val RIGHT = listOf("▶")
 
 /** Files tab: the actions menu, the search field, the options bar, a filter, or the plain list. */
 private fun filesHints(files: FilesController, switchTab: Hint): List<Hint> = when {
-    files.paste is PasteState.Working -> listOf(Hint(B, "Stop"))
+    files.paste is PasteState.Working -> listOf(Hint(B, L10n.s(R.string.hint_stop)))
     files.paste is PasteState.Undoing -> emptyList()
-    files.paste != PasteState.Idle -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
-    files.newFolderOpen || files.renaming != null -> listOf(Hint(A, "Choose"), Hint(B, "Cancel"))
-    files.emptyConfirm != null || files.trashMenu != null || files.trashConfirm != null || files.protectionAsk != null -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
-    files.properties != null -> listOf(Hint(A, "Close"), Hint(B, "Close"))
-    files.actions != null -> listOf(Hint(A, "Choose"), Hint(B, "Close"))
+    files.paste != PasteState.Idle -> listOf(Hint(A, L10n.s(R.string.hint_choose)), Hint(B, L10n.s(R.string.hint_close)))
+    files.newFolderOpen || files.renaming != null -> listOf(Hint(A, L10n.s(R.string.hint_choose)), Hint(B, L10n.s(R.string.hint_cancel)))
+    files.emptyConfirm != null || files.trashMenu != null || files.trashConfirm != null || files.protectionAsk != null -> listOf(Hint(A, L10n.s(R.string.hint_choose)), Hint(B, L10n.s(R.string.hint_close)))
+    files.properties != null -> listOf(Hint(A, L10n.s(R.string.hint_close)), Hint(B, L10n.s(R.string.hint_close)))
+    files.actions != null -> listOf(Hint(A, L10n.s(R.string.hint_choose)), Hint(B, L10n.s(R.string.hint_close)))
     files.optionsFocused && !files.searchOpen -> {
         // B goes back to the list; with no row to go back to it does what it does there.
         val listEmpty = if (files.trashOpen) files.trashItems.isNullOrEmpty() else files.shown.isEmpty()
         val back = when {
-            !listEmpty -> "Back to list"
-            files.trashOpen -> "Back"
-            else -> "Up"
+            !listEmpty -> L10n.s(R.string.hint_back_to_list)
+            files.trashOpen -> L10n.s(R.string.hint_back)
+            else -> L10n.s(R.string.hint_up)
         }
-        listOf(Hint(A, "Select"), Hint(B, back), switchTab)
+        listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, back), switchTab)
     }
-    files.trashOpen -> listOf(Hint(A, "Restore, Empty trash"), Hint(B, "Back"), Hint(RIGHT, "Options bar"), switchTab)
-    files.marked.isNotEmpty() -> listOf(Hint(A, "Open"), Hint(B, "Clear selection"), Hint(X, "Mark"), Hint(SELECT, "Actions"), switchTab)
-    files.searchOpen -> listOf(Hint(B, "Clear search"), switchTab)
-    files.query.isNotEmpty() -> listOf(Hint(A, "Open"), Hint(B, "Clear filter"), Hint(SELECT, "Actions"), switchTab)
+    files.trashOpen -> listOf(Hint(A, L10n.s(R.string.hint_restore_empty_trash)), Hint(B, L10n.s(R.string.hint_back)), Hint(RIGHT, L10n.s(R.string.hint_options_bar)), switchTab)
+    files.marked.isNotEmpty() -> listOf(Hint(A, L10n.s(R.string.hint_open)), Hint(B, L10n.s(R.string.hint_clear_selection)), Hint(X, L10n.s(R.string.hint_mark)), Hint(SELECT, L10n.s(R.string.hint_actions)), switchTab)
+    files.searchOpen -> listOf(Hint(B, L10n.s(R.string.hint_clear_search)), switchTab)
+    files.query.isNotEmpty() -> listOf(Hint(A, L10n.s(R.string.hint_open)), Hint(B, L10n.s(R.string.hint_clear_filter)), Hint(SELECT, L10n.s(R.string.hint_actions)), switchTab)
     else -> listOf(
-        Hint(A, "Open"),
-        Hint(B, "Up"),
-        Hint(X, "Mark"),
-        Hint(SELECT, "Actions"),
-        Hint(START, if (files.grid) "List" else "Grid"),
-        Hint(RIGHT, "Options bar"),
+        Hint(A, L10n.s(R.string.hint_open)),
+        Hint(B, L10n.s(R.string.hint_up)),
+        Hint(X, L10n.s(R.string.hint_mark)),
+        Hint(SELECT, L10n.s(R.string.hint_actions)),
+        Hint(START, if (files.grid) L10n.s(R.string.hint_list) else L10n.s(R.string.hint_grid)),
+        Hint(RIGHT, L10n.s(R.string.hint_options_bar)),
         switchTab,
     )
 }
@@ -306,70 +308,70 @@ private fun filesHints(files: FilesController, switchTab: Hint): List<Hint> = wh
 /** Saves tab: level 1 (console cards), level 2 in the covers or in the options bar. */
 private fun savesHints(saves: SavesController, switchTab: Hint): List<Hint> {
     val browse = saves.browse
-    if (browse.open == null) return listOf(Hint(A, "Open console"), Hint(X, "Back up everything"), Hint(Y, "Menu"), switchTab)
-    val back = Hint(B, if (browse.marked.isNotEmpty()) "Clear marks" else "Back")
+    if (browse.open == null) return listOf(Hint(A, L10n.s(R.string.hint_open_console)), Hint(X, L10n.s(R.string.hint_back_up_everything)), Hint(Y, L10n.s(R.string.hint_menu)), switchTab)
+    val back = Hint(B, if (browse.marked.isNotEmpty()) L10n.s(R.string.hint_clear_marks) else L10n.s(R.string.hint_back))
     return if (saves.optionsFocused) {
-        listOf(Hint(A, "Select"), back, switchTab)
+        listOf(Hint(A, L10n.s(R.string.hint_select)), back, switchTab)
     } else {
         val noun = saves.consoles.firstOrNull { it.console == browse.open }?.noun ?: SaveNoun.Game
-        listOf(Hint(A, openHint(noun)), back, Hint(X, "Mark"), Hint(RIGHT, "Options bar"), Hint(Y, "Menu"), switchTab)
+        listOf(Hint(A, openHint(noun)), back, Hint(X, L10n.s(R.string.hint_mark)), Hint(RIGHT, L10n.s(R.string.hint_options_bar)), Hint(Y, L10n.s(R.string.hint_menu)), switchTab)
     }
 }
 
 private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controllers): List<Hint> {
-    val switchTab = Hint(SHOULDERS, "Switch tab")
+    val switchTab = Hint(SHOULDERS, L10n.s(R.string.hint_switch_tab))
     return when (subScreen) {
         null -> when (tab) {
-            AppTab.Start -> listOf(Hint(Y, "Menu"), switchTab)
+            AppTab.Start -> listOf(Hint(Y, L10n.s(R.string.hint_menu)), switchTab)
             AppTab.Files -> filesHints(controllers.files, switchTab)
             AppTab.Saves -> savesHints(controllers.saves, switchTab)
-            AppTab.Stream -> listOf(Hint(A, "Select"), Hint(X, "Home screen shortcut"), Hint(Y, "Menu"), switchTab)
-            AppTab.Settings -> listOf(Hint(A, "Choose folder"), Hint(Y, "Menu"), switchTab)
+            AppTab.Stream -> listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(X, L10n.s(R.string.hint_home_shortcut)), Hint(Y, L10n.s(R.string.hint_menu)), switchTab)
+            AppTab.Settings -> listOf(Hint(A, L10n.s(R.string.hint_choose_folder)), Hint(Y, L10n.s(R.string.hint_menu)), switchTab)
             AppTab.ThorBro ->
-                if (controllers.thorbro.confirmUndo) listOf(Hint(A, "Select"), Hint(B, "Cancel")) else listOf(Hint(A, "Select"), Hint(Y, "Menu"), switchTab)
+                if (controllers.thorbro.confirmUndo) listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, L10n.s(R.string.hint_cancel))) else listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(Y, L10n.s(R.string.hint_menu)), switchTab)
         }
-        SubScreen.Menu -> listOf(Hint(A, "Open"), Hint(B, "Close"))
+        SubScreen.Menu -> listOf(Hint(A, L10n.s(R.string.hint_open)), Hint(B, L10n.s(R.string.hint_close)))
         SubScreen.Scan -> when (controllers.files.scan) {
             is ScanState.Preview -> {
                 val scan = controllers.files.scan as ScanState.Preview
                 when {
                     // "A Move" only when something can move.
-                    controllers.files.previewFocus == PreviewFocus.Row -> listOf(Hint(A, "Switch file on/off"), Hint(B, "Cancel"))
-                    controllers.files.previewFocus == PreviewFocus.Question -> listOf(Hint(A, "Choose"), Hint(B, "Cancel"))
-                    scan.selected.isNotEmpty() -> listOf(Hint(A, "Move"), Hint(B, "Cancel"))
-                    else -> listOf(Hint(A, "Close"), Hint(B, "Close"))
+                    controllers.files.previewFocus == PreviewFocus.Row -> listOf(Hint(A, L10n.s(R.string.hint_switch_file)), Hint(B, L10n.s(R.string.hint_cancel)))
+                    controllers.files.previewFocus == PreviewFocus.Question -> listOf(Hint(A, L10n.s(R.string.hint_choose)), Hint(B, L10n.s(R.string.hint_cancel)))
+                    scan.selected.isNotEmpty() -> listOf(Hint(A, L10n.s(R.string.hint_move)), Hint(B, L10n.s(R.string.hint_cancel)))
+                    else -> listOf(Hint(A, L10n.s(R.string.hint_close)), Hint(B, L10n.s(R.string.hint_close)))
                 }
             }
-            is ScanState.Moving -> listOf(Hint(B, "Stop"))
-            is ScanState.Done -> listOf(Hint(A, "Select"), Hint(B, "Close"))
-            else -> listOf(Hint(B, "Close"))
+            is ScanState.Moving -> listOf(Hint(B, L10n.s(R.string.hint_stop)))
+            is ScanState.Done -> listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, L10n.s(R.string.hint_close)))
+            else -> listOf(Hint(B, L10n.s(R.string.hint_close)))
         }
-        is SubScreen.ConfirmRestore, is SubScreen.ConfirmSetupRestore -> listOf(Hint(A, "Select"), Hint(B, "Cancel"))
-        SubScreen.SetupBackup -> listOf(Hint(A, "Select"), Hint(B, "Back"))
+        is SubScreen.ConfirmRestore, is SubScreen.ConfirmSetupRestore -> listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, L10n.s(R.string.hint_cancel)))
+        SubScreen.SetupBackup -> listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, L10n.s(R.string.hint_back)))
         is SubScreen.ChoosePickFolder ->
             if (controllers.settings.pickChooserDir == null) {
-                listOf(Hint(A, "Open"), Hint(B, "Close"))
+                listOf(Hint(A, L10n.s(R.string.hint_open)), Hint(B, L10n.s(R.string.hint_close)))
             } else {
-                listOf(Hint(A, "Open"), Hint(X, "Use this folder"), Hint(B, "Up"))
+                listOf(Hint(A, L10n.s(R.string.hint_open)), Hint(X, L10n.s(R.string.hint_use_folder)), Hint(B, L10n.s(R.string.hint_up)))
             }
-        is SubScreen.ImportSave -> listOf(Hint(A, "Import"), Hint(B, "Back"))
+        is SubScreen.ImportSave -> listOf(Hint(A, L10n.s(R.string.hint_import)), Hint(B, L10n.s(R.string.hint_back)))
         is SubScreen.ImportSaveFolder, is SubScreen.ChooseSaveFolder ->
             if (controllers.saves.chooserDir == null) {
-                listOf(Hint(A, "Open"), Hint(B, "Close"))
+                listOf(Hint(A, L10n.s(R.string.hint_open)), Hint(B, L10n.s(R.string.hint_close)))
             } else {
-                listOf(Hint(A, "Open"), Hint(X, "Use this folder"), Hint(B, "Up"))
+                listOf(Hint(A, L10n.s(R.string.hint_open)), Hint(X, L10n.s(R.string.hint_use_folder)), Hint(B, L10n.s(R.string.hint_up)))
             }
         is SubScreen.SaveGame -> {
             val save = controllers.saves.byKey(subScreen.saveKey)
             // An empty or unreadable card can't be backed up: A does nothing there.
-            val backUp = Hint(A, "Back up").takeIf { save?.canBackUp != false }
-            val restore = Hint(X, "Restore selected").takeIf { save != null && save.emulator.canRestore && save.backups.isNotEmpty() }
-            listOfNotNull(backUp, restore, Hint(B, "Back"))
+            val backUp = Hint(A, L10n.s(R.string.hint_back_up)).takeIf { save?.canBackUp != false }
+            val restore = Hint(X, L10n.s(R.string.hint_restore_selected)).takeIf { save != null && save.emulator.canRestore && save.backups.isNotEmpty() }
+            listOfNotNull(backUp, restore, Hint(B, L10n.s(R.string.hint_back)))
         }
-        is SubScreen.ScanInfo -> listOf(Hint(A, "Scan"), Hint(B, "Cancel"), Hint(SELECT, "Don't show this again"))
-        is SubScreen.PicturePreview -> listOf(Hint(A, "Name and size"), Hint(X, "Open in app"), Hint(B, "Close"))
-        SubScreen.Help -> listOf(Hint(B, "Back"))
-        SubScreen.FirstRun -> listOf(Hint(A, "Select"), Hint(B, "Close"))
-        else -> listOf(Hint(A, "Select"), Hint(B, "Back"))
+        is SubScreen.ScanInfo -> listOf(Hint(A, L10n.s(R.string.hint_scan)), Hint(B, L10n.s(R.string.hint_cancel)), Hint(SELECT, L10n.s(R.string.hint_dont_show)))
+        is SubScreen.PicturePreview -> listOf(Hint(A, L10n.s(R.string.hint_name_size)), Hint(X, L10n.s(R.string.hint_open_in_app)), Hint(B, L10n.s(R.string.hint_close)))
+        SubScreen.Help -> listOf(Hint(B, L10n.s(R.string.hint_back)))
+        SubScreen.FirstRun -> listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, L10n.s(R.string.hint_close)))
+        else -> listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, L10n.s(R.string.hint_back)))
     }
 }

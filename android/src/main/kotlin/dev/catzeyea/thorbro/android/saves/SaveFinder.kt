@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.AzaharData
 import dev.catzeyea.thorbro.android.files.Classifier
 import dev.catzeyea.thorbro.android.files.FileNames
@@ -48,7 +50,7 @@ class SaveFinder(private val backups: SaveBackups, private val emulators: List<E
                         val earlier = first.putIfAbsent(key, path)
                         if (earlier != null) {
                             val what = if (path.isFile) path.name else raw
-                            notes += "${emulator.label}: $what is in ${earlier.parent} and in ${path.parent}; only the first one is shown."
+                            notes += L10n.s(R.string.finder_twice, emulator.label, what, earlier.parent, path.parent)
                             continue
                         }
                     }

@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.GameLibrary
 import dev.catzeyea.thorbro.android.files.StorageRoot
 import java.io.File
@@ -286,8 +288,8 @@ data class SaveEntry(
      */
     val backUpNote: String?
         get() = when (cardStatus) {
-            Ps2MemoryCard.Status.Unformatted -> "empty"
-            Ps2MemoryCard.Status.Unreadable -> "can't read this card"
+            Ps2MemoryCard.Status.Unformatted -> L10n.s(R.string.spec_card_empty)
+            Ps2MemoryCard.Status.Unreadable -> L10n.s(R.string.spec_card_unreadable)
             Ps2MemoryCard.Status.Formatted, null -> null
         }
 

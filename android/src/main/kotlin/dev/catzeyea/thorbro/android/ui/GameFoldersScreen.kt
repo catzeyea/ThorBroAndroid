@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.EsdeInfo
 import dev.catzeyea.thorbro.android.files.KnownSystems
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
@@ -40,10 +42,10 @@ fun GameFoldersScreen(controller: GameFoldersController, entry: FocusRequester) 
     OnControllerKeys { false }
     LaunchedEffect(Unit) { controller.refresh() }
     Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(24.du)) {
-        Panel("ES-DE info", ThorShapes.SetupCards[0], Modifier.weight(1f).entrance(0)) {
+        Panel(L10n.s(R.string.gf_esde_info), ThorShapes.SetupCards[0], Modifier.weight(1f).entrance(0)) {
             EsdeInfoPart(controller, entry)
         }
-        Panel("Create game folders", ThorShapes.SetupCards[1], Modifier.weight(1f).entrance(1)) {
+        Panel(L10n.s(R.string.gf_create_title), ThorShapes.SetupCards[1], Modifier.weight(1f).entrance(1)) {
             CreatePart(controller, if (controller.library == null) entry else null)
         }
     }
@@ -53,18 +55,17 @@ fun GameFoldersScreen(controller: GameFoldersController, entry: FocusRequester) 
 private fun EsdeInfoPart(controller: GameFoldersController, entry: FocusRequester) {
     val library = controller.library
     if (library == null) {
-        Text("No games folder yet. Create one on the right.", style = ThorType.body())
+        Text(L10n.s(R.string.gf_no_games_folder), style = ThorType.body())
         return
     }
     Text(
-        "ES-DE writes a systeminfo.txt into each console folder. Folders made by hand have none. ThorBro can add " +
-            "them for the consoles it knows; other folders and your games stay as they are.",
+        L10n.s(R.string.gf_info_body),
         style = ThorType.body(),
     )
     Text(library.path.path, style = ThorType.small())
     val count = controller.toWrite
     ThorButton(
-        if (count == 0) "Nothing to write" else "Write $count info file${if (count == 1) "" else "s"}",
+        if (count == 0) L10n.s(R.string.gf_nothing_write) else L10n.p(R.plurals.gf_write_n, count, count),
         controller::writeInfo,
         Modifier.focusRequester(entry),
         kind = ButtonKind.Small,
@@ -73,9 +74,9 @@ private fun EsdeInfoPart(controller: GameFoldersController, entry: FocusRequeste
     )
     controller.plan.forEach { item ->
         val (subtitle, trailing) = when (item.action) {
-            EsdeInfo.Action.Create -> (item.system?.full ?: "") to "new"
-            EsdeInfo.Action.Exists -> (item.system?.full ?: "") to "has one"
-            EsdeInfo.Action.Unknown -> "unknown console, left alone" to "–"
+            EsdeInfo.Action.Create -> (item.system?.full ?: "") to L10n.s(R.string.gf_new)
+            EsdeInfo.Action.Exists -> (item.system?.full ?: "") to L10n.s(R.string.gf_has_one)
+            EsdeInfo.Action.Unknown -> L10n.s(R.string.gf_unknown) to "–"
         }
         ListRow(item.folder.name, onActivate = {}, subtitle = subtitle, trailing = trailing, titleSize = 17)
     }
@@ -85,9 +86,9 @@ private fun EsdeInfoPart(controller: GameFoldersController, entry: FocusRequeste
 private fun CreatePart(controller: GameFoldersController, entry: FocusRequester?) {
     val library = controller.library
     if (library != null) {
-        Text("New console folders go into your games folder, each with its systeminfo.txt.", style = ThorType.body())
+        Text(L10n.s(R.string.gf_new_folders_go), style = ThorType.body())
     } else {
-        Text("No games folder yet. Pick where the ROMs folder goes; Scan then sorts into it.", style = ThorType.body())
+        Text(L10n.s(R.string.gf_pick_where), style = ThorType.body())
         controller.storages.forEachIndexed { index, storage ->
             ListRow(
                 "${storage.label}/ROMs",
@@ -100,13 +101,13 @@ private fun CreatePart(controller: GameFoldersController, entry: FocusRequester?
     }
     val missing = controller.toCreate
     ThorButton(
-        if (missing.isEmpty()) "Nothing to create" else "Create ${missing.size} folder${if (missing.size == 1) "" else "s"}",
+        if (missing.isEmpty()) L10n.s(R.string.gf_nothing_create) else L10n.p(R.plurals.gf_create_n, missing.size, missing.size),
         controller::createFolders,
         kind = ButtonKind.Small,
         fontSize = 15,
         enabled = missing.isNotEmpty() && !controller.busy && controller.romsDir != null,
     )
-    Text("A ticks or unticks a console.", style = ThorType.small())
+    Text(L10n.s(R.string.gf_ticks), style = ThorType.small())
     EsdeInfo.COMMON_SYSTEMS.forEach { id ->
         val exists = controller.exists(id)
         ListRow(
@@ -114,7 +115,7 @@ private fun CreatePart(controller: GameFoldersController, entry: FocusRequester?
             onActivate = { if (!exists) controller.toggle(id) },
             subtitle = id,
             trailing = when {
-                exists -> "exists"
+                exists -> L10n.s(R.string.gf_exists)
                 id in controller.chosen -> "✓"
                 else -> ""
             },

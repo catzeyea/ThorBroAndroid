@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.health.Gauge
 import dev.catzeyea.thorbro.android.health.HealthReading
@@ -104,42 +105,42 @@ private fun GaugeFor(gauge: Gauge, reading: HealthReading, cpuPct: Int?, history
     when (gauge) {
         Gauge.Battery -> {
             val battery = reading.battery ?: return
-            GaugeColumn("battery", "${battery.percent}", if (battery.charging) " % · charging" else " %", "") {
+            GaugeColumn(L10n.s(R.string.start_battery), "${battery.percent}", if (battery.charging) L10n.s(R.string.start_unit_charging) else " %", "") {
                 BatteryDrawing(battery.percent, battery.charging)
             }
         }
         Gauge.Internal, Gauge.Sd -> {
             val space = (if (gauge == Gauge.Sd) reading.sd else reading.internal) ?: return
             GaugeColumn(
-                if (gauge == Gauge.Sd) "SD card" else "internal storage",
-                "${formatGB(space.free)} GB",
-                " free",
-                "each block is about ${formatGB(space.total / 50)} GB",
+                if (gauge == Gauge.Sd) L10n.s(R.string.start_sd_card) else L10n.s(R.string.start_internal),
+                L10n.s(R.string.start_gb, formatGB(space.free)),
+                L10n.s(R.string.start_free),
+                L10n.s(R.string.start_block, formatGB(space.total / 50)),
             ) { BlocksDrawing(space.total, space.free) }
         }
         Gauge.Cpu -> {
             val pct = cpuPct ?: return
             val ram = reading.ram
             val sub = when {
-                reading.sd != null && ram != null -> "RAM ${ram.percent} %"
-                pct >= MoodLimits.CPU_BUSY_PCT -> "working hard"
-                pct >= MoodLimits.CPU_SOME_PCT -> "doing some work"
-                else -> "nothing heavy running"
+                reading.sd != null && ram != null -> L10n.s(R.string.start_ram_pct, ram.percent)
+                pct >= MoodLimits.CPU_BUSY_PCT -> L10n.s(R.string.start_cpu_busy)
+                pct >= MoodLimits.CPU_SOME_PCT -> L10n.s(R.string.start_cpu_some)
+                else -> L10n.s(R.string.start_cpu_idle)
             }
-            GaugeColumn("cpu", "$pct", " %", sub) { CpuDrawing(history, pct) }
+            GaugeColumn(L10n.s(R.string.start_cpu), "$pct", " %", sub) { CpuDrawing(history, pct) }
         }
         Gauge.Ram -> {
             val ram = reading.ram ?: return
-            GaugeColumn("ram", "${ram.percent}", " %", "${formatGB(ram.used)} of ${formatGB(ram.total)} GB used") { RamDrawing(ram.percent) }
+            GaugeColumn(L10n.s(R.string.start_ram), "${ram.percent}", " %", L10n.s(R.string.start_ram_used, formatGB(ram.used), formatGB(ram.total))) { RamDrawing(ram.percent) }
         }
         Gauge.Temp -> {
             val c = reading.cpuTempC ?: return
             val sub = when {
-                c >= MoodLimits.TEMP_HOT_C -> "running hot"
-                c >= MoodLimits.TEMP_WARM_C -> "warm"
-                else -> "cool and calm"
+                c >= MoodLimits.TEMP_HOT_C -> L10n.s(R.string.start_temp_hot)
+                c >= MoodLimits.TEMP_WARM_C -> L10n.s(R.string.start_temp_warm)
+                else -> L10n.s(R.string.start_temp_cool)
             }
-            GaugeColumn("temperature", "${c.roundToInt()}", " °C", sub) { TempDrawing(c) }
+            GaugeColumn(L10n.s(R.string.start_temperature), "${c.roundToInt()}", " °C", sub) { TempDrawing(c) }
         }
     }
 }

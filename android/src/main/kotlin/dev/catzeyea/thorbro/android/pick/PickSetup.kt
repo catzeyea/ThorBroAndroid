@@ -1,22 +1,29 @@
 package dev.catzeyea.thorbro.android.pick
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 
 /** What the other app wants from ThorBro (first popup of the picker, issue #46). */
-enum class PickPurpose(val id: String, val label: String) {
-    Update("update", "Update"),
-    Dlc("dlc", "DLC"),
-    Mods("mods", "Mods"),
-    Gamesave("gamesave", "Gamesave"),
+enum class PickPurpose(val id: String, private val labelId: Int) {
+    Update("update", R.string.pick_purpose_update),
+    Dlc("dlc", R.string.pick_purpose_dlc),
+    Mods("mods", R.string.pick_purpose_mods),
+    Gamesave("gamesave", R.string.pick_purpose_gamesave),
+    ;
+
+    val label: String get() = L10n.s(labelId)
 }
 
 /** A folder ThorBro can remember per console: one for each [PickPurpose] and the game directory. */
-enum class PickSlot(val id: String, val label: String) {
-    Update("update", "Update Folder"),
-    Dlc("dlc", "DLC Folder"),
-    Mods("mods", "Mods Folder"),
-    Gamesave("gamesave", "Gamesave Folder"),
-    GameDir("gamedir", "Game directory");
+enum class PickSlot(val id: String, private val labelId: Int) {
+    Update("update", R.string.pick_slot_update),
+    Dlc("dlc", R.string.pick_slot_dlc),
+    Mods("mods", R.string.pick_slot_mods),
+    Gamesave("gamesave", R.string.pick_slot_gamesave),
+    GameDir("gamedir", R.string.pick_slot_gamedir);
+
+    val label: String get() = L10n.s(labelId)
 
     companion object {
         fun of(purpose: PickPurpose): PickSlot = entries.first { it.id == purpose.id }

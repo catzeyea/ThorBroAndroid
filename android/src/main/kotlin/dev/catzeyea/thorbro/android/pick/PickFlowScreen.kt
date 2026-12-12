@@ -18,6 +18,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.ui.AppSettings
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.Hint
@@ -73,7 +75,7 @@ fun PickFlowScreen(
 
     fun chooseConsole(purpose: PickPurpose, console: PickConsole) {
         step = when (val start = PickFolders.start(console, purpose, lookup(console))) {
-            is PickFolders.Start.Folder -> Step.Browse(start.folder, "${console.label} · ${PickSlot.of(purpose).label} from Settings.")
+            is PickFolders.Start.Folder -> Step.Browse(start.folder, L10n.s(R.string.pick_from_settings, console.label, PickSlot.of(purpose).label))
             is PickFolders.Start.AskGameDir -> Step.NotSet(console, purpose, start.gameDir)
             PickFolders.Start.NothingSet -> Step.NotSet(console, purpose, null)
         }
@@ -122,45 +124,45 @@ fun PickFlowScreen(
                 .padding(horizontal = 28.du, vertical = 20.du),
             verticalArrangement = Arrangement.spacedBy(10.du),
         ) {
-            Text("ThorBro · pick a file", style = ThorType.label())
+            Text(L10n.s(R.string.pick_label), style = ThorType.label())
             val app = request.callerLabel
             when (current) {
                 Step.Purpose -> {
-                    Text("What should be opened?", style = ThorType.cardTitle())
-                    if (app != null) Text("$app asked for a file.", style = ThorType.body())
+                    Text(L10n.s(R.string.pick_what_open), style = ThorType.cardTitle())
+                    if (app != null) Text(L10n.s(R.string.pick_app_asked, app), style = ThorType.body())
                     PickPurpose.entries.forEachIndexed { index, purpose ->
                         ListRow(purpose.label, onActivate = { step = Step.Console(purpose) }, titleSize = 20, modifier = if (index == 0) Modifier.focusRequester(entry) else Modifier)
                     }
-                    ListRow("Just browse", onActivate = { step = Step.Browse(null, null) }, subtitle = "Open ThorBro's file picker without a target", titleSize = 20)
+                    ListRow(L10n.s(R.string.pick_just_browse), onActivate = { step = Step.Browse(null, null) }, subtitle = L10n.s(R.string.pick_just_browse_sub), titleSize = 20)
                 }
                 is Step.Console -> {
-                    Text("Which console?", style = ThorType.cardTitle())
+                    Text(L10n.s(R.string.pick_which_console), style = ThorType.cardTitle())
                     Text(current.purpose.label, style = ThorType.body())
                     PickConsoles.ALL.forEachIndexed { index, console ->
                         ListRow(console.label, onActivate = { chooseConsole(current.purpose, console) }, titleSize = 20, modifier = if (index == 0) Modifier.focusRequester(entry) else Modifier)
                     }
                 }
                 is Step.NotSet -> {
-                    Text("No ${PickSlot.of(current.purpose).label} set", style = ThorType.cardTitle())
+                    Text(L10n.s(R.string.pick_none_set, PickSlot.of(current.purpose).label), style = ThorType.cardTitle())
                     Text(
                         if (current.gameDir != null) {
-                            "Nothing is set for ${current.console.label} · ${current.purpose.label} yet. The folder is often near the game directory: open that?"
+                            L10n.s(R.string.pick_none_near, current.console.label, current.purpose.label)
                         } else {
-                            "Nothing is set for ${current.console.label} · ${current.purpose.label} yet. Set it in the Settings tab, or browse for it now."
+                            L10n.s(R.string.pick_none_settings, current.console.label, current.purpose.label)
                         },
                         style = ThorType.body(),
                     )
                     var first = true
                     fun entryFor() = if (first) Modifier.focusRequester(entry).also { first = false } else Modifier
                     if (current.gameDir != null) {
-                        ThorButton("Open game directory", { step = Step.Browse(current.gameDir, "${current.console.label} · game directory.") }, entryFor())
+                        ThorButton(L10n.s(R.string.pick_open_game_dir), { step = Step.Browse(current.gameDir, L10n.s(R.string.pick_game_dir_from, current.console.label)) }, entryFor())
                     }
-                    ThorButton("Open Settings", onOpenSettings, entryFor(), kind = ButtonKind.Secondary)
-                    ThorButton("Browse anyway", { step = Step.Browse(null, null) }, entryFor(), kind = ButtonKind.Secondary)
+                    ThorButton(L10n.s(R.string.pick_open_settings), onOpenSettings, entryFor(), kind = ButtonKind.Secondary)
+                    ThorButton(L10n.s(R.string.pick_browse_anyway), { step = Step.Browse(null, null) }, entryFor(), kind = ButtonKind.Secondary)
                 }
                 is Step.Browse -> Unit
             }
         }
-        HintBar(listOf(Hint(listOf("A"), "Select"), Hint(listOf("B"), if (current == Step.Purpose) "Cancel" else "Back")), notice = null)
+        HintBar(listOf(Hint(listOf("A"), L10n.s(R.string.hint_select)), Hint(listOf("B"), if (current == Step.Purpose) L10n.s(R.string.hint_cancel) else L10n.s(R.string.hint_back))), notice = null)
     }
 }

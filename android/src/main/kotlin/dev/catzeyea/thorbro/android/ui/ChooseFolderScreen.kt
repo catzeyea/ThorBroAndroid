@@ -23,6 +23,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.device.Storages
 import dev.catzeyea.thorbro.android.files.FolderChooser
 import dev.catzeyea.thorbro.android.pick.PickConsoles
@@ -41,9 +43,9 @@ import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * "Choose folder" in the Saves tab: pick the save folder of an emulator with [FolderBrowser].
@@ -53,13 +55,13 @@ import java.io.File
 fun ChooseSaveFolderScreen(packageName: String, saves: SavesController, entry: FocusRequester, actions: AppActions) {
     val emulator = Emulators.ALL.firstOrNull { it.packageName == packageName }
     if (emulator == null) {
-        UnknownTarget("This emulator is unknown.", entry, actions)
+        UnknownTarget(L10n.s(R.string.cf_unknown_emu), entry, actions)
         return
     }
     FolderBrowser(
-        heading = "Where are the ${emulator.label} saves?",
-        hint = emulator.chooseFolderHint ?: "Open the folder with the .sav files and press X.",
-        note = " ThorBro then also looks there. It only reads this folder: nothing is moved, copied or deleted.",
+        heading = L10n.s(R.string.cf_where_saves, emulator.label),
+        hint = emulator.chooseFolderHint ?: L10n.s(R.string.cf_sav_hint),
+        note = L10n.s(R.string.cf_also_looks),
         dir = saves.chooserDir,
         onDirChange = { saves.chooserDir = it },
         entry = entry,
@@ -79,13 +81,13 @@ fun ChoosePickFolderScreen(consoleId: String, slotId: String, settings: AppSetti
     val console = PickConsoles.byId(consoleId)
     val slot = PickSlot.entries.firstOrNull { it.id == slotId }
     if (console == null || slot == null) {
-        UnknownTarget("This setting is unknown.", entry, actions)
+        UnknownTarget(L10n.s(R.string.cf_unknown_setting), entry, actions)
         return
     }
     FolderBrowser(
         heading = "${console.label}: ${slot.label}",
-        hint = if (slot == PickSlot.GameDir) "Open the folder your games are in and press X." else "Open the folder ThorBro should start in and press X.",
-        note = " It only reads this folder: nothing is moved, copied or deleted.",
+        hint = if (slot == PickSlot.GameDir) L10n.s(R.string.cf_game_dir_hint) else L10n.s(R.string.cf_start_dir_hint),
+        note = L10n.s(R.string.cf_only_reads),
         dir = settings.pickChooserDir,
         onDirChange = { settings.pickChooserDir = it },
         entry = entry,
@@ -101,7 +103,7 @@ private fun UnknownTarget(text: String, entry: FocusRequester, actions: AppActio
     OnControllerKeys { false }
     Column(Modifier.fillMaxSize().padding(bottom = 6.du), verticalArrangement = Arrangement.spacedBy(18.du)) {
         Text(text, style = ThorType.cardTitle())
-        ThorButton("Close", actions.onCloseSubScreen, Modifier.focusRequester(entry))
+        ThorButton(L10n.s(R.string.hint_close), actions.onCloseSubScreen, Modifier.focusRequester(entry))
     }
 }
 
@@ -178,12 +180,12 @@ internal fun FolderBrowser(
                 .padding(horizontal = 28.du, vertical = 20.du),
             verticalArrangement = Arrangement.spacedBy(10.du),
         ) {
-            Text("choose folder", style = ThorType.label())
+            Text(L10n.s(R.string.cf_label), style = ThorType.label())
             Text(heading, style = ThorType.cardTitle())
             Text(hint + note, style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.du)) {
                 Text(
-                    dir?.path ?: "Storages",
+                    dir?.path ?: L10n.s(R.string.cf_storages),
                     style = ThorType.style(15, FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -191,7 +193,7 @@ internal fun FolderBrowser(
                 )
                 if (dir != null && (!loaded || folders != null)) {
                     ThorButton(
-                        "Use this folder",
+                        L10n.s(R.string.cf_use_this),
                         { onChoose(dir) },
                         if (loaded && list.isEmpty()) Modifier.focusRequester(entry) else Modifier,
                         kind = ButtonKind.Small,
@@ -209,9 +211,9 @@ internal fun FolderBrowser(
         ) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(ThorDimens.ScrollBleed), verticalArrangement = Arrangement.spacedBy(4.du)) {
                 when {
-                    !loaded -> Text("Reading …", style = ThorType.body(), modifier = Modifier.padding(10.du))
-                    folders == null -> Text("Can't read this folder. Press B to go back.", style = ThorType.body(), modifier = Modifier.padding(10.du))
-                    list.isEmpty() -> Text("No folders in here.", style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    !loaded -> Text(L10n.s(R.string.sb_reading), style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    folders == null -> Text(L10n.s(R.string.cf_cant_read), style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    list.isEmpty() -> Text(L10n.s(R.string.cf_no_folders), style = ThorType.body(), modifier = Modifier.padding(10.du))
                 }
                 list.forEachIndexed { index, folder ->
                     val storage = if (dir == null) storages.getOrNull(index) else null

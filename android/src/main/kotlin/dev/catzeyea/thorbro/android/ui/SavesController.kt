@@ -6,6 +6,8 @@ import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.checkInstalled
 import dev.catzeyea.thorbro.android.art.ArtIndex
 import dev.catzeyea.thorbro.android.art.CoverLoader
@@ -15,8 +17,8 @@ import dev.catzeyea.thorbro.android.files.Libraries
 import dev.catzeyea.thorbro.android.saves.Backup
 import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.Emulators
-import dev.catzeyea.thorbro.android.saves.Requirements
 import dev.catzeyea.thorbro.android.saves.GameNames
+import dev.catzeyea.thorbro.android.saves.Requirements
 import dev.catzeyea.thorbro.android.saves.RomHeaderNames
 import dev.catzeyea.thorbro.android.saves.SaveBackups
 import dev.catzeyea.thorbro.android.saves.SaveEntry
@@ -24,11 +26,11 @@ import dev.catzeyea.thorbro.android.saves.SaveFinder
 import dev.catzeyea.thorbro.android.saves.SaveImport
 import dev.catzeyea.thorbro.android.saves.SavePlaces
 import dev.catzeyea.thorbro.android.saves.SavesScan
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** A cover file and its cache key (worked out off the main thread: the key reads file times). */
 data class CoverRef(val file: File, val key: String)
@@ -177,7 +179,7 @@ class SavesController(
     )
 
     private fun load(): Loaded {
-        if (androidData.list() == null) return Loaded(emptyList(), "Can't read the emulators' folders (Android/data) on this device.", emptyList(), emptyMap())
+        if (androidData.list() == null) return Loaded(emptyList(), L10n.s(R.string.saves_cant_read_data), emptyList(), emptyMap())
         val storages = Storages.list(context)
         // iiSU's art: walked once per app start (about 0.5 s on the Thor), then kept.
         val index = art ?: ArtIndex.build(storages.map { it.root }).also { art = it }
@@ -220,16 +222,16 @@ class SavesController(
     /** Saves [folder] as [emulator]'s save folder ("Choose folder"); it is checked from now on. Nothing is written into it. */
     fun chooseFolder(emulator: EmulatorSpec, folder: File) {
         settings.updateSaveFolder(emulator.packageName, folder.path)
-        notify("${emulator.label}: ThorBro now also looks in ${folder.path}.", false)
+        notify(L10n.s(R.string.saves_also_looks_in, emulator.label, folder.path), false)
         refresh()
     }
 
     fun backUp(entry: SaveEntry) {
         entry.backUpNote?.let { note ->
-            notify("Can't back up ${entry.name}: $note.", true)
+            notify(L10n.s(R.string.saves_cant_back_up, entry.name, note), true)
             return
         }
-        runBusy("Backed up ${entry.name}.") { backups.backUp(entry) }
+        runBusy(L10n.s(R.string.saves_backed_up_entry, entry.name)) { backups.backUp(entry) }
     }
 
     /**
@@ -248,10 +250,10 @@ class SavesController(
             if (failed.isEmpty()) {
                 browse = browse.clearMarks()
                 val cards = entries.all { it.emulator.noun == SaveNoun.Card }
-                notify(if (done == 1) "Backed up ${entries.single().name}." else "Backed up $done ${if (cards) "cards" else "saves"}.", false)
+                notify(if (done == 1) L10n.s(R.string.saves_backed_up_one, entries.single().name) else L10n.p(if (cards) R.plurals.saves_backed_up_cards else R.plurals.saves_backed_up_saves, done, done), false)
             } else {
                 val (entry, error) = failed.first()
-                notify("$done backed up, ${failed.size} failed: ${entry.name}: ${error.message ?: "failed"}", true)
+                notify(L10n.s(R.string.saves_partly_failed, done, failed.size, entry.name, error.message ?: L10n.s(R.string.saves_failed_word)), true)
             }
             refresh()
         }
@@ -266,10 +268,10 @@ class SavesController(
         if (busy) return
         val (usable, skipped) = all.partition { it.backUpNote == null }
         if (usable.isEmpty()) {
-            notify(if (skipped.isEmpty()) "No saves found to back up." else "Nothing can be backed up right now (${skipped.size} skipped).", skipped.isNotEmpty())
+            notify(if (skipped.isEmpty()) L10n.s(R.string.saves_none_to_back_up) else L10n.s(R.string.saves_nothing_now, skipped.size), skipped.isNotEmpty())
             return
         }
-        notify("Backing up ${usable.size} ${if (usable.size == 1) "save" else "saves"} …", false)
+        notify(L10n.p(R.plurals.saves_backing_up, usable.size, usable.size), false)
         backUpMany(usable)
     }
 
@@ -303,17 +305,16 @@ class SavesController(
             }
             busy = false
             when (val r = result.getOrNull()) {
-                is SaveImport.Result.Added -> notify("Added ${source.name} as a backup of ${entry.name}. Restore it to use it.", false)
+                is SaveImport.Result.Added -> notify(L10n.s(R.string.saves_import_added, source.name, entry.name), false)
                 is SaveImport.Result.Rejected -> notify(r.why, true)
-                null -> notify(result.exceptionOrNull()?.message ?: "Import failed", true)
+                null -> notify(result.exceptionOrNull()?.message ?: L10n.s(R.string.saves_import_failed), true)
             }
             refresh()
         }
     }
 
     fun restore(entry: SaveEntry, backup: Backup) {
-        val what = if (entry.emulator.noun == SaveNoun.Card) "card" else "save"
-        runBusy("Restored ${entry.name}. The $what before it is in the backups too.") { backups.restore(entry, backup) }
+        runBusy(L10n.s(if (entry.emulator.noun == SaveNoun.Card) R.string.saves_restored_card else R.string.saves_restored_save, entry.name)) { backups.restore(entry, backup) }
     }
 
     private fun runBusy(success: String, work: () -> Unit) {
@@ -322,7 +323,7 @@ class SavesController(
         scope.launch {
             val error = withContext(Dispatchers.IO) { runCatching(work).exceptionOrNull() }
             busy = false
-            if (error == null) notify(success, false) else notify(error.message ?: "Failed", true)
+            if (error == null) notify(success, false) else notify(error.message ?: L10n.s(R.string.saves_failed), true)
             refresh()
         }
     }

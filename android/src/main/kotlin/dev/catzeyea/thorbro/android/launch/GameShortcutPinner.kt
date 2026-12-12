@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
+import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 
 /** Asks the launcher to pin a game shortcut ([GameShortcuts]). The launcher shows its own "Add to home screen?" dialog. */
@@ -21,7 +22,7 @@ object GameShortcutPinner {
     fun pin(context: Context, game: String, pcName: String): Result {
         val manager = context.getSystemService(ShortcutManager::class.java)
         if (manager == null || !manager.isRequestPinShortcutSupported) {
-            return Result.Failed("This launcher does not support shortcuts from apps.")
+            return Result.Failed(L10n.s(R.string.sc_unsupported))
         }
         val spec = GameShortcuts.spec(game, pcName)
         // Explicit Intent to our own trampoline; a shortcut Intent needs an action.
@@ -42,11 +43,11 @@ object GameShortcutPinner {
             } else if (manager.requestPinShortcut(info, null)) {
                 Result.Requested
             } else {
-                Result.Failed("The launcher did not accept the shortcut.")
+                Result.Failed(L10n.s(R.string.sc_not_accepted))
             }
         } catch (e: IllegalStateException) {
             // Thrown when the app is not in the foreground; the button is only on screen, so this is rare.
-            Result.Failed("Android did not allow the shortcut right now. Try again.")
+            Result.Failed(L10n.s(R.string.sc_not_allowed))
         }
     }
 }

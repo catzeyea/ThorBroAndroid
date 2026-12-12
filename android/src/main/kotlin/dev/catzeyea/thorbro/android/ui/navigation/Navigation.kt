@@ -1,22 +1,26 @@
 package dev.catzeyea.thorbro.android.ui.navigation
 
 import android.view.KeyEvent
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 
 // Controller navigation as plain logic, so it can be unit-tested without a device.
 // MainActivity feeds key codes in and applies the returned NavCommand.
 
 /** The main tabs, in screen order. */
-enum class AppTab(val title: String) {
+enum class AppTab(private val titleId: Int) {
     /** The link to ThorBro on the PC: connection, last moves with Undo, saves, version (issue #30). Sits first: the header draws it as the logo at the far left. */
-    ThorBro("ThorBro"),
+    ThorBro(R.string.nav_thorbro),
 
-    Start("Start"),
-    Files("Files"),
-    Saves("Saves"),
-    Stream("Stream"),
+    Start(R.string.nav_start),
+    Files(R.string.nav_files),
+    Saves(R.string.nav_saves),
+    Stream(R.string.nav_stream),
 
     /** Settings for ThorBro as a file picker: per console the folders for Update, DLC, Mods, Gamesave and the game directory (issue #46). */
-    Settings("Settings");
+    Settings(R.string.nav_settings);
+
+    val title: String get() = L10n.s(titleId)
 
     /** The tab to the left; the first tab stays where it is (no wrap-around). */
     fun previous(): AppTab = entries[(ordinal - 1).coerceAtLeast(0)]

@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 import java.io.IOException
 import java.nio.file.FileAlreadyExistsException
@@ -116,8 +118,8 @@ object EsdeInfo {
         val failed = outcomes.filterIsInstance<Outcome.Failed>()
         return buildList {
             add("$written $done")
-            if (kept > 0) add("$kept already there")
-            if (failed.isNotEmpty()) add("${failed.size} failed (${failed.joinToString { "${it.name}: ${it.reason}" }})")
+            if (kept > 0) add(L10n.s(R.string.esde_already_there, kept))
+            if (failed.isNotEmpty()) add(L10n.s(R.string.esde_failed, failed.size, failed.joinToString { "${it.name}: ${it.reason}" }))
         }.joinToString(", ")
     }
 }

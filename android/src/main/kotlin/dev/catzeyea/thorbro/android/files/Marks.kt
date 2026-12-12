@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 
 /**
@@ -31,7 +33,7 @@ object Marks {
         val markedEntries = entries.filter { it.file in marked }
         val files = markedEntries.filter { !it.isDir }
         val folders = markedEntries.size - files.size
-        val folderText = if (folders == 1) "1 folder" else "$folders folders"
+        val folderText = L10n.p(R.plurals.folders_count, folders, folders)
         val size = when {
             files.isEmpty() -> folderText
             folders == 0 -> FileNames.human(files.sumOf { it.size })
@@ -39,6 +41,6 @@ object Marks {
         }
         val visible = shown.count { it.file in marked }
         val hidden = markedEntries.size - visible
-        return "${markedEntries.size} selected · $size" + if (hidden > 0) " · $hidden not shown" else ""
+        return L10n.s(R.string.marks_selected, markedEntries.size, size) + if (hidden > 0) L10n.s(R.string.marks_not_shown, hidden) else ""
     }
 }

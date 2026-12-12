@@ -1,4 +1,1120 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Generated for issue #56. English in values/, German in values-de/. Keys are grouped by the file that uses them. -->
 <resources>
-    <string name="app_name">ThorBro</string>
+    <string name="app_name" translatable="false">ThorBro</string>
+
+    <!-- StreamScreen.kt -->
+    <string name="stream_your_pc">your pc</string>
+    <string name="stream_no_profile">No PC profile yet. Open Setup.</string>
+    <string name="stream_no_profile_body">Follow the steps in Setup, then press Send to Thor app on the PC.</string>
+    <string name="stream_open_setup">Open Setup</string>
+    <string name="stream_profile_received">✓ profile received</string>
+    <string name="stream_tailscale_address">Tailscale address</string>
+    <string name="stream_not_in_profile">not in profile</string>
+    <string name="stream_home_network">Home network</string>
+    <string name="stream_wrong_pc">Wrong PC or old list? Press Send to Thor app on the PC again.</string>
+    <string name="stream_turn_on_tailscale">Turn on Tailscale</string>
+    <string name="stream_skip_tailscale">Skip this if you are at home on the same Wi-Fi.</string>
+    <string name="stream_open_tailscale">Open Tailscale</string>
+    <string name="stream_connect_title">Connect to your PC</string>
+    <string name="stream_connect_body">Starts Moonlight and takes you straight into your PC.</string>
+    <string name="stream_needs_profile">Needs a PC profile first, see Setup.</string>
+    <string name="stream_connect">Connect to PC</string>
+    <string name="stream_or_game">or start a game directly · X puts it on the home screen</string>
+    <string name="stream_no_games">No games from %1$s. Add them in Sunshine on the PC, then press Send to Thor app in ThorBro again.</string>
+    <string name="stream_open_moonlight_only">Open Moonlight only</string>
+    <string name="stream_not_installed">%1$s is not installed on this Thor. Download links: menu (Y) → About.</string>
+
+    <!-- StartScreen.kt -->
+    <string name="start_battery">battery</string>
+    <string name="start_unit_charging">" % · charging"</string>
+    <string name="start_sd_card">SD card</string>
+    <string name="start_internal">internal storage</string>
+    <string name="start_gb">%1$s GB</string>
+    <string name="start_free">" free"</string>
+    <string name="start_block">each block is about %1$s GB</string>
+    <string name="start_ram_pct">RAM %1$s %%</string>
+    <string name="start_cpu_busy">working hard</string>
+    <string name="start_cpu_some">doing some work</string>
+    <string name="start_cpu_idle">nothing heavy running</string>
+    <string name="start_cpu">cpu</string>
+    <string name="start_ram">ram</string>
+    <string name="start_ram_used">%1$s of %2$s GB used</string>
+    <string name="start_temp_hot">running hot</string>
+    <string name="start_temp_warm">warm</string>
+    <string name="start_temp_cool">cool and calm</string>
+    <string name="start_temperature">temperature</string>
+
+    <!-- SettingsScreen.kt -->
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_body">Pick the colors of the whole app. It changes at once and is remembered.</string>
+    <string name="settings_custom_colors">Custom colors</string>
+    <string name="settings_next_color">" · A for the next color"</string>
+    <string name="settings_change">Change</string>
+    <string name="settings_reset_colors">Reset custom colors</string>
+    <string name="settings_warning">Warning: %1$s</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_body">Size, tabs and cards. Changes apply at once and are remembered. Hidden tabs are brought back here.</string>
+    <string name="settings_density">Density</string>
+    <string name="settings_density_sub">Text size and spacing of the whole app</string>
+    <string name="settings_files_start">Files: start in</string>
+    <string name="settings_files_start_sub">The view Files opens in (the List / Grid buttons change it too)</string>
+    <string name="settings_grid">Grid</string>
+    <string name="settings_list">List</string>
+    <string name="settings_tile_size">Files: tile size</string>
+    <string name="settings_tile_size_sub">Tiles in the Files grid: small = 8 per row, large = 4</string>
+    <string name="settings_tab">Tab: %1$s</string>
+    <string name="settings_shown">shown</string>
+    <string name="settings_hidden">hidden</string>
+    <string name="settings_not_set">not set</string>
+    <string name="settings_choose">Choose</string>
+    <string name="settings_pictures">Pictures</string>
+    <string name="settings_pictures_body">In the Files grid the picture can fill the whole tile. Choose when a tile shows its name.</string>
+    <string name="settings_show_titles">Show titles in the Files grid</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notify_downloads">Notify about new downloads</string>
+    <string name="settings_emulators">Emulators</string>
+    <string name="settings_emulators_body">A opens an installed emulator, or its download page if it is missing. ThorBro never installs anything.</string>
+    <string name="settings_installed">installed</string>
+    <string name="settings_not_installed">not installed</string>
+    <string name="settings_open">Open</string>
+    <string name="settings_get">Get</string>
+    <string name="settings_active">active</string>
+    <string name="settings_on">on</string>
+    <string name="settings_off">off</string>
+    <string name="settings_picker_intro">When an app asks ThorBro for a file, ThorBro opens in the folder set here. Eden and Eden Duo use Android\'s own picker instead: choose ThorBro · Game library there.</string>
+    <string name="settings_notify_body">Once an hour ThorBro looks at the names of the files in your default scan folder (Download unless you changed it). If new games arrived it shows one notification that opens the scan preview. Nothing is moved by itself. Needs All files access and the notification permission.</string>
+    <string name="settings_start_card">Start card: %1$s</string>
+    <string name="gauge_battery">Battery</string>
+    <string name="gauge_internal">Internal storage</string>
+    <string name="gauge_sd">SD card</string>
+    <string name="gauge_cpu">CPU</string>
+    <string name="gauge_ram">RAM</string>
+    <string name="gauge_temp">Temperature</string>
+
+    <!-- ThorBroApp.kt -->
+    <string name="hint_stop">Stop</string>
+    <string name="hint_choose">Choose</string>
+    <string name="hint_close">Close</string>
+    <string name="hint_cancel">Cancel</string>
+    <string name="hint_back_to_list">Back to list</string>
+    <string name="hint_back">Back</string>
+    <string name="hint_up">Up</string>
+    <string name="hint_select">Select</string>
+    <string name="hint_restore_empty_trash">Restore, Empty trash</string>
+    <string name="hint_options_bar">Options bar</string>
+    <string name="hint_open">Open</string>
+    <string name="hint_clear_selection">Clear selection</string>
+    <string name="hint_mark">Mark</string>
+    <string name="hint_actions">Actions</string>
+    <string name="hint_clear_search">Clear search</string>
+    <string name="hint_clear_filter">Clear filter</string>
+    <string name="hint_list">List</string>
+    <string name="hint_grid">Grid</string>
+    <string name="hint_open_console">Open console</string>
+    <string name="hint_back_up_everything">Back up everything</string>
+    <string name="hint_menu">Menu</string>
+    <string name="hint_clear_marks">Clear marks</string>
+    <string name="hint_switch_tab">Switch tab</string>
+    <string name="hint_home_shortcut">Home screen shortcut</string>
+    <string name="hint_choose_folder">Choose folder</string>
+    <string name="hint_switch_file">Switch file on/off</string>
+    <string name="hint_move">Move</string>
+    <string name="hint_use_folder">Use this folder</string>
+    <string name="hint_import">Import</string>
+    <string name="hint_back_up">Back up</string>
+    <string name="hint_restore_selected">Restore selected</string>
+    <string name="hint_scan">Scan</string>
+    <string name="hint_dont_show">Don\'t show this again</string>
+    <string name="hint_name_size">Name and size</string>
+    <string name="hint_open_in_app">Open in app</string>
+
+    <!-- ThorBroScreen.kt -->
+    <string name="tb_connection">Connection</string>
+    <string name="tb_turn_on_usb_debugging">Turn on USB debugging</string>
+    <string name="tb_open_dev_options">Open Developer options</string>
+    <string name="tb_last_moves">Last moves</string>
+    <string name="tb_save_backups">Save backups</string>
+    <string name="tb_setup_backup">Setup backup</string>
+    <string name="tb_setup_backup_body">Back up ES-DE gamelists, favorites and collections, and the settings of your emulators. Restores with the PC app too.</string>
+    <string name="tb_setup_backup_button">Back up or restore setup</string>
+    <string name="tb_updates">Updates</string>
+    <string name="tb_receive">Receive from PC</string>
+    <string name="tb_assistant">Setup assistant</string>
+    <string name="tb_assistant_body">Files access, game library, Moonlight and pairing in one pass. You can run it again any time.</string>
+    <string name="tb_open_assistant">Open setup assistant</string>
+    <string name="tb_debug_info">Debug info</string>
+    <string name="tb_copy_debug">Copy debug info</string>
+    <string name="tb_user_guide">User guide</string>
+    <string name="tb_start_receiving">Start receiving</string>
+    <string name="tb_code">Code</string>
+    <string name="tb_address">Address</string>
+    <string name="tb_port">port %1$s</string>
+    <string name="tb_saves_to">Saves to</string>
+    <string name="tb_enter_code">Enter the code in ThorBro on the PC. Files never replace existing ones.</string>
+    <string name="tb_stop_receiving">Stop receiving</string>
+    <string name="tb_mood_connected">Hanging out with your PC</string>
+    <string name="tb_mood_connected_sub">The Thor is connected by USB.</string>
+    <string name="tb_mood_waiting">Waiting for the PC</string>
+    <string name="tb_mood_waiting_sub">Plug the Thor into your PC to use ThorBro there.</string>
+    <string name="tb_mood_alone">On my own</string>
+    <string name="tb_mood_alone_sub">This Thor does not say whether a PC is connected.</string>
+    <string name="tb_unknown">unknown</string>
+    <string name="tb_pc_by_usb">PC by USB</string>
+    <string name="tb_connected">connected</string>
+    <string name="tb_not_connected">not connected</string>
+    <string name="tb_usb_debugging">USB debugging</string>
+    <string name="tb_wireless_debugging">Wireless debugging</string>
+    <string name="tb_stream_profile">Stream profile</string>
+    <string name="tb_not_received">not received yet</string>
+    <string name="tb_no_moves">No scans or pastes yet. They are listed here, and the newest one can be undone.</string>
+    <string name="tb_gb">%1$s GB</string>
+    <string name="tb_undone">undone</string>
+    <string name="tb_putting_back">Putting files back …</string>
+    <string name="tb_put_back_q">Put %1$s of \"%2$s\" back? Nothing is overwritten.</string>
+    <string name="tb_undo_now">Undo now</string>
+    <string name="tb_undo_newest">Undo newest (%1$s)</string>
+    <string name="tb_reading">Reading …</string>
+    <string name="tb_no_backups">No save backups yet. Back up saves in the Saves tab.</string>
+    <string name="tb_games_with_backups">Games with backups</string>
+    <string name="tb_backups">Backups</string>
+    <string name="tb_newest">Newest</string>
+    <string name="tb_kept_in">Kept in ThorBro/SaveBackups on internal storage.</string>
+    <string name="tb_usb_debugging_body">ThorBro on the PC talks to the Thor over USB debugging. Open Developer options and switch on USB debugging. No Developer options? Tap Build number in Settings → About seven times.</string>
+    <string name="tb_debug_body">Something not working? Copy a short technical summary (versions, permissions, found console folders, last errors) for a bug report. No file names or personal data.</string>
+    <string name="tb_receive_body">Let ThorBro on the PC send files to the Thor over Wi-Fi, without adb. Off until you start it, only on your own network, and it stops when you close the app.</string>
+    <plurals name="files_count">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
+
+    <!-- ThorBroController.kt -->
+    <string name="tb_put_back_done">Put back %1$s.</string>
+    <string name="tb_put_back_partly">Put back %1$s, %2$s could not be put back.</string>
+    <string name="tb_undo_failed">Undo failed: %1$s</string>
+    <string name="tb_debug_copied_saved">Debug info copied and saved to ThorBro/debug-info.txt.</string>
+    <string name="tb_debug_copied">Debug info copied.</string>
+
+    <!-- FilesScreen.kt -->
+    <string name="files_access_off">All files access is off. It works on this firmware, but may stop after an update.</string>
+    <string name="files_allow">Allow</string>
+    <string name="scan_label_scanning">scanning</string>
+    <string name="scan_looking">Looking through %1$s …</string>
+    <string name="scan_nothing_moved_while">Nothing is moved while scanning.</string>
+    <string name="scan_label_undo">undo</string>
+    <string name="scan_putting_back">Putting the files back …</string>
+    <string name="scan_nothing_overwritten">Nothing is overwritten.</string>
+    <string name="scan_put_back_n">Put back %1$s files</string>
+    <string name="scan_all_back">Everything is where it was before.</string>
+    <string name="scan_nothing_moved_yet">nothing has moved yet</string>
+    <string name="scan_nothing_to_move">Nothing to move</string>
+    <string name="scan_none_recognized">No file was recognized. Unclear files are not touched.</string>
+    <string name="scan_none_on">No file switched on</string>
+    <string name="scan_none_on_body">Switch files on with A to move them. Unclear files are not touched.</string>
+    <string name="scan_copies">%1$s of them go to another storage: they are copied, checked, and only then deleted here. That takes longer.</string>
+    <string name="scan_archives">Archives are unpacked into their folder and stay where they are. Undo moves the unpacked files to the Trash.</string>
+    <string name="scan_one_answer">one answer per game, unanswered files stay</string>
+    <string name="scan_stays_review">stays in %1$s (Review)</string>
+    <string name="scan_stays_not_moved">stays in %1$s (not moved)</string>
+    <string name="scan_ignored">ignored this time</string>
+    <string name="scan_nothing_to_do">nothing to do</string>
+    <string name="scan_result_for">scan result for %1$s</string>
+    <string name="scan_files_found">%1$s files found</string>
+    <string name="scan_no_library">No game library (ROMs folder) was found, so nothing can be sorted. Menu (Y) → Game folders creates one.</string>
+    <string name="scan_answer_game">Game</string>
+    <string name="scan_answer_update">Update</string>
+    <string name="scan_answer_dlc">DLC</string>
+    <string name="scan_answer_dont_know">Don\'t know</string>
+    <string name="scan_off_not_sure">%1$s · off: not sure</string>
+    <string name="scan_copying">\ncopying %1$s of %2$s</string>
+    <string name="scan_stopping">\nStopping …</string>
+    <string name="scan_press_b">\nPress B to stop. A file being copied is rolled back.</string>
+    <string name="scan_label_moving">moving</string>
+    <string name="scan_moving_n">Moving %1$s of %2$s</string>
+    <string name="scan_stopped">Stopped: moved %1$s of %2$s</string>
+    <string name="scan_moved">Moved %1$s of %2$s files</string>
+    <string name="scan_all_done">All done. The log is in ThorBro/logs.</string>
+    <string name="scan_label_done">done</string>
+    <string name="hint_undo">Undo</string>
+    <string name="scan_questions_body">Some Switch files have no title ID in their name. Answer game, update or DLC in the list; files you don\'t answer stay where they are.</string>
+    <string name="scan_move_body">%1$s in total. Nothing is overwritten, every move is written to ThorBro/logs, and Undo on the result screen puts the files back. Unclear files are not touched.</string>
+    <string name="scan_delete_archive">Delete archive after extract: %1$s</string>
+    <string name="scan_delete_archive_on">on (to Trash)</string>
+    <string name="scan_question_line">%1$s · %2$s</string>
+    <plurals name="scan_questions">
+        <item quantity="one">One question</item>
+        <item quantity="other">%1$s questions</item>
+    </plurals>
+    <plurals name="scan_all_in_place">
+        <item quantity="one">Nothing to move: %1$s file is already in their library folder.</item>
+        <item quantity="other">Nothing to move: %1$s files are already in their library folder.</item>
+    </plurals>
+    <plurals name="scan_move_q">
+        <item quantity="one">Move %1$s file?</item>
+        <item quantity="other">Move %1$s files?</item>
+    </plurals>
+    <plurals name="scan_move_button">
+        <item quantity="one">Move %1$s file</item>
+        <item quantity="other">Move %1$s files</item>
+    </plurals>
+
+    <!-- FilesBrowser.kt -->
+    <string name="files_side_storage">storage</string>
+    <string name="files_side_pinned">pinned</string>
+    <string name="files_trash">Trash</string>
+    <string name="files_opening">Opening …</string>
+    <string name="files_trash_all">Trash / all storages</string>
+    <string name="files_empty_trash">Empty trash</string>
+    <string name="files_search">Search</string>
+    <string name="files_side_options">options</string>
+    <string name="files_filter">filter</string>
+    <string name="files_part_of_name">part of a name</string>
+    <string name="files_nothing_matches">Nothing here matches “%1$s”. B clears the filter.</string>
+    <string name="files_folder_empty">This folder is empty.</string>
+    <string name="files_b_clears_selection">B clears the selection</string>
+    <string name="files_col_name">name</string>
+    <string name="files_col_size">size</string>
+    <string name="files_col_changed">changed</string>
+    <string name="files_actions_for_n">actions for %1$s items</string>
+    <string name="files_actions_for_one">actions for %1$s</string>
+    <string name="files_actions_for_name">actions for %1$s</string>
+    <string name="files_copy">Copy</string>
+    <string name="files_cut">Cut</string>
+    <string name="files_rename">Rename</string>
+    <string name="files_cant_rename">Can\'t rename %1$s. %2$s</string>
+    <string name="files_move_to_trash">Move to Trash</string>
+    <string name="files_cant_trash">Can\'t move to the Trash. %1$s</string>
+    <string name="files_n_items">%1$s items</string>
+    <string name="files_paste_here">Paste %1$s here</string>
+    <string name="files_restore_here">Restore %1$s here</string>
+    <string name="files_cancel_restore">Cancel restore</string>
+    <string name="files_new_folder">New folder</string>
+    <string name="files_properties">Properties</string>
+    <string name="files_mark_all">Mark all</string>
+    <string name="files_mark_none">Mark none</string>
+    <string name="files_scan_this">Scan this folder</string>
+    <string name="files_scan_name">Scan %1$s</string>
+    <string name="files_cant_scan">Can\'t scan %1$s. %2$s</string>
+    <string name="files_unpin">Unpin %1$s</string>
+    <string name="files_pin">Pin %1$s</string>
+    <string name="files_unpinned">Unpinned %1$s.</string>
+    <string name="files_pinned">Pinned %1$s.</string>
+    <string name="files_set_default_scan">Set as default scan folder</string>
+    <string name="files_is_default_scan_now">%1$s is the default scan folder now.</string>
+    <string name="files_is_default_scan">This is the default scan folder.</string>
+    <string name="files_bytes_of">%1$s of %2$s</string>
+    <string name="files_stopping">Stopping …</string>
+    <string name="files_b_stops">B stops. A file being copied is rolled back.</string>
+    <string name="files_undo_copies">Undo moves the copies to the Trash.</string>
+    <string name="files_putting_back">Putting things back …</string>
+    <string name="files_moved_to_trash_n">Moved %1$s to the Trash</string>
+    <string name="files_put_back_n">Put back %1$s</string>
+    <string name="files_please_wait">Please wait</string>
+    <string name="files_label_copy">copy</string>
+    <string name="files_label_move">move</string>
+    <string name="files_new_folder_in">new folder in %1$s</string>
+    <string name="files_create">Create</string>
+    <string name="files_already_exists">%1$s already exists</string>
+    <string name="files_saved_as">Saved as: %1$s</string>
+    <string name="files_rename_label">rename %1$s</string>
+    <string name="files_from">from %1$s</string>
+    <string name="files_origin_unknown_on">%1$s · origin unknown</string>
+    <string name="files_from_cap">From: %1$s</string>
+    <string name="files_origin_unknown_ask">Origin unknown: Restore asks for a folder.</string>
+    <string name="files_on">On: %1$s</string>
+    <string name="files_restore">Restore</string>
+    <string name="files_label_trash">trash</string>
+    <string name="files_cant_undo">This can\'t be undone.</string>
+    <string name="files_label_empty_trash">empty trash</string>
+    <string name="files_delete_everything_q">Delete everything in the Trash?</string>
+    <string name="files_label_careful">careful</string>
+    <string name="files_label_move_to_trash">move to trash</string>
+    <string name="props_in">in</string>
+    <string name="props_label">properties</string>
+    <string name="files_trash_empty_short">empty</string>
+    <string name="storage_internal">Internal storage</string>
+    <string name="storage_internal_short">Internal</string>
+    <string name="files_sort_desc">Name Z–A</string>
+    <string name="files_sort_asc">Name A–Z</string>
+    <string name="files_footer_matching">" matching “%1$s”"</string>
+    <string name="paste_copying_n">Copying %1$s of %2$s</string>
+    <string name="paste_moving_n">Moving %1$s of %2$s</string>
+    <string name="paste_stopped_copied">Stopped: copied %1$s of %2$s</string>
+    <string name="paste_stopped_moved">Stopped: moved %1$s of %2$s</string>
+    <string name="paste_copied">Copied %1$s of %2$s</string>
+    <string name="paste_moved">Moved %1$s of %2$s</string>
+    <string name="trash_is_empty">The Trash is empty.</string>
+    <string name="trash_summary">%1$s · %2$s · A or Select: Restore, Empty trash</string>
+    <string name="trash_group">%1$s: %2$s, %3$s</string>
+    <string name="trash_group_more">%1$s: %2$s, %3$s and more</string>
+    <string name="trash_origin_unknown_list">Origin unknown: %1$s</string>
+    <string name="and_n_more">" and %1$s more"</string>
+    <string name="trash_move_one_q">Move %1$s to the Trash?</string>
+    <string name="trash_move_n_q">Move %1$s items to the Trash?</string>
+    <string name="props_contains">contains</string>
+    <string name="props_contains_value">%1$s, %2$s</string>
+    <string name="props_size">size</string>
+    <string name="props_counting">counting …</string>
+    <string name="props_size_value">%1$s (%2$s bytes)</string>
+    <string name="paste_more_problems">and %1$s more (see ThorBro/logs)</string>
+    <plurals name="items_count">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <plurals name="folders_count">
+        <item quantity="one">%1$s folder</item>
+        <item quantity="other">%1$s folders</item>
+    </plurals>
+    <plurals name="files_footer_items">
+        <item quantity="one">%1$s of %2$s item</item>
+        <item quantity="other">%1$s of %2$s items</item>
+    </plurals>
+    <plurals name="files_footer_pages">
+        <item quantity="one">%1$s of %2$s page</item>
+        <item quantity="other">%1$s of %2$s pages</item>
+    </plurals>
+    <plurals name="trash_delete_for_good">
+        <item quantity="one">Delete %1$s item for good</item>
+        <item quantity="other">Delete %1$s items for good</item>
+    </plurals>
+    <plurals name="trash_restore_puts_back">
+        <item quantity="one">Restore in the Trash puts it back.</item>
+        <item quantity="other">Restore in the Trash puts them back.</item>
+    </plurals>
+
+    <!-- FilesController.kt -->
+    <string name="files_gb_free">%1$s free</string>
+    <string name="files_default_scan_short">default scan</string>
+    <string name="files_cant_open">This folder can\'t be opened.</string>
+    <string name="files_cant_cut">Can\'t cut. %1$s.</string>
+    <string name="files_cant_paste">Can\'t paste. %1$s.</string>
+    <string name="files_paste_into_q">Paste into %1$s?</string>
+    <string name="files_paste_anyway">Paste anyway</string>
+    <string name="files_cant_paste_refusal">Can\'t paste. %1$s.</string>
+    <string name="files_cant_create">Could not create the folder: %1$s</string>
+    <string name="files_cant_rename_dot">Can\'t rename %1$s. %2$s.</string>
+    <string name="files_rename_q">Rename %1$s?</string>
+    <string name="files_rename_anyway">Rename anyway</string>
+    <string name="files_no_longer_there">%1$s is no longer there</string>
+    <string name="files_name_exists">%1$s already exists</string>
+    <string name="files_renamed_to">Renamed to %1$s.</string>
+    <string name="files_cant_rename_msg">Can\'t rename. %1$s.</string>
+    <string name="files_cant_trash_dot">Can\'t move to the Trash. %1$s.</string>
+    <string name="trash_restored_to">Restored %1$s to %2$s.</string>
+    <string name="trash_cant_put_back">Can\'t put %1$s back: %2$s. Open a folder, then Select › Restore here.</string>
+    <string name="trash_cant_restore_name">Can\'t restore %1$s.</string>
+    <string name="trash_restored">Restored %1$s.</string>
+    <string name="trash_cant_restore_here">Can\'t restore here.</string>
+    <string name="scan_unpacking">Unpacking %1$s</string>
+    <string name="scan_unpacked_archive_stuck">%1$s: unpacked, but the archive could not go to the Trash (%2$s)</string>
+    <string name="scan_no_space">%1$s: not enough space (needs %2$s, %3$s free)</string>
+    <string name="scan_copied_not_removed">%1$s: copied, but the original could not be removed</string>
+    <string name="clip_copied">Copied</string>
+    <string name="clip_cut">Cut</string>
+    <string name="clip_notice">%1$s: %2$s. Open the target folder, then Select › Paste.</string>
+    <string name="files_ok_of_n_items">%1$s of %2$s items</string>
+    <string name="files_moved_to_trash">Moved %1$s to the Trash.</string>
+    <string name="plus_n_more">" (+%1$s more)"</string>
+    <string name="trash_deleted_of">Deleted %1$s of %2$s.</string>
+    <string name="files_default_scan_reset">the default scan folder is Download again</string>
+    <plurals name="trash_deleted_for_good">
+        <item quantity="one">Deleted %1$s item for good.</item>
+        <item quantity="other">Deleted %1$s items for good.</item>
+    </plurals>
+    <plurals name="files_unpinned_folders">
+        <item quantity="one">Unpinned %1$s folder</item>
+        <item quantity="other">Unpinned %1$s folders</item>
+    </plurals>
+
+    <!-- MemoryCardTexts.kt -->
+    <string name="saves_mark_hint">Mark %1$s with X</string>
+    <string name="saves_open_hint">Open %1$s</string>
+    <string name="card_empty_mark">%1$s is empty (never formatted): nothing to back up.</string>
+    <string name="card_unreadable_mark">Can\'t read %1$s, so it can\'t be backed up.</string>
+    <string name="card_empty_backup">This card is empty (never formatted): nothing to back up. Restore still works.</string>
+    <string name="card_unreadable_backup">ThorBro can\'t read this card: nothing to back up. Restore still works.</string>
+    <string name="card_backup_unreadable">Can\'t read the card in this backup, so ThorBro can\'t show what changes. Restore still works.</string>
+    <string name="card_backup_empty">The card in this backup is empty (never formatted). Restore makes this card empty too.</string>
+    <string name="card_in_backup">in the backup</string>
+    <string name="card_newer_on_card">newer on card</string>
+    <string name="card_only_on_card">only on card</string>
+    <string name="card_only_in_backup">only in backup</string>
+    <string name="noun_game">game</string>
+    <string name="noun_games">games</string>
+    <string name="noun_card">card</string>
+    <string name="noun_cards">cards</string>
+    <string name="card_time_card">card %1$s</string>
+    <string name="card_time_backup">backup %1$s</string>
+    <string name="card_unknown_time">unknown time</string>
+    <string name="card_lost_on_restore">lost on restore</string>
+    <string name="card_comes_back">comes back</string>
+    <string name="card_now_unreadable">Can\'t read the card that is there now, so ThorBro can\'t show what gets lost. It is backed up before the restore.</string>
+    <string name="card_unchanged">%1$s unchanged</string>
+    <string name="card_newer_in_backup">%1$s newer in backup (%2$s)</string>
+    <plurals name="noun_game_count">
+        <item quantity="one">%1$s game</item>
+        <item quantity="other">%1$s games</item>
+    </plurals>
+    <plurals name="noun_card_count">
+        <item quantity="one">%1$s card</item>
+        <item quantity="other">%1$s cards</item>
+    </plurals>
+
+    <!-- SavesScreen.kt -->
+    <string name="saves_today">Today, %1$s</string>
+    <string name="saves_no_games">no games</string>
+    <string name="saves_location_not_found">save location not found</string>
+    <string name="saves_marked">%1$s marked</string>
+    <string name="saves_working">Working …</string>
+    <string name="saves_location_not_found_suffix">: save location not found</string>
+    <string name="saves_choose_folder_body">Choose folder (on the right) adds a folder ThorBro looks in. It only reads it.</string>
+    <string name="saves_no_cards">No memory cards found yet</string>
+    <string name="saves_no_cards_body">Start a game once in the emulator so it creates its memory cards, then come back.</string>
+    <string name="saves_none">No saves found yet</string>
+    <string name="saves_none_body">Start a game once in the emulator so it creates a save, then come back.</string>
+    <string name="saves_no_backup_yet">no backup yet</string>
+    <string name="saves_back_up_n">Back up (%1$s)</string>
+    <string name="saves_gone">This save is gone.</string>
+    <string name="saves_back_up_now">Back up now</string>
+    <string name="saves_import">Import save from archive or folder</string>
+    <string name="saves_no_backup_press_a">No backup yet. Press A to make the first one.</string>
+    <string name="saves_no_backup">No backup yet.</string>
+    <string name="saves_stored_in">Stored in ThorBro/SaveBackups/%1$s</string>
+    <string name="saves_on_this_card">on this card · %1$s</string>
+    <string name="saves_label_restore">restore</string>
+    <string name="saves_backup_gone">This backup is gone.</string>
+    <string name="saves_restore_q">Restore %1$s?</string>
+    <string name="saves_close_emulator">Close %1$s before you restore, or it may overwrite the save again.</string>
+    <string name="saves_usage_access_body">ThorBro can warn you when the emulator is still open if you allow usage access (optional).</string>
+    <string name="saves_allow_usage">Allow usage access</string>
+    <string name="saves_restore_anyway">Restore anyway</string>
+    <string name="saves_reading_cards">Reading the cards …</string>
+    <string name="saves_and_more">and %1$s more</string>
+    <string name="saves_no_games_card_backup">No games on the card or in the backup.</string>
+    <string name="saves_detail_body_card">Back up copies the whole card to your backup folder. Restore puts a backup back. Before it does, ThorBro backs up the card that is there now, so you can always go back.</string>
+    <string name="saves_detail_body_save">Back up copies this save to your backup folder. Restore puts a backup back. Before it does, ThorBro backs up the save that is there now, so you can always go back.</string>
+    <string name="saves_backups_of_card">backups of this card · newest first</string>
+    <string name="saves_backups_of_save">backups of this save · newest first</string>
+    <string name="saves_restore_body_card">This puts the backup from %1$s back into %2$s. The card that is there now is backed up first, so you can go back.</string>
+    <string name="saves_restore_body_save">This puts the backup from %1$s back into %2$s. The save that is there now is backed up first, so you can go back.</string>
+
+    <!-- Emulators.kt -->
+    <string name="emu_azahar_hint">Open Azahar\'s user folder (the one with nand and sdmc in it) and press X.</string>
+    <string name="emu_peanuts_note">Restore isn\'t available for Peanuts yet: Peanuts keeps a second copy of each save (.work), and writing a save back hasn\'t been tested. Back up works.</string>
+    <string name="emu_ps2_restore_warning">A memory card holds the saves of all games on it. Restore replaces all of them.</string>
+    <string name="emu_ps2_close_note">Close NetherSX2 completely before you restore (also swipe it away in recent apps). While it runs, it keeps the card open and goes on writing into the old card.</string>
+
+    <!-- SavesController.kt -->
+    <string name="saves_cant_read_data">Can\'t read the emulators\' folders (Android/data) on this device.</string>
+    <string name="saves_also_looks_in">%1$s: ThorBro now also looks in %2$s.</string>
+    <string name="saves_cant_back_up">Can\'t back up %1$s: %2$s.</string>
+    <string name="saves_backed_up_entry">Backed up %1$s.</string>
+    <string name="saves_partly_failed">%1$s backed up, %2$s failed: %3$s: %4$s</string>
+    <string name="saves_failed_word">failed</string>
+    <string name="saves_none_to_back_up">No saves found to back up.</string>
+    <string name="saves_nothing_now">Nothing can be backed up right now (%1$s skipped).</string>
+    <string name="saves_import_added">Added %1$s as a backup of %2$s. Restore it to use it.</string>
+    <string name="saves_import_failed">Import failed</string>
+    <string name="saves_failed">Failed</string>
+    <string name="saves_backed_up_one">Backed up %1$s.</string>
+    <string name="saves_restored_card">Restored %1$s. The card before it is in the backups too.</string>
+    <string name="saves_restored_save">Restored %1$s. The save before it is in the backups too.</string>
+    <plurals name="saves_backed_up_cards">
+        <item quantity="one">Backed up %1$s card.</item>
+        <item quantity="other">Backed up %1$s cards.</item>
+    </plurals>
+    <plurals name="saves_backed_up_saves">
+        <item quantity="one">Backed up %1$s save.</item>
+        <item quantity="other">Backed up %1$s saves.</item>
+    </plurals>
+    <plurals name="saves_backing_up">
+        <item quantity="one">Backing up %1$s save …</item>
+        <item quantity="other">Backing up %1$s saves …</item>
+    </plurals>
+
+    <!-- SaveConsoles.kt -->
+    <string name="console_coming_later">coming later</string>
+    <string name="console_no_emulator">no emulator installed</string>
+    <string name="console_backed_up_of">%1$s of %2$s backed up</string>
+    <string name="console_no_saves">no saves yet</string>
+    <string name="console_other">Other</string>
+
+    <!-- SaveBackups.kt -->
+    <string name="backup_gone">This backup is gone</string>
+    <string name="backup_invalid_folder">Invalid save folder</string>
+    <string name="backup_left_over">%1$s is left over from an earlier restore. Check it first.</string>
+    <string name="backup_exists">%1$s already exists</string>
+    <string name="backup_incomplete_from">Copy of %1$s is incomplete</string>
+    <string name="backup_incomplete_file">Copy of %1$s is incomplete</string>
+
+    <!-- SavesScreen.kt -->
+    <string name="saves_note_before_restore">before restore</string>
+
+    <!-- ScanPlanner.kt -->
+    <string name="scan_r_folder_not_looked">Folder: not looked into</string>
+    <string name="scan_r_library_folder">Game library folder: not looked into</string>
+    <string name="scan_r_folder_empty">Folder is empty</string>
+    <string name="scan_r_folder_too_big">Folder with more than %1$s entries: not looked into</string>
+    <string name="scan_r_folder_with">Folder with %1$s files: %2$s</string>
+    <string name="scan_r_in_dir">in %1$s/</string>
+    <string name="scan_r_nested">Folder inside a folder: not looked into (%1$s)</string>
+    <string name="scan_r_folder_not_sorted">Folder: not sorted automatically</string>
+    <string name="scan_r_download_unfinished">Download not finished</string>
+    <string name="scan_r_being_written">Still being written</string>
+    <string name="scan_r_rar">%1$s archive: not looked into on the Thor</string>
+    <string name="scan_r_no_library">No game library (ROMs folder) found</string>
+    <string name="scan_r_archive_unreadable">Can\'t read %1$s archive (damaged, or protected by a password)</string>
+    <string name="scan_r_extract_first">%1$s: extract it first (not done on the Thor)</string>
+    <string name="scan_r_in_mods">Already in your Mods folder (Settings)</string>
+    <string name="scan_r_pchtxt">Switch patch (.pchtxt) → your Mods folder (Settings); check the game\'s folder there</string>
+    <string name="scan_r_already_in_lib">Already in %1$s</string>
+    <string name="scan_r_your_answer">Your answer: %1$s</string>
+    <string name="scan_r_apk">App (APK): install it yourself</string>
+    <string name="scan_r_java">Java app: not sorted</string>
+    <string name="scan_r_not_game">Not a game file</string>
+    <string name="scan_r_mod">Mod or patch (%1$s): not moved</string>
+    <string name="scan_r_pnach">Cheats or patches for PCSX2</string>
+    <string name="scan_r_sbi">LibCrypt data (.sbi) for a PS1 image: belongs next to it, not moved yet</string>
+    <string name="scan_r_nfs">Wii U eShop image (.nfs): needs all its parts and its key, not moved</string>
+    <string name="scan_r_firmware">Looks like firmware: not sorted</string>
+    <string name="scan_r_cheats">Looks like cheats: not sorted yet</string>
+    <string name="scan_r_save">Looks like a save: not sorted yet</string>
+    <string name="scan_group_ask">Switch: game, update or DLC?</string>
+    <string name="scan_group_games">Games</string>
+    <string name="scan_group_updates">Updates</string>
+    <string name="scan_group_dlc">DLC</string>
+    <string name="scan_group_in_place">Already in place</string>
+    <string name="scan_group_mods">Mods &amp; patches</string>
+    <string name="scan_group_review">Unclear</string>
+    <string name="scan_group_skipped">Still downloading</string>
+    <string name="scan_your_kind_folder">your %1$s folder (Settings)</string>
+    <string name="scan_already_in">Already in %1$s</string>
+    <string name="scan_reason_to_kind_folder">%1$s → your %2$s folder (Settings)</string>
+    <string name="scan_will_unpack">%1$s · will be unpacked, the archive stays</string>
+    <string name="scan_kind_update">Update</string>
+    <string name="scan_kind_dlc">DLC</string>
+    <string name="scan_kind_game">Game</string>
+    <string name="scan_your_answer_game">game</string>
+    <string name="scan_your_answer_update">update</string>
+
+    <!-- Classifier.kt -->
+    <string name="cls_cia">3DS install file (.cia): install it in the emulator%1$s</string>
+    <string name="cls_in_archive">" (in archive: %1$s)"</string>
+    <string name="cls_switch_game">Switch game (title ID …%1$s)</string>
+    <string name="cls_media">Picture, music, video or document: not sorted%1$s</string>
+    <string name="cls_program">Unsure: %1$s is a program file%2$s</string>
+    <string name="cls_extension">Extension %1$s%2$s</string>
+    <string name="cls_also_fits">Unsure: %1$s also fits %2$s%3$s</string>
+    <string name="cls_fits_n">%1$s fits %2$s systems%3$s</string>
+    <string name="cls_h_switch">Switch header</string>
+    <string name="cls_h_3ds">3DS header</string>
+    <string name="cls_h_gc">GameCube header</string>
+    <string name="cls_h_wii">Wii header</string>
+    <string name="cls_h_ps1">PS1 image</string>
+    <string name="cls_ask_reason">Switch file without title ID: game, update or DLC?</string>
+    <string name="cls_switch_update">Switch Update (title ID …%1$s)</string>
+    <string name="cls_switch_dlc">Switch DLC (title ID …%1$s)</string>
+    <string name="cls_no_system_file">No system knows this file</string>
+    <string name="cls_no_system_ext">No system knows %1$s</string>
+
+    <!-- HelpTexts.kt -->
+    <string name="help_scan_intro">Scan reads one folder, here %1$s. Nothing is moved until you say so.</string>
+    <string name="help_eden_updates">Eden loads updates and DLC from switch/update if ROMs/switch is added as a game folder with Deep scan, or if switch/update is added as an External Content Folder (Settings → Manage Game Folders → +).</string>
+    <string name="help_point1_title">What it looks at</string>
+    <string name="help_point1_text">This folder and the folders directly in it. Deeper folders, unfinished downloads, pictures, music, videos, documents and files that look like apps, saves, cheats, mods or firmware stay where they are.</string>
+    <string name="help_point2_title">What gets sorted</string>
+    <string name="help_point2_text">A file is switched on only when its Switch title ID, its file header or its file extension points to exactly one system in your biggest ROMs folder. Unsure files start switched off, and so do program files (.exe, .bat); you decide.</string>
+    <string name="help_point3_title">Safe by default</string>
+    <string name="help_point3_text">Nothing moves until you press A, nothing is overwritten, and every move is written to ThorBro/logs. Undo on the result screen, or later in the ThorBro tab, puts the files back.</string>
+    <string name="help_start">How your Thor is doing: battery, storage, CPU and temperature. ThorBro looks happy, busy, tired or stuffed, and sleeps when no PC is connected.</string>
+    <string name="help_files">Browse the Thor and sort it. X marks files, Select opens the actions. Paste never overwrites; a cut can be undone right after pasting. Android/, ThorBro/, the top of ROMs and Azahar\'s data in ROMs/n3ds (except inside load and cheats) are special: you get a warning that says what can go wrong, then you can still move, rename or delete them.</string>
+    <string name="help_saves">Your saves by console: Switch emulators, Vita3K, melonDS, Azahar, Dolphin, Cemu, and whole PS2 memory cards from NetherSX2. Open a console, mark games or cards and back them up together. Peanuts saves can be backed up, but not restored yet.</string>
+    <string name="key_open">open</string>
+    <string name="key_mark">mark</string>
+    <string name="key_back">back</string>
+    <string name="help_thorbro">The link to ThorBro on your PC: USB and USB debugging, your last scans and moves with Undo, your save backups and the app version.</string>
+    <string name="help_stream">Connect to your PC and start your PC games on the Thor. Setup tells you what to do on the PC first.</string>
+
+    <!-- HelpScreens.kt -->
+    <string name="help_what_scan">What does Scan do?</string>
+    <string name="help_scan_btn">Scan</string>
+    <string name="help_dont_show">Don\'t show this again</string>
+    <string name="help_select_paren">(Select)</string>
+    <string name="nav_start">Start</string>
+    <string name="nav_saves">Saves</string>
+    <string name="nav_stream">Stream</string>
+    <string name="key_connect">connect</string>
+    <string name="nav_files">Files</string>
+    <string name="key_actions">actions</string>
+    <string name="key_list_grid">list / grid</string>
+    <string name="help_scan_one_folder">Scan reads one folder: Select on it, then Scan this folder.</string>
+
+    <!-- AboutScreen.kt -->
+    <string name="about_title">ThorBro for Android</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_updates">Updates</string>
+    <string name="about_apps">Apps on this Thor</string>
+    <string name="about_moonlight_ok">Make sure Moonlight is paired with your PC (pairing happens inside Moonlight).</string>
+    <string name="about_tailscale_missing">Optional. Only needed to stream when the Thor is not on the same network as the PC.</string>
+    <string name="about_tailscale_ok">This app cannot see whether Tailscale is connected. Check that in the Tailscale app.</string>
+    <string name="about_font">Font</string>
+    <string name="about_font_license">Show font license</string>
+    <string name="about_profile">Stream profile</string>
+    <string name="about_how_list">How the game list arrives</string>
+    <string name="about_usb_adb">ThorBro sends it over USB (adb). The command it runs looks like this:</string>
+    <string name="about_no_passwords">The profile never contains passwords or keys. It is stored only inside this app.</string>
+    <string name="about_good_to_know">Good to know</string>
+    <string name="about_stream_stops">The stream stops when Moonlight is not on screen.</string>
+    <string name="about_moonlight_msgs">Moonlight may show its own messages: PC not paired, PC offline, or another game running.</string>
+    <string name="about_not_installed">%1$s: not installed</string>
+    <string name="about_no_profile">No profile received yet. Connect the Thor to your PC by USB and send the profile from ThorBro.</string>
+    <string name="about_last_received">Last received: %1$s</string>
+    <string name="about_pc">PC: %1$s</string>
+    <string name="about_no_name">(no name)</string>
+    <string name="about_games">Games: %1$s</string>
+    <string name="about_tailscale_name">Tailscale name</string>
+    <string name="about_add_in_moonlight">If Moonlight does not find the PC, add it there with:</string>
+    <string name="about_intro">Files, saves and the Thor\'s health, and PC games through Moonlight. For streaming this app does not stream, pair or talk to the PC itself: ThorBro on the PC sends the game list, Moonlight does the streaming.</string>
+    <string name="about_moonlight_missing">Required. Moonlight does the actual streaming. Install the official app, pair it with your PC inside Moonlight, then open the PC\'s game list in Moonlight once so it knows the game names.</string>
+    <string name="about_installed_version">%1$s: installed (version %2$s)</string>
+    <string name="about_installed">%1$s: installed</string>
+
+    <!-- Trash.kt -->
+    <string name="trash_r_gone">No longer there</string>
+    <string name="trash_r_unknown_storage">Not on a known storage</string>
+    <string name="trash_r_is_trash">It is the Trash itself</string>
+    <string name="trash_r_holds_trash">It holds the Trash</string>
+    <string name="trash_r_unusable">The Trash folder can\'t be used</string>
+    <string name="trash_r_other_fs">Not on the same file system as its Trash</string>
+    <string name="trash_r_cant_write">Can\'t write to the Trash (%1$s)</string>
+    <string name="trash_r_io">I/O error</string>
+    <string name="trash_r_origin_unknown">Its origin is unknown</string>
+    <string name="trash_r_not_inserted">Its storage is not inserted</string>
+    <string name="trash_r_invalid_origin">Invalid origin</string>
+    <string name="trash_r_link_now">%1$s is a link now</string>
+    <string name="trash_r_file_now">%1$s is a file now</string>
+    <string name="trash_r_cant_create">Can\'t create %1$s</string>
+    <string name="trash_r_not_into">Not into the Trash</string>
+    <string name="trash_r_not_folder">Not a folder</string>
+    <string name="trash_r_same_storage">Pick a folder on the same storage</string>
+    <string name="trash_r_not_in_trash_now">No longer in the Trash</string>
+    <string name="trash_r_orig_other_fs">The original folder is on another file system</string>
+    <string name="trash_p_not_inserted">%1$s: storage not inserted</string>
+    <string name="trash_p_unusable">%1$s: the Trash folder can\'t be used</string>
+    <string name="trash_p_not_in">%1$s: not in the Trash</string>
+
+    <!-- SetupBackup.kt -->
+    <string name="sb_nothing_ticked">Nothing ticked to back up.</string>
+    <string name="sb_not_backup_manifest">Not a ThorBro setup backup (no manifest.json).</string>
+    <string name="sb_broken_manifest">Broken manifest.</string>
+    <string name="sb_not_backup">Not a ThorBro setup backup: %1$s</string>
+    <string name="sb_outside">The backup points outside the shared storage: %1$s</string>
+    <string name="sb_storage_not_found">%1$s: storage not found</string>
+    <string name="sb_unsafe_path">%1$s: unsafe path</string>
+
+    <!-- SetupBackupScreen.kt -->
+    <string name="sb_label">setup backup</string>
+    <string name="sb_title">Back up your setup</string>
+    <string name="sb_folders_found">folders found · A ticks or unticks</string>
+    <string name="sb_reading">Reading …</string>
+    <string name="sb_none_found">No ES-DE or emulator settings folders found.</string>
+    <string name="sb_on">on</string>
+    <string name="sb_off">off</string>
+    <string name="sb_backups_label">backups · A restores (asks first)</string>
+    <string name="sb_no_backup">No setup backup yet.</string>
+    <string name="sb_restore_label">restore setup</string>
+    <string name="saves_restore_q_file">Restore %1$s?</string>
+    <string name="sb_reading_backup">Reading the backup …</string>
+    <string name="sb_intro">ES-DE gamelists, favorites and collections are ticked; emulator settings are not (tick the ones you want). Saves have their own backups, covers and videos are not included. The zip goes to ThorBro/SetupBackups and also restores with the PC app.</string>
+    <string name="sb_skip_suffix">" · storage not found, skipped"</string>
+    <string name="sb_preview_line">%1$s: %2$s new, %3$s changed, %4$s look the same</string>
+    <string name="sb_restore_body">Files in the backup replace files with the same name; files only on the Thor stay. First ThorBro saves what is there now, in the same folders, as another backup. Close ES-DE and the emulators first.</string>
+    <plurals name="sb_back_up_folders">
+        <item quantity="one">Back up %1$s folder</item>
+        <item quantity="other">Back up %1$s folders</item>
+    </plurals>
+
+    <!-- SetupBackupController.kt -->
+    <string name="sb_backup_failed">Backup failed</string>
+    <string name="sb_cant_read">Can\'t read this backup</string>
+    <string name="sb_restore_failed">Restore failed</string>
+    <string name="sb_n_skipped">" %1$s skipped."</string>
+    <string name="sb_restored">Restored %1$s files.%2$s The state before is in ThorBro/SetupBackups.</string>
+    <plurals name="sb_backed_up">
+        <item quantity="one">Backed up %1$s folder to ThorBro/SetupBackups/%2$s.</item>
+        <item quantity="other">Backed up %1$s folders to ThorBro/SetupBackups/%2$s.</item>
+    </plurals>
+
+    <!-- Health.kt -->
+    <string name="mood_asleep">Zzz…</string>
+    <string name="mood_busy">Working hard!</string>
+    <string name="mood_tired">I\'m tired…</string>
+    <string name="mood_stuffed">I\'m stuffed!</string>
+    <string name="mood_fit">I feel great!</string>
+    <string name="mood_no_pc">No PC connected. Plug me into your PC with USB.</string>
+    <string name="mood_cpu">My CPU is at %1$s %%. Give me a minute.</string>
+    <string name="mood_hot">I\'m at %1$s °C. Give me a minute to cool down.</string>
+    <string name="mood_battery_low">Only %1$s %% battery left. Plug me in now.</string>
+    <string name="mood_battery">Battery is at %1$s %%. Plug me in soon.</string>
+    <string name="mood_full_sd">Internal storage is %1$s %% full. Move some games to the SD card?</string>
+    <string name="mood_full">Internal storage is %1$s %% full. Clean out some games?</string>
+    <string name="mood_charging">charging up</string>
+    <string name="mood_plenty_battery">plenty of battery</string>
+    <string name="mood_plenty_room">plenty of room</string>
+    <string name="mood_nothing_heavy">nothing heavy running.</string>
+    <string name="mood_all_good">All good here.</string>
+
+    <!-- FirstRunScreen.kt -->
+    <string name="fr_title">Setup assistant</string>
+    <string name="fr_intro">Four quick steps. Nothing is required, and you can open this again from the ThorBro tab or the menu.</string>
+    <string name="fr_step1">"1  All files access"</string>
+    <string name="fr_access_ok">Allowed. ThorBro can sort files and back up saves.</string>
+    <string name="fr_access_why">ThorBro needs it to see and move your game files and to read the emulators\' save folders. It never uploads anything. The only network feature is Receive from PC, and it is off until you start it.</string>
+    <string name="fr_allow_access">Allow all files access</string>
+    <string name="fr_step2">"2  Game library"</string>
+    <string name="fr_looking">Looking …</string>
+    <string name="fr_no_library">No ES-DE ROMs folder found yet. It is the folder called ROMs at the top of internal storage or the SD card, with one folder per console in it.</string>
+    <string name="fr_game_folders">Game folders</string>
+    <string name="fr_step3">"3  Moonlight"</string>
+    <string name="fr_installed">Installed%1$s.</string>
+    <string name="fr_moonlight_missing">Moonlight plays your PC games on the Thor. It is not installed yet.</string>
+    <string name="fr_get_moonlight">Get Moonlight</string>
+    <string name="fr_step4">"4  Pair with your PC"</string>
+    <string name="fr_done">Done</string>
+    <string name="fr_found_library">"Found %1$s (%2$s) with %3$s console folders: "</string>
+    <string name="fr_pair_body">On the PC, install Sunshine and open ThorBro. In Moonlight, add your PC and enter the PIN in Sunshine\'s web page to pair. Then plug the Thor into the PC and send the stream profile from ThorBro on the PC: your games show up in the Stream tab.</string>
+
+    <!-- SetupScreen.kt -->
+    <string name="setup_tailscale">Tailscale on PC and Thor</string>
+    <string name="setup_tailscale_body">Install Tailscale on both and log in to the same account. This lets the Thor reach your PC from anywhere.</string>
+    <string name="setup_once">once</string>
+    <string name="setup_sunshine">Sunshine on the PC</string>
+    <string name="setup_sunshine_body">Install Sunshine on the PC. It is the part that streams your games.</string>
+    <string name="setup_send_profile">Send the PC profile</string>
+    <string name="setup_send_profile_body">On the PC open ThorBro, go to Stream and press Send to Thor app.</string>
+    <string name="setup_again_when">again when your games change</string>
+    <string name="setup_pair">Pair Moonlight</string>
+    <string name="setup_pair_body">Press Connect on the Stream tab. Moonlight shows a PIN. Type it in Sunshine on the PC.</string>
+    <string name="setup_title">Connect your PC in 4 steps</string>
+    <string name="setup_once_body">You only do this once. After that, Connect on the Stream tab is enough.</string>
+    <string name="setup_animations">Animations</string>
+    <string name="setup_animations_body">Turns all motion on or off: buttons and cards lifting when they get focus and sinking when you press A, thumbnails fading in, menus popping in, smooth scrolling. Off: everything appears or moves at once. Android\'s \"Remove animations\" also turns it off.</string>
+    <string name="set_on">On</string>
+    <string name="set_off">Off</string>
+
+    <!-- MainActivity.kt -->
+    <string name="main_check_needs_access">The check needs \"All files access\" (Menu → Allow all files access) before it can look.</string>
+    <string name="main_profile_rejected">Profile rejected: %1$s The previous profile was kept.</string>
+    <string name="main_profile_received">Profile received: %1$s games from %2$s.</string>
+    <string name="main_profile_not_saved">The profile was valid but could not be saved: %1$s</string>
+    <string name="main_already_home">%1$s is already on the home screen.</string>
+    <string name="main_no_browser">No browser found. Open %1$s manually.</string>
+    <string name="main_open_dev">Open Settings → System → Developer options.</string>
+    <string name="main_open_access">Open Settings → Apps → ThorBro → All files access.</string>
+    <string name="main_no_apk">ThorBro doesn\'t install apps. Open the APK from the system Files app.</string>
+    <string name="main_no_app_file">No app is known for %1$s.</string>
+    <string name="main_no_app_ext">No app is known for .%1$s files.</string>
+    <string name="main_cant_share">%1$s can\'t be shared with other apps.</string>
+    <string name="main_no_app_opens">No app on the Thor opens %1$s.</string>
+    <string name="main_license_missing">The license file is missing from this build. JetBrains Mono is licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org</string>
+
+    <!-- ImportSaveScreen.kt -->
+    <string name="imp_label">import save</string>
+    <string name="imp_other_folder">Other folder …</string>
+    <string name="imp_in_downloads">in Downloads · newest first</string>
+    <string name="imp_nothing">No .zip, .7z or folder in Downloads. Use \"Other folder\".</string>
+    <string name="imp_folder">folder</string>
+    <string name="imp_open_folder_for">Open the folder with the save for %1$s</string>
+    <string name="imp_open_hint">Open the folder that holds the save files and press X.</string>
+    <string name="imp_only_read">" It is only read: ThorBro copies it into a new backup, nothing is moved or deleted."</string>
+    <string name="imp_which_card">Which file or folder holds the card for %1$s?</string>
+    <string name="imp_which_save">Which file or folder holds the save for %1$s?</string>
+    <string name="imp_body_card">ThorBro adds it as a backup of %1$s (%2$s). Your current card is not touched: to use the imported one, choose it in the backup list and press Restore, which backs up the current card first. A card for another game or emulator will not work, so choose carefully.</string>
+    <string name="imp_body_save">ThorBro adds it as a backup of %1$s (%2$s). Your current save is not touched: to use the imported one, choose it in the backup list and press Restore, which backs up the current save first. A save for another game or emulator will not work, so choose carefully.</string>
+
+    <!-- ChooseFolderScreen.kt -->
+    <string name="cf_unknown_emu">This emulator is unknown.</string>
+    <string name="cf_where_saves">Where are the %1$s saves?</string>
+    <string name="cf_sav_hint">Open the folder with the .sav files and press X.</string>
+    <string name="cf_also_looks">" ThorBro then also looks there. It only reads this folder: nothing is moved, copied or deleted."</string>
+    <string name="cf_unknown_setting">This setting is unknown.</string>
+    <string name="cf_game_dir_hint">Open the folder your games are in and press X.</string>
+    <string name="cf_start_dir_hint">Open the folder ThorBro should start in and press X.</string>
+    <string name="cf_only_reads">" It only reads this folder: nothing is moved, copied or deleted."</string>
+    <string name="cf_label">choose folder</string>
+    <string name="cf_storages">Storages</string>
+    <string name="cf_use_this">Use this folder</string>
+    <string name="cf_cant_read">Can\'t read this folder. Press B to go back.</string>
+    <string name="cf_no_folders">No folders in here.</string>
+
+    <!-- Protection.kt -->
+    <string name="prot_storage_no_move">A storage can\'t be moved</string>
+    <string name="prot_place_invalid">The saved place is not valid</string>
+    <string name="prot_other_storage">It came from another storage</string>
+    <string name="prot_place_in_trash">The saved place is in the Trash</string>
+    <string name="prot_azahar_scan">Azahar data is not sorted</string>
+    <string name="prot_warn_android">Android/ holds the emulators\' data. Changing it can break an emulator or lose its saves and settings.</string>
+    <string name="prot_warn_thorbro">ThorBro/ holds this app\'s logs, save backups and the Trash. Changing it can lose backups or Trash items.</string>
+    <string name="prot_warn_library">This is part of your games library (ROMs, a system folder or a file next to them). Moving or deleting it can make the frontend and the emulators lose their games.</string>
+    <string name="prot_warn_azahar">This is Azahar\'s data (nand, sdmc, config …). Changing it can lose game saves or break the emulator.</string>
+
+    <!-- SaveImport.kt -->
+    <string name="imp_no_space">Not enough space to unpack %1$s</string>
+    <string name="imp_stopped">Stopped</string>
+    <string name="imp_not_archive">%1$s is not a .zip, .7z or folder</string>
+    <string name="imp_no_files">%1$s has no files</string>
+    <string name="imp_failed">Could not import %1$s</string>
+    <string name="imp_wrong_files">%1$s is one %2$s file, but %3$s has %4$s (%5$s of that type)</string>
+
+    <!-- Requirements.kt -->
+    <string name="req_text">%1$s: %2$s missing. %3$s</string>
+    <string name="req_keys">keys (prod.keys)</string>
+    <string name="req_keys_hint">Install them in the emulator or put prod.keys in %1$s/files/keys.</string>
+    <string name="req_firmware">firmware</string>
+    <string name="req_firmware_hint">Install it in the emulator (Tools, Install firmware).</string>
+    <string name="req_bios_hint">Put your PS2 BIOS file in %1$s/files/bios.</string>
+
+    <!-- SavesScreen.kt -->
+    <string name="saves_note_imported_from">imported from %1$s</string>
+
+    <!-- PickSetup.kt -->
+    <string name="pick_purpose_update">Update</string>
+    <string name="pick_purpose_dlc">DLC</string>
+    <string name="pick_purpose_mods">Mods</string>
+    <string name="pick_purpose_gamesave">Gamesave</string>
+    <string name="pick_slot_update">Update Folder</string>
+    <string name="pick_slot_dlc">DLC Folder</string>
+    <string name="pick_slot_mods">Mods Folder</string>
+    <string name="pick_slot_gamesave">Gamesave Folder</string>
+    <string name="pick_slot_gamedir">Game directory</string>
+
+    <!-- PickTarget.kt -->
+    <string name="pick_game_library">Game library</string>
+    <string name="pick_this_app">This app</string>
+    <string name="pick_r_last">Where you picked a %1$s file for %2$s last time.</string>
+    <string name="pick_r_library">%1$s library, because %2$s plays %3$s.</string>
+    <string name="pick_r_last_unknown">Where you picked a file for %1$s last time.</string>
+    <string name="pick_r_download">ThorBro doesn\'t know what %1$s plays, so it starts in Download.</string>
+    <string name="pick_r_places">Pick a place to start.</string>
+
+    <!-- PickFileScreen.kt -->
+    <string name="pick_label">ThorBro · pick a file</string>
+    <string name="pick_for">Pick a file for %1$s</string>
+    <string name="pick_title">Pick a file</string>
+    <string name="pick_places">Places</string>
+    <string name="pick_marked">Pick marked</string>
+    <string name="pick_n_marked">Pick %1$s marked</string>
+    <string name="pick_no_places">No places found.</string>
+    <string name="pick_nothing_here">Nothing to pick in here.</string>
+    <string name="pick_open_mark">Open / mark</string>
+    <string name="pick_open_pick">Open / pick</string>
+
+    <!-- PickFlowScreen.kt -->
+    <string name="pick_from_settings">%1$s · %2$s from Settings.</string>
+    <string name="pick_what_open">What should be opened?</string>
+    <string name="pick_app_asked">%1$s asked for a file.</string>
+    <string name="pick_just_browse">Just browse</string>
+    <string name="pick_just_browse_sub">Open ThorBro\'s file picker without a target</string>
+    <string name="pick_which_console">Which console?</string>
+    <string name="pick_none_set">No %1$s set</string>
+    <string name="pick_none_near">Nothing is set for %1$s · %2$s yet. The folder is often near the game directory: open that?</string>
+    <string name="pick_none_settings">Nothing is set for %1$s · %2$s yet. Set it in the Settings tab, or browse for it now.</string>
+    <string name="pick_open_game_dir">Open game directory</string>
+    <string name="pick_game_dir_from">%1$s · game directory.</string>
+    <string name="pick_open_settings">Open Settings</string>
+    <string name="pick_browse_anyway">Browse anyway</string>
+
+    <!-- LibraryDocumentsProvider.kt -->
+    <string name="provider_root_title">ThorBro · Game library</string>
+
+    <!-- EsdeInfo.kt -->
+    <string name="esde_already_there">%1$s already there</string>
+    <string name="esde_failed">%1$s failed (%2$s)</string>
+
+    <!-- GameFoldersScreen.kt -->
+    <string name="gf_esde_info">ES-DE info</string>
+    <string name="gf_create_title">Create game folders</string>
+    <string name="gf_no_games_folder">No games folder yet. Create one on the right.</string>
+    <string name="gf_new">new</string>
+    <string name="gf_has_one">has one</string>
+    <string name="gf_unknown">unknown console, left alone</string>
+    <string name="gf_new_folders_go">New console folders go into your games folder, each with its systeminfo.txt.</string>
+    <string name="gf_pick_where">No games folder yet. Pick where the ROMs folder goes; Scan then sorts into it.</string>
+    <string name="gf_ticks">A ticks or unticks a console.</string>
+    <string name="gf_exists">exists</string>
+    <string name="gf_info_body">ES-DE writes a systeminfo.txt into each console folder. Folders made by hand have none. ThorBro can add them for the consoles it knows; other folders and your games stay as they are.</string>
+    <string name="gf_nothing_write">Nothing to write</string>
+    <string name="gf_nothing_create">Nothing to create</string>
+    <plurals name="gf_write_n">
+        <item quantity="one">Write %1$s info file</item>
+        <item quantity="other">Write %1$s info files</item>
+    </plurals>
+    <plurals name="gf_create_n">
+        <item quantity="one">Create %1$s folder</item>
+        <item quantity="other">Create %1$s folders</item>
+    </plurals>
+
+    <!-- GameFoldersController.kt -->
+    <string name="gf_info_written">Info files written:</string>
+    <string name="gf_folders_ready">Folders ready:</string>
+
+    <!-- Transfer.kt -->
+    <string name="tr_copied_not_removed">Copied, but the original could not be removed</string>
+    <string name="tr_no_free_name">No free name found</string>
+    <string name="tr_unexpected_copy">Unexpected copy</string>
+    <string name="tr_cant_create_folder">Could not create the folder</string>
+    <string name="tr_cant_read_folder">Can\'t read the folder</string>
+    <string name="tr_link">%1$s: link, not copied</string>
+    <string name="tr_kept">%1$s: kept, not everything in it was moved</string>
+    <string name="tr_into_itself">Can\'t put a folder into itself</string>
+    <string name="tr_already_here">Already in this folder</string>
+    <string name="tr_fat32">A file is larger than 4 GB, which this card (FAT32) can\'t hold</string>
+    <string name="tr_needs_space">Needs %1$s, %2$s free there</string>
+
+    <!-- FileMover.kt -->
+    <string name="fm_changed_since">Changed since the scan</string>
+    <string name="fm_invalid_target">Invalid target</string>
+    <string name="fm_other_storage">Folder on another storage</string>
+    <string name="fm_no_space">No space left on the target</string>
+    <string name="fm_changed_while">Changed while copying</string>
+    <string name="fm_incomplete">Copy is incomplete (%1$s of %2$s bytes)</string>
+    <string name="fm_already_exists">Already exists there</string>
+
+    <!-- Unpacker.kt -->
+    <string name="un_cant_read">Can\'t read %1$s (damaged, or protected by a password)</string>
+    <string name="un_no_files">%1$s has no files</string>
+    <string name="trash_r_cant_create_root">Can\'t create %1$s</string>
+    <string name="un_unsafe">Unsafe path: %1$s</string>
+    <string name="un_not_supported">Not supported: %1$s</string>
+    <string name="un_failed">Could not unpack %1$s</string>
+
+    <!-- Navigation.kt -->
+    <string name="nav_thorbro">ThorBro</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- LayoutOptions.kt -->
+    <string name="density_compact">Compact</string>
+    <string name="density_normal">Normal</string>
+    <string name="density_roomy">Roomy</string>
+    <string name="tile_small">Small</string>
+    <string name="tile_medium">Medium</string>
+    <string name="tile_large">Large</string>
+
+    <!-- Header.kt -->
+    <string name="hdr_asleep">ThorBro is asleep</string>
+    <string name="hdr_awake">ThorBro is awake</string>
+    <string name="hdr_no_pc">No PC</string>
+    <string name="hdr_pc_unknown">PC unknown</string>
+
+    <!-- SubScreens.kt -->
+    <string name="sub_wrong">something went wrong</string>
+    <string name="sub_no_moonlight">Could not start Moonlight</string>
+    <string name="sub_font_license">JetBrains Mono font license</string>
+
+    <!-- MenuOverlay.kt -->
+    <string name="menu_label">menu</string>
+    <string name="menu_setup">Setup</string>
+    <string name="menu_about">About</string>
+    <string name="menu_how">How it works</string>
+
+    <!-- PicturePreview.kt -->
+    <string name="pic_loading">Loading …</string>
+
+    <!-- ReceiveController.kt -->
+    <string name="rcv_received">Received %1$s.</string>
+    <string name="rcv_cant_start">Can\'t start receiving: %1$s</string>
+    <string name="rcv_not_announced">Not announced on the network (code %1$s). Enter the address on the PC.</string>
+
+    <!-- MoonlightLauncher.kt -->
+    <string name="ml_not_allowed">Android did not allow starting Moonlight. Details: %1$s</string>
+    <string name="ml_not_started">Moonlight could not be started. Install the official Moonlight app (com.limelight) and open it once. Details: %1$s</string>
+
+    <!-- DownloadWatchJob.kt -->
+    <string name="watch_channel">New downloads</string>
+
+    <!-- UpdateInfo.kt -->
+    <string name="upd_installed">Installed: version %1$s</string>
+    <string name="upd_unknown">unknown</string>
+    <string name="upd_latest">Latest release</string>
+    <string name="upd_body">This app never checks for updates itself. ThorBro on the PC tells you when a new version is out. Install it with adb or open the downloaded APK on the Thor. Your settings, profile and save backups stay.</string>
+
+    <!-- GridTitles.kt -->
+    <string name="grid_titles_never">Never</string>
+    <string name="grid_titles_focused">Focused tile only</string>
+    <string name="grid_titles_always">Always</string>
+
+    <!-- MoveHistory.kt -->
+    <string name="mh_scan">Scan</string>
+    <string name="mh_move">Move</string>
+    <string name="mh_copy">Copy</string>
+    <string name="mh_title_scan">%1$s of %2$s: %3$s</string>
+    <string name="mh_title_to">%1$s to %2$s: %3$s</string>
+    <string name="mh_a_folder">a folder</string>
+
+    <!-- Marks.kt -->
+    <string name="marks_selected">%1$s selected · %2$s</string>
+    <string name="marks_not_shown">" · %1$s not shown"</string>
+
+    <!-- DownloadWatch.kt -->
+    <plurals name="watch_message">
+        <item quantity="one">%1$s new game in %2$s. Sort it now?</item>
+        <item quantity="other">%1$s new games in %2$s. Sort them now?</item>
+    </plurals>
+
+    <!-- Renames.kt -->
+    <string name="ren_enter">Enter a name</string>
+    <string name="ren_invalid">Not a valid name</string>
+    <string name="ren_slash">A name can\'t contain /</string>
+    <string name="ren_too_long">The name is too long</string>
+
+    <!-- GameShortcuts.kt -->
+    <string name="sc_game_on">%1$s on %2$s</string>
+    <string name="sc_game">Game</string>
+
+    <!-- GameShortcutPinner.kt -->
+    <string name="sc_unsupported">This launcher does not support shortcuts from apps.</string>
+    <string name="sc_not_accepted">The launcher did not accept the shortcut.</string>
+    <string name="sc_not_allowed">Android did not allow the shortcut right now. Try again.</string>
+
+    <!-- SaveSpec.kt -->
+    <string name="spec_card_empty">empty</string>
+    <string name="spec_card_unreadable">can\'t read this card</string>
+
+    <!-- YuzuNand.kt -->
+    <string name="yuzu_profiles">%1$s: couldn\'t read profiles.dat, so the saves of every user folder are shown.</string>
+
+    <!-- MoveLog.kt -->
+    <string name="ml_stopped">%1$s: stopped</string>
+    <string name="ml_folder_kept">%1$s: folder kept (not empty)</string>
+    <string name="ml_unpacked_kept">%1$s: unpacked files kept (could not go to the Trash)</string>
+
+    <!-- EmulatorRunning.kt -->
+    <string name="run_open">%1$s looks like it is open right now. Close it completely first, or it may write its old save back.</string>
+    <string name="run_recent">%1$s was open a few minutes ago and may still be running in the background. Swipe it away in recent apps first.</string>
+
+    <!-- SaveFinder.kt -->
+    <string name="finder_twice">%1$s: %2$s is in %3$s and in %4$s; only the first one is shown.</string>
+
+    <!-- AppOpener.kt -->
+    <string name="app_not_installed">%1$s is not installed</string>
+    <string name="app_not_allowed">Android did not allow opening %1$s. Details: %2$s</string>
+
+    <!-- FilesBrowser.kt -->
+    <string name="files_empty_trash_short">Empty trash</string>
+
+    <!-- CustomTheme.kt -->
+    <string name="color_warn_text_bg">Text on the background is hard to read.</string>
+    <string name="color_warn_text_cards">Text on cards is hard to read.</string>
+    <string name="color_warn_accent">The accent hardly stands out from the background.</string>
+    <string name="color_background">Background</string>
+    <string name="color_cards">Cards</string>
+    <string name="color_text">Text</string>
+    <string name="color_accent">Accent</string>
+    <string name="color_main_action">Main action</string>
+
+    <!-- SettingsScreen.kt -->
+    <string name="theme_high_contrast">High contrast</string>
+
+    <!-- SavesScreen.kt -->
+    <string name="saves_restore_short">Restore</string>
 </resources>

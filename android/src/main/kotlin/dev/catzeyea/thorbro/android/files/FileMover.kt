@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -39,7 +41,7 @@ class FileMover(private val cancelled: () -> Boolean = { false }, private val sa
     companion object {
         const val COPY_SUFFIX = ".thorbro-copy"
         const val RENAME_SUFFIX = ".thorbro-rename"
-        const val ALREADY_EXISTS = "Already exists there"
+        val ALREADY_EXISTS: String get() = L10n.s(R.string.fm_already_exists)
         private const val BUFFER = 1 shl 20
     }
 
@@ -70,13 +72,13 @@ class FileMover(private val cancelled: () -> Boolean = { false }, private val sa
         progress: (Long) -> Unit = {},
     ): MoveOutcome {
         val isDir = source.isDirectory
-        if (!isDir && !source.isFile) return MoveOutcome.Skipped(source, "No longer there")
+        if (!isDir && !source.isFile) return MoveOutcome.Skipped(source, L10n.s(R.string.trash_r_gone))
         if (expectedSize != null && source.length() != expectedSize ||
             expectedModified != null && source.lastModified() != expectedModified
         ) {
-            return MoveOutcome.Skipped(source, "Changed since the scan")
+            return MoveOutcome.Skipped(source, L10n.s(R.string.fm_changed_since))
         }
-        val targetDir = target.parentFile ?: return MoveOutcome.Failed(source, "Invalid target")
+        val targetDir = target.parentFile ?: return MoveOutcome.Failed(source, L10n.s(R.string.fm_invalid_target))
         if (target.exists()) return MoveOutcome.Skipped(source, ALREADY_EXISTS)
         return try {
             Files.createDirectories(targetDir.toPath())
@@ -85,7 +87,7 @@ class FileMover(private val cancelled: () -> Boolean = { false }, private val sa
                 Files.move(source.toPath(), target.toPath())
                 MoveOutcome.Moved(source, target, copied = false)
             } else if (isDir) {
-                MoveOutcome.Skipped(source, "Folder on another storage")
+                MoveOutcome.Skipped(source, L10n.s(R.string.fm_other_storage))
             } else {
                 copyChecked(source, target, progress)
                 // The checked copy exists now; if the original can't be removed, report it as a copy.
@@ -103,8 +105,8 @@ class FileMover(private val cancelled: () -> Boolean = { false }, private val sa
 
     /** Copies the file [source] to exactly [target] (copy, check, rename); the source stays. Never overwrites. */
     fun copyTo(source: File, target: File, progress: (Long) -> Unit = {}): MoveOutcome {
-        if (!source.isFile) return MoveOutcome.Skipped(source, "No longer there")
-        val targetDir = target.parentFile ?: return MoveOutcome.Failed(source, "Invalid target")
+        if (!source.isFile) return MoveOutcome.Skipped(source, L10n.s(R.string.trash_r_gone))
+        val targetDir = target.parentFile ?: return MoveOutcome.Failed(source, L10n.s(R.string.fm_invalid_target))
         if (target.exists()) return MoveOutcome.Skipped(source, ALREADY_EXISTS)
         return try {
             Files.createDirectories(targetDir.toPath())
@@ -121,7 +123,7 @@ class FileMover(private val cancelled: () -> Boolean = { false }, private val sa
 
     private fun reasonOf(e: IOException): String {
         val message = e.message ?: e.javaClass.simpleName
-        return if ("ENOSPC" in message || "No space left" in message) "No space left on the target" else message
+        return if ("ENOSPC" in message || "No space left" in message) L10n.s(R.string.fm_no_space) else message
     }
 
     /**
@@ -151,8 +153,8 @@ class FileMover(private val cancelled: () -> Boolean = { false }, private val sa
                     output.fd.sync()
                 }
             }
-            if (source.length() != sizeBefore) throw IOException("Changed while copying")
-            if (temp.length() != copied) throw IOException("Copy is incomplete (${temp.length()} of $copied bytes)")
+            if (source.length() != sizeBefore) throw IOException(L10n.s(R.string.fm_changed_while))
+            if (temp.length() != copied) throw IOException(L10n.s(R.string.fm_incomplete, temp.length(), copied))
             Files.move(temp.toPath(), target.toPath())
         } catch (e: IOException) {
             temp.delete()

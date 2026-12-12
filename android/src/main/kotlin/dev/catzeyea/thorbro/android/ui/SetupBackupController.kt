@@ -5,13 +5,15 @@ import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.device.Storages
 import dev.catzeyea.thorbro.android.saves.SetupBackup
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * State of "Back up setup" (issue #54, [SetupBackup]): the folders that could go into a backup (ES-DE
@@ -64,8 +66,8 @@ class SetupBackupController(
         scope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { SetupBackup.backup(chosen, internal, backupDir, version()) } }
             busy = false
-            result.onSuccess { notify("Backed up ${chosen.size} ${if (chosen.size == 1) "folder" else "folders"} to ThorBro/SetupBackups/${it.name}.", false) }
-                .onFailure { notify(it.message ?: "Backup failed", true) }
+            result.onSuccess { notify(L10n.p(R.plurals.sb_backed_up, chosen.size, chosen.size, it.name), false) }
+                .onFailure { notify(it.message ?: L10n.s(R.string.sb_backup_failed), true) }
             refresh()
         }
     }
@@ -76,7 +78,7 @@ class SetupBackupController(
         previewError = null
         scope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { SetupBackup.preview(file, internal) } }
-            result.onSuccess { preview = file to it }.onFailure { previewError = it.message ?: "Can't read this backup" }
+            result.onSuccess { preview = file to it }.onFailure { previewError = it.message ?: L10n.s(R.string.sb_cant_read) }
         }
     }
 
@@ -87,9 +89,9 @@ class SetupBackupController(
             val result = withContext(Dispatchers.IO) { runCatching { SetupBackup.restore(file, internal, backupDir, version()) } }
             busy = false
             result.onSuccess {
-                val extra = if (it.skipped.isEmpty()) "" else " ${it.skipped.size} skipped."
-                notify("Restored ${it.written} files.$extra The state before is in ThorBro/SetupBackups.", it.skipped.isNotEmpty())
-            }.onFailure { notify(it.message ?: "Restore failed", true) }
+                val extra = if (it.skipped.isEmpty()) "" else L10n.s(R.string.sb_n_skipped, it.skipped.size)
+                notify(L10n.s(R.string.sb_restored, it.written, extra), it.skipped.isNotEmpty())
+            }.onFailure { notify(it.message ?: L10n.s(R.string.sb_restore_failed), true) }
             refresh()
         }
     }

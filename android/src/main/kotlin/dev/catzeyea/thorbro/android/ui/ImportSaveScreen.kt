@@ -17,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.saves.SaveImport
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
@@ -30,9 +32,9 @@ import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * "Import save from archive or folder" (issue #70): lists the archives (.zip, .7z) and folders in
@@ -46,14 +48,14 @@ fun ImportSaveScreen(saveKey: String, saves: SavesController, entry: FocusReques
     val save = saves.byKey(saveKey)
     if (save == null) {
         Column(Modifier.fillMaxSize().padding(bottom = 6.du), verticalArrangement = Arrangement.spacedBy(18.du)) {
-            Text("This save is gone.", style = ThorType.cardTitle())
-            ThorButton("Close", actions.onCloseSubScreen, Modifier.focusRequester(entry))
+            Text(L10n.s(R.string.saves_gone), style = ThorType.cardTitle())
+            ThorButton(L10n.s(R.string.hint_close), actions.onCloseSubScreen, Modifier.focusRequester(entry))
         }
         return
     }
     val download = remember { File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS) }
     val candidates by produceState<List<File>?>(null) { value = withContext(Dispatchers.IO) { SaveImport.candidates(download) } }
-    val what = if (save.emulator.noun == SaveNoun.Card) "card" else "save"
+    val isCard = save.emulator.noun == SaveNoun.Card
     Column(Modifier.fillMaxSize().padding(bottom = 6.du), verticalArrangement = Arrangement.spacedBy(18.du)) {
         Column(
             Modifier
@@ -62,16 +64,14 @@ fun ImportSaveScreen(saveKey: String, saves: SavesController, entry: FocusReques
                 .padding(horizontal = 28.du, vertical = 20.du),
             verticalArrangement = Arrangement.spacedBy(10.du),
         ) {
-            Text("import save", style = ThorType.label())
-            Text("Which file or folder holds the $what for ${save.name}?", style = ThorType.cardTitle())
+            Text(L10n.s(R.string.imp_label), style = ThorType.label())
+            Text(L10n.s(if (isCard) R.string.imp_which_card else R.string.imp_which_save, save.name), style = ThorType.cardTitle())
             Text(
-                "ThorBro adds it as a backup of ${save.name} (${save.emulator.label}). Your current $what is not touched: " +
-                    "to use the imported one, choose it in the backup list and press Restore, which backs up the current $what first. " +
-                    "A $what for another game or emulator will not work, so choose carefully.",
+                L10n.s(if (isCard) R.string.imp_body_card else R.string.imp_body_save, save.name, save.emulator.label),
                 style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
             )
             ThorButton(
-                "Other folder …",
+                L10n.s(R.string.imp_other_folder),
                 { actions.onOpenSubScreen(SubScreen.ImportSaveFolder(saveKey)) },
                 kind = ButtonKind.Secondary,
                 fontSize = 16,
@@ -80,12 +80,12 @@ fun ImportSaveScreen(saveKey: String, saves: SavesController, entry: FocusReques
         Column(
             Modifier.weight(1f).fillMaxWidth().panel(ThorShapes.GamesList, shadow = ThorShapes.PcCardShadow).padding(horizontal = 18.du, vertical = 18.du),
         ) {
-            Text("in Downloads · newest first", style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
+            Text(L10n.s(R.string.imp_in_downloads), style = ThorType.label(), modifier = Modifier.padding(start = 10.du, bottom = 4.du))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(ThorDimens.ScrollBleed), verticalArrangement = Arrangement.spacedBy(4.du)) {
                 val list = candidates
                 when {
-                    list == null -> Text("Reading …", style = ThorType.body(), modifier = Modifier.padding(10.du))
-                    list.isEmpty() -> Text("No .zip, .7z or folder in Downloads. Use \"Other folder\".", style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    list == null -> Text(L10n.s(R.string.sb_reading), style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    list.isEmpty() -> Text(L10n.s(R.string.imp_nothing), style = ThorType.body(), modifier = Modifier.padding(10.du))
                 }
                 list.orEmpty().forEachIndexed { index, file ->
                     ListRow(
@@ -94,7 +94,7 @@ fun ImportSaveScreen(saveKey: String, saves: SavesController, entry: FocusReques
                             actions.onCloseSubScreen()
                             saves.importSave(save, file)
                         },
-                        subtitle = if (file.isDirectory) "folder" else FileNames.human(file.length()),
+                        subtitle = if (file.isDirectory) L10n.s(R.string.imp_folder) else FileNames.human(file.length()),
                         titleSize = 18,
                         modifier = if (index == 0) Modifier.focusRequester(entry) else Modifier,
                     )
@@ -113,15 +113,15 @@ fun ImportSaveFolderScreen(saveKey: String, saves: SavesController, entry: Focus
     if (save == null) {
         OnControllerKeys { false }
         Column(Modifier.fillMaxSize().padding(bottom = 6.du), verticalArrangement = Arrangement.spacedBy(18.du)) {
-            Text("This save is gone.", style = ThorType.cardTitle())
-            ThorButton("Close", actions.onCloseSubScreen, Modifier.focusRequester(entry))
+            Text(L10n.s(R.string.saves_gone), style = ThorType.cardTitle())
+            ThorButton(L10n.s(R.string.hint_close), actions.onCloseSubScreen, Modifier.focusRequester(entry))
         }
         return
     }
     FolderBrowser(
-        heading = "Open the folder with the save for ${save.name}",
-        hint = "Open the folder that holds the save files and press X.",
-        note = " It is only read: ThorBro copies it into a new backup, nothing is moved or deleted.",
+        heading = L10n.s(R.string.imp_open_folder_for, save.name),
+        hint = L10n.s(R.string.imp_open_hint),
+        note = L10n.s(R.string.imp_only_read),
         dir = saves.chooserDir,
         onDirChange = { saves.chooserDir = it },
         entry = entry,

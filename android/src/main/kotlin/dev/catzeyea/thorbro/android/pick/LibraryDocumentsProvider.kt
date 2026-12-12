@@ -8,6 +8,7 @@ import android.provider.DocumentsContract.Document
 import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import android.webkit.MimeTypeMap
+import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.device.Storages
 import dev.catzeyea.thorbro.android.files.FileNames
@@ -78,7 +79,8 @@ class LibraryDocumentsProvider : DocumentsProvider() {
                 // LOCAL_ONLY: the files are on the device, so apps that ask for local files see it too.
                 add(Root.COLUMN_FLAGS, Root.FLAG_SUPPORTS_IS_CHILD or Root.FLAG_LOCAL_ONLY)
                 add(Root.COLUMN_ICON, R.mipmap.ic_launcher)
-                add(Root.COLUMN_TITLE, "ThorBro · Game library")
+                // The provider can start before ThorBroApplication.onCreate, so it asks its own context (issue #56).
+                add(Root.COLUMN_TITLE, context?.getString(R.string.provider_root_title) ?: "ThorBro · Game library")
                 add(Root.COLUMN_SUMMARY, label)
                 add(Root.COLUMN_DOCUMENT_ID, path)
                 add(Root.COLUMN_AVAILABLE_BYTES, roms.usableSpace)

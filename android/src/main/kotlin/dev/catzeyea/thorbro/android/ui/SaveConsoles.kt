@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.ui
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.Emulators
 import dev.catzeyea.thorbro.android.saves.SaveEntry
@@ -11,7 +13,7 @@ import dev.catzeyea.thorbro.android.saves.SaveEntry
  * ([EmulatorSpec.system]) that belong to it. [Other] takes every system none of the others has; its
  * card is only shown when an installed emulator belongs to it.
  */
-enum class Console(val label: String, val systems: Set<String>) {
+enum class Console(private val name0: String, val systems: Set<String>) {
     Switch("Switch", setOf("switch")),
     Vita("PS Vita", setOf("psvita")),
     Ds("Nintendo DS", setOf("nds")),
@@ -20,6 +22,9 @@ enum class Console(val label: String, val systems: Set<String>) {
     Ps2("PS2", setOf("ps2")),
     WiiU("Wii U", setOf("wiiu")),
     Other("Other", emptySet());
+
+    /** The card title; only "Other" is translated, the rest are console names (issue #56). */
+    val label: String get() = if (this == Other) L10n.s(R.string.console_other) else name0
 
     companion object {
         fun forSystem(system: String): Console = entries.firstOrNull { system in it.systems } ?: Other
@@ -62,12 +67,12 @@ data class ConsoleSaves(val console: Console, val groups: List<EmulatorSaves>, v
     /** The status line of the card. */
     val status: String
         get() = when (state) {
-            ConsoleState.ComingLater -> "coming later"
-            ConsoleState.NotInstalled -> "no emulator installed"
+            ConsoleState.ComingLater -> L10n.s(R.string.console_coming_later)
+            ConsoleState.NotInstalled -> L10n.s(R.string.console_no_emulator)
             ConsoleState.Ready -> when {
-                total > 0 -> "$backedUp of $total backed up"
-                groups.any { it.missing } -> "save location not found"
-                else -> "no saves yet"
+                total > 0 -> L10n.s(R.string.console_backed_up_of, backedUp, total)
+                groups.any { it.missing } -> L10n.s(R.string.saves_location_not_found)
+                else -> L10n.s(R.string.console_no_saves)
             }
         }
 }

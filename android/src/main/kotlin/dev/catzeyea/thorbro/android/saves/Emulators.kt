@@ -1,10 +1,12 @@
 package dev.catzeyea.thorbro.android.saves
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
+
 /** The emulators whose saves ThorBro knows. Only installed ones show up, in this order. */
 object Emulators {
 
-    const val PEANUTS_NOTE = "Restore isn't available for Peanuts yet: Peanuts keeps a second copy of each save " +
-        "(.work), and writing a save back hasn't been tested. Back up works."
+    val PEANUTS_NOTE: String get() = L10n.s(R.string.emu_peanuts_note)
 
     /** Also listed under <queries> in AndroidManifest.xml (see [EmulatorSpec.askPackageManager]). */
     const val MELONDS_PACKAGE = "me.magnum.melonds"
@@ -18,21 +20,21 @@ object Emulators {
 
     const val CEMU_PACKAGE = "info.cemu.cemu"
 
-    const val PS2_RESTORE_WARNING = "A memory card holds the saves of all games on it. Restore replaces all of them."
+    val PS2_RESTORE_WARNING: String get() = L10n.s(R.string.emu_ps2_restore_warning)
 
     /**
      * The emulator keeps the card file open while a game runs. A restore puts a new file in its place,
      * so an emulator that still runs would go on writing into the old one, and that progress is lost.
      */
-    const val PS2_CLOSE_NOTE = "Close NetherSX2 completely before you restore (also swipe it away in recent apps). " +
-        "While it runs, it keeps the card open and goes on writing into the old card."
+    val PS2_CLOSE_NOTE: String get() = L10n.s(R.string.emu_ps2_close_note)
 
     private val SWITCH_SAVES = UnitRule.FolderPerId(IdRule.SwitchTitleId)
 
     private fun yuzuFork(packageName: String, label: String) =
         EmulatorSpec(packageName, label, "switch", RootRule.YuzuNand, SWITCH_SAVES, NameRule.SwitchTitleIdInRomName)
 
-    val ALL: List<EmulatorSpec> = listOf(
+    /** Built on each access, so the notes follow the current language (issue #56). */
+    val ALL: List<EmulatorSpec> get() = listOf(
         yuzuFork("dev.eden.eden_emulator", "Eden"),
         yuzuFork("dev.igawa6.edenduo", "Eden Duo"),
         yuzuFork("org.citron.citron_emu", "Citron"),
@@ -65,7 +67,7 @@ object Emulators {
             AZAHAR_PACKAGE, "Azahar", "n3ds",
             RootRule.AzaharUser, UnitRule.FolderPerId(IdRule.N3dsTitleId, inner = "data"), NameRule.N3dsRomHeader,
             askPackageManager = true,
-            chooseFolderHint = "Open Azahar's user folder (the one with nand and sdmc in it) and press X.",
+            chooseFolderHint = L10n.s(R.string.emu_azahar_hint),
         ),
         // Dolphin, Wii only: files/Wii/title/<00010000|00010001>/<id>/data. GameCube memory cards come later.
         EmulatorSpec(

@@ -8,6 +8,8 @@ import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
@@ -39,12 +41,12 @@ class ReceiveController(private val context: Context, private val appVersion: ()
             received += name
             val current = state
             if (current != null) state = current.copy(received = received.takeLast(5))
-            notify("Received $name.", false)
+            notify(L10n.s(R.string.rcv_received, name), false)
         })
         val port = try {
             s.start()
         } catch (e: Exception) {
-            notify("Can't start receiving: ${e.message}", true)
+            notify(L10n.s(R.string.rcv_cant_start, e.message), true)
             return
         }
         server = s
@@ -72,7 +74,7 @@ class ReceiveController(private val context: Context, private val appVersion: ()
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {}
             override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-                notify("Not announced on the network (code $errorCode). Enter the address on the PC.", false)
+                notify(L10n.s(R.string.rcv_not_announced, errorCode), false)
             }
             override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) {}
             override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}

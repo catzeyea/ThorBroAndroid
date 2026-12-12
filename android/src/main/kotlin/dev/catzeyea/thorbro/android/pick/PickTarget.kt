@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.pick
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.files.GameLibrary
 import dev.catzeyea.thorbro.android.files.KnownSystems
@@ -92,7 +94,7 @@ object PickTarget {
                 for (folder in library.foldersFor(system)) add(name, "${library.label} · ROMs/$folder", File(library.path, folder))
             }
         }
-        for (library in libraries) add("Game library", "${library.label} · ROMs", library.path)
+        for (library in libraries) add(L10n.s(R.string.pick_game_library), "${library.label} · ROMs", library.path)
         if (download != null) add("Download", download.path, download)
         for (storage in storages) add(storage.label, storage.root.path, storage.root)
         return result
@@ -110,13 +112,13 @@ object PickTarget {
 
     /** One line for the header that says why the picker opened here. */
     fun reasonText(reason: Reason, systemName: String?, appLabel: String?): String {
-        val app = appLabel ?: "This app"
+        val app = appLabel ?: L10n.s(R.string.pick_this_app)
         return when (reason) {
-            Reason.LastPick -> "Where you picked a $systemName file for $app last time."
-            Reason.Library -> "$systemName library, because $app plays $systemName."
-            Reason.LastPickUnknownSystem -> "Where you picked a file for $app last time."
-            Reason.Download -> "ThorBro doesn't know what $app plays, so it starts in Download."
-            Reason.Places -> "Pick a place to start."
+            Reason.LastPick -> L10n.s(R.string.pick_r_last, systemName, app)
+            Reason.Library -> L10n.s(R.string.pick_r_library, systemName, app, systemName)
+            Reason.LastPickUnknownSystem -> L10n.s(R.string.pick_r_last_unknown, app)
+            Reason.Download -> L10n.s(R.string.pick_r_download, app)
+            Reason.Places -> L10n.s(R.string.pick_r_places)
         }
     }
 }

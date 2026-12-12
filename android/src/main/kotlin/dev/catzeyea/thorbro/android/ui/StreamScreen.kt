@@ -25,6 +25,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.InfoRow
 import dev.catzeyea.thorbro.android.ui.components.StatusChip
@@ -79,27 +81,27 @@ private fun PcCard(overview: StreamOverview, importMessage: ImportMessage?, entr
             .padding(horizontal = 22.du, vertical = 22.du),
         verticalArrangement = Arrangement.spacedBy(12.du),
     ) {
-        Text("your pc", style = ThorType.label())
+        Text(L10n.s(R.string.stream_your_pc), style = ThorType.label())
         when (overview) {
             StreamOverview.NoProfile -> {
-                Text("No PC profile yet. Open Setup.", style = ThorType.cardTitle())
-                Text("Follow the steps in Setup, then press Send to Thor app on the PC.", style = ThorType.body())
+                Text(L10n.s(R.string.stream_no_profile), style = ThorType.cardTitle())
+                Text(L10n.s(R.string.stream_no_profile_body), style = ThorType.body())
                 ImportError(importMessage)
                 // The Setup hint: gets the first focus while there is no profile.
-                ThorButton("Open Setup", onOpenSetup, Modifier.focusRequester(entry))
+                ThorButton(L10n.s(R.string.stream_open_setup), onOpenSetup, Modifier.focusRequester(entry))
             }
             is StreamOverview.Ready -> {
                 Text(overview.pcName, style = ThorType.bigTitle())
-                StatusChip("✓ profile received")
+                StatusChip(L10n.s(R.string.stream_profile_received))
                 ImportError(importMessage)
                 Column(Modifier.padding(top = 8.du), verticalArrangement = Arrangement.spacedBy(10.du)) {
-                    InfoRow("Tailscale address", overview.tailscaleAddress ?: "not in profile")
-                    InfoRow("Home network", overview.homeAddress ?: "not in profile", divider = false)
+                    InfoRow(L10n.s(R.string.stream_tailscale_address), overview.tailscaleAddress ?: L10n.s(R.string.stream_not_in_profile))
+                    InfoRow(L10n.s(R.string.stream_home_network), overview.homeAddress ?: L10n.s(R.string.stream_not_in_profile), divider = false)
                 }
             }
         }
         Spacer(Modifier.weight(1f))
-        Text("Wrong PC or old list? Press Send to Thor app on the PC again.", style = ThorType.small())
+        Text(L10n.s(R.string.stream_wrong_pc), style = ThorType.small())
     }
 }
 
@@ -123,11 +125,11 @@ private fun TailscaleStep(tailscaleInstalled: Boolean, onOpen: () -> Unit) {
     ) {
         StepNumber(1, ThorColors.Sage, diameter = 46, fontSize = 22)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.du)) {
-            Text("Turn on Tailscale", style = ThorType.style(21, FontWeight.Bold))
-            Text("Skip this if you are at home on the same Wi-Fi.", style = ThorType.style(15, color = ThorColors.Body))
+            Text(L10n.s(R.string.stream_turn_on_tailscale), style = ThorType.style(21, FontWeight.Bold))
+            Text(L10n.s(R.string.stream_skip_tailscale), style = ThorType.style(15, color = ThorColors.Body))
             if (!tailscaleInstalled) NotInstalled("Tailscale")
         }
-        ThorButton("Open Tailscale", onOpen, fontSize = 17)
+        ThorButton(L10n.s(R.string.stream_open_tailscale), onOpen, fontSize = 17)
     }
 }
 
@@ -158,21 +160,21 @@ private fun ConnectStep(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.du)) {
             StepNumber(2, ThorColors.Orange, diameter = 46, fontSize = 22)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.du)) {
-                Text("Connect to your PC", style = ThorType.style(25, FontWeight.Bold))
-                Text("Starts Moonlight and takes you straight into your PC.", style = ThorType.style(15, color = ThorColors.Body))
+                Text(L10n.s(R.string.stream_connect_title), style = ThorType.style(25, FontWeight.Bold))
+                Text(L10n.s(R.string.stream_connect_body), style = ThorType.style(15, color = ThorColors.Body))
                 if (!state.moonlight.installed) NotInstalled("Moonlight")
                 if (overview is StreamOverview.NoProfile) {
-                    Text("Needs a PC profile first, see Setup.", style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange))
+                    Text(L10n.s(R.string.stream_needs_profile), style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange))
                 }
             }
             if (overview is StreamOverview.Ready) {
                 val desktop = (overview.connect as? ConnectAction.StartApp)?.appName
-                ThorButton("Connect to PC", actions.onConnect, (if (desktop != null) Modifier.shortcutFor(desktop) else Modifier).focusRequester(entry), kind = ButtonKind.Main, fontSize = 21)
+                ThorButton(L10n.s(R.string.stream_connect), actions.onConnect, (if (desktop != null) Modifier.shortcutFor(desktop) else Modifier).focusRequester(entry), kind = ButtonKind.Main, fontSize = 21)
             }
         }
         when (val games = StreamModel.games(state.storedProfile)) {
             is GamesContent.Games -> {
-                Text("or start a game directly · X puts it on the home screen", style = ThorType.label())
+                Text(L10n.s(R.string.stream_or_game), style = ThorType.label())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.du), verticalArrangement = Arrangement.spacedBy(10.du)) {
                     games.games.forEach { game ->
                         ThorButton(game, { actions.onLaunchGame(game) }, Modifier.shortcutFor(game), kind = ButtonKind.Secondary, fontSize = 17)
@@ -180,19 +182,19 @@ private fun ConnectStep(
                 }
             }
             is GamesContent.NoGames -> Text(
-                "No games from ${games.pcName}. Add them in Sunshine on the PC, then press Send to Thor app in ThorBro again.",
+                L10n.s(R.string.stream_no_games, games.pcName),
                 style = ThorType.small(),
             )
             GamesContent.NoProfile -> Unit
         }
-        ThorButton("Open Moonlight only", actions.onOpenMoonlight, kind = ButtonKind.Small, fontSize = 15)
+        ThorButton(L10n.s(R.string.stream_open_moonlight_only), actions.onOpenMoonlight, kind = ButtonKind.Small, fontSize = 15)
     }
 }
 
 @Composable
 private fun NotInstalled(appName: String) {
     Text(
-        "$appName is not installed on this Thor. Download links: menu (Y) → About.",
+        L10n.s(R.string.stream_not_installed, appName),
         style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Danger, lineHeight = 1.4f),
     )
 }

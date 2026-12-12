@@ -12,6 +12,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Environment
+import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.MainActivity
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.device.Storages
@@ -85,7 +86,7 @@ class DownloadWatchJob : JobService() {
         private fun notify(context: Context, folder: File, count: Int) {
             val manager = context.getSystemService(NotificationManager::class.java)
             if (!manager.areNotificationsEnabled()) return
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "New downloads", NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, L10n.s(R.string.watch_channel), NotificationManager.IMPORTANCE_DEFAULT))
             val open = Intent(context, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_SCAN_FOLDER, folder.path)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)

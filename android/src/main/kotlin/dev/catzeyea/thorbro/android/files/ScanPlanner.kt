@@ -1,26 +1,31 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import java.io.File
 
 /** Where a scanned file ends up in the preview. */
-enum class ScanGroup(val title: String) {
+enum class ScanGroup(private val titleId: Int) {
     /** Switch files without a title ID: the user answers game, update or DLC (one question per game). */
-    Ask("Switch: game, update or DLC?"),
-    Games("Games"),
-    Updates("Updates"),
-    Dlc("DLC"),
+    Ask(R.string.scan_group_ask),
+    Games(R.string.scan_group_games),
+    Updates(R.string.scan_group_updates),
+    Dlc(R.string.scan_group_dlc),
 
     /** Recognized, and already in the folder it belongs in: nothing to do. */
-    InPlace("Already in place"),
+    InPlace(R.string.scan_group_in_place),
 
     /** Mods and patches (ROM patches, Switch exefs patches): nothing moves, except a `.pchtxt` into the Mods folder set in Settings. */
-    Mods("Mods & patches"),
+    Mods(R.string.scan_group_mods),
 
     /** Unclear: stays where it is, nothing is moved. */
-    Review("Unclear"),
+    Review(R.string.scan_group_review),
 
     /** Not finished downloading (or still growing): ignored this time. */
-    Skipped("Still downloading"),
+    Skipped(R.string.scan_group_skipped),
+    ;
+
+    val title: String get() = L10n.s(titleId)
 }
 
 data class ScanItem(
@@ -168,13 +173,13 @@ object ScanPlanner {
         targets: ScanTargets,
     ): List<ScanItem> {
         fun review(reason: String) = listOf(ScanItem(dir, 0L, dir.lastModified(), ScanGroup.Review, null, reason))
-        if (dir.name.lowercase() in NEVER_ENTERED) return review("Folder: not looked into")
+        if (dir.name.lowercase() in NEVER_ENTERED) return review(L10n.s(R.string.scan_r_folder_not_looked))
         if (library != null && (FileNames.isInside(dir, library.path) || FileNames.isInside(library.path, dir))) {
-            return review("Game library folder: not looked into")
+            return review(L10n.s(R.string.scan_r_library_folder))
         }
         val children = entriesOf(dir)
-        if (children.isEmpty()) return review("Folder is empty")
-        if (children.size > MAX_FOLDER_ENTRIES) return review("Folder with more than $MAX_FOLDER_ENTRIES entries: not looked into")
+        if (children.isEmpty()) return review(L10n.s(R.string.scan_r_folder_empty))
+        if (children.size > MAX_FOLDER_ENTRIES) return review(L10n.s(R.string.scan_r_folder_too_big, MAX_FOLDER_ENTRIES))
 
         val files = children.filter { !it.isDirectory }.map { planOne(it, library, now, stillGrowing, targets) }
         val folders = children.filter { it.isDirectory }
@@ -185,12 +190,12 @@ object ScanPlanner {
             files.all { it.target == target && it.group == first.group && it.onByDefault && !it.extract } &&
             sameStorage(dir, target)
         ) {
-            val reason = "Folder with ${files.size} files: ${first.reason}"
+            val reason = L10n.s(R.string.scan_r_folder_with, files.size, first.reason)
             return listOf(ScanItem(dir, files.sumOf { it.size }, dir.lastModified(), first.group, target, reason, onByDefault = true))
         }
-        val inside = "in ${dir.name}/"
+        val inside = L10n.s(R.string.scan_r_in_dir, dir.name)
         return files.map { it.copy(reason = "${it.reason} ($inside)") } +
-            folders.map { ScanItem(it, 0L, it.lastModified(), ScanGroup.Review, null, "Folder inside a folder: not looked into ($inside)") }
+            folders.map { ScanItem(it, 0L, it.lastModified(), ScanGroup.Review, null, L10n.s(R.string.scan_r_nested, inside)) }
     }
 
     private fun planOne(file: File, library: GameLibrary?, now: Long, stillGrowing: (File, Long, Long) -> Boolean, targets: ScanTargets): ScanItem {
@@ -198,10 +203,10 @@ object ScanPlanner {
         val modified = file.lastModified()
         fun item(group: ScanGroup, reason: String, target: File? = null) = ScanItem(file, size, modified, group, target, reason)
 
-        if (file.isDirectory) return item(ScanGroup.Review, "Folder: not sorted automatically")
-        if (FileNames.isUnfinishedName(file.name)) return item(ScanGroup.Skipped, "Download not finished")
+        if (file.isDirectory) return item(ScanGroup.Review, L10n.s(R.string.scan_r_folder_not_sorted))
+        if (FileNames.isUnfinishedName(file.name)) return item(ScanGroup.Skipped, L10n.s(R.string.scan_r_download_unfinished))
         if (now - modified in 0 until RECENT_MILLIS && stillGrowing(file, size, modified)) {
-            return item(ScanGroup.Skipped, "Still being written")
+            return item(ScanGroup.Skipped, L10n.s(R.string.scan_r_being_written))
         }
         notGuessed(file.name)?.let { skipped ->
             modsTarget(file, skipped, targets)?.let { return it }
@@ -209,17 +214,17 @@ object ScanPlanner {
         }
 
         val ext = FileNames.extOf(file.name)
-        if (ext == ".rar") return item(ScanGroup.Review, "$ext archive: not looked into on the Thor")
-        if (library == null) return item(ScanGroup.Review, "No game library (ROMs folder) found")
+        if (ext == ".rar") return item(ScanGroup.Review, L10n.s(R.string.scan_r_rar, ext))
+        if (library == null) return item(ScanGroup.Review, L10n.s(R.string.scan_r_no_library))
 
         val guess = Classifier.classify(file, library)
         val system = guess.system ?: return item(ScanGroup.Review, guess.reason)
         val unpack = !guess.packedOk && Unpacker.supports(ext)
         if (unpack && Unpacker.list(file) == null) {
-            return item(ScanGroup.Review, "Can't read $ext archive (damaged, or protected by a password)")
+            return item(ScanGroup.Review, L10n.s(R.string.scan_r_archive_unreadable, ext))
         }
         if (!guess.packedOk && !unpack) {
-            return item(ScanGroup.Review, "${guess.reason}: extract it first (not done on the Thor)")
+            return item(ScanGroup.Review, L10n.s(R.string.scan_r_extract_first, guess.reason))
         }
         if (guess.askSwitch) {
             return ScanItem(file, size, modified, ScanGroup.Ask, null, guess.reason, onByDefault = false, askGroup = askKey(file.name))
@@ -233,23 +238,23 @@ object ScanPlanner {
         val target = settingsTarget
             ?: if (guess.sub.isEmpty()) File(library.path, system) else File(File(library.path, system), guess.sub)
         if (!unpack && sameFolder(file.parentFile, target)) {
-            val where = if (settingsTarget != null) "your ${guess.switchKind?.let(::kindLabel)} folder (Settings)" else library.full(system)
-            return item(ScanGroup.InPlace, "Already in $where")
+            val where = if (settingsTarget != null) L10n.s(R.string.scan_your_kind_folder, guess.switchKind?.let(::kindLabel)) else library.full(system)
+            return item(ScanGroup.InPlace, L10n.s(R.string.scan_already_in, where))
         }
         val group = when (guess.switchKind) {
             SwitchKind.Update -> ScanGroup.Updates
             SwitchKind.Dlc -> ScanGroup.Dlc
             else -> ScanGroup.Games
         }
-        val where = if (settingsTarget != null) "${guess.reason} → your ${guess.switchKind?.let(::kindLabel)} folder (Settings)" else guess.reason
-        val reason = if (unpack) "$where · will be unpacked, the archive stays" else where
+        val where = if (settingsTarget != null) L10n.s(R.string.scan_reason_to_kind_folder, guess.reason, guess.switchKind?.let(::kindLabel)) else guess.reason
+        val reason = if (unpack) L10n.s(R.string.scan_will_unpack, where) else where
         return ScanItem(file, size, modified, group, target, reason, onByDefault = guess.sure, extract = unpack)
     }
 
     private fun kindLabel(kind: SwitchKind) = when (kind) {
-        SwitchKind.Update -> "Update"
-        SwitchKind.Dlc -> "DLC"
-        SwitchKind.Game -> "Game"
+        SwitchKind.Update -> L10n.s(R.string.scan_kind_update)
+        SwitchKind.Dlc -> L10n.s(R.string.scan_kind_dlc)
+        SwitchKind.Game -> L10n.s(R.string.scan_kind_game)
     }
 
     private fun sameFolder(a: File?, b: File): Boolean = a?.absoluteFile?.normalize() == b.absoluteFile.normalize()
@@ -264,8 +269,8 @@ object ScanPlanner {
         if (skipped.group != ScanGroup.Mods || FileNames.extOf(file.name) != ".pchtxt") return null
         val size = file.length()
         val modified = file.lastModified()
-        if (sameFolder(file.parentFile, mods)) return ScanItem(file, size, modified, ScanGroup.InPlace, null, "Already in your Mods folder (Settings)")
-        return ScanItem(file, size, modified, ScanGroup.Mods, mods, "Switch patch (.pchtxt) → your Mods folder (Settings); check the game's folder there", onByDefault = false)
+        if (sameFolder(file.parentFile, mods)) return ScanItem(file, size, modified, ScanGroup.InPlace, null, L10n.s(R.string.scan_r_in_mods))
+        return ScanItem(file, size, modified, ScanGroup.Mods, mods, L10n.s(R.string.scan_r_pchtxt), onByDefault = false)
     }
 
     /**
@@ -313,14 +318,14 @@ object ScanPlanner {
                 SwitchKind.Dlc -> result.targets.dlc ?: File(switchDir, "update")
             }
             if (item.file.parentFile?.absoluteFile?.normalize() == target.absoluteFile.normalize()) {
-                return@map item.copy(group = ScanGroup.InPlace, target = null, reason = "Already in ${library.full(switch)}", onByDefault = false)
+                return@map item.copy(group = ScanGroup.InPlace, target = null, reason = L10n.s(R.string.scan_r_already_in_lib, library.full(switch)), onByDefault = false)
             }
             val (group, what) = when (kind) {
-                SwitchKind.Game -> ScanGroup.Games to "game"
-                SwitchKind.Update -> ScanGroup.Updates to "update"
-                SwitchKind.Dlc -> ScanGroup.Dlc to "DLC"
+                SwitchKind.Game -> ScanGroup.Games to L10n.s(R.string.scan_your_answer_game)
+                SwitchKind.Update -> ScanGroup.Updates to L10n.s(R.string.scan_your_answer_update)
+                SwitchKind.Dlc -> ScanGroup.Dlc to L10n.s(R.string.scan_kind_dlc)
             }
-            item.copy(group = group, target = target, reason = "Your answer: $what", onByDefault = true)
+            item.copy(group = group, target = target, reason = L10n.s(R.string.scan_r_your_answer, what), onByDefault = true)
         }
         return result.copy(items = items)
     }
@@ -337,16 +342,16 @@ object ScanPlanner {
         val lower = name.lowercase()
         val ext = FileNames.extOf(name)
         val reason = when {
-            ext in APK_EXTS -> "App (APK): install it yourself"
-            ext in JAVA_EXTS -> "Java app: not sorted"
-            ext in DATA_EXTS -> "Not a game file"
-            ext in MOD_EXTS -> return NotGuessed(ScanGroup.Mods, "Mod or patch ($ext): not moved")
-            ext == ".pnach" -> "Cheats or patches for PCSX2"
-            ext == ".sbi" -> "LibCrypt data (.sbi) for a PS1 image: belongs next to it, not moved yet"
-            ext == ".nfs" -> "Wii U eShop image (.nfs): needs all its parts and its key, not moved"
-            "firmware" in lower -> "Looks like firmware: not sorted"
-            ext in CHEAT_EXTS || "cheat" in lower -> "Looks like cheats: not sorted yet"
-            ext in SAVE_EXTS || Regex("""(^|[^a-z])saves?([^a-z]|$)""").containsMatchIn(lower) -> "Looks like a save: not sorted yet"
+            ext in APK_EXTS -> L10n.s(R.string.scan_r_apk)
+            ext in JAVA_EXTS -> L10n.s(R.string.scan_r_java)
+            ext in DATA_EXTS -> L10n.s(R.string.scan_r_not_game)
+            ext in MOD_EXTS -> return NotGuessed(ScanGroup.Mods, L10n.s(R.string.scan_r_mod, ext))
+            ext == ".pnach" -> L10n.s(R.string.scan_r_pnach)
+            ext == ".sbi" -> L10n.s(R.string.scan_r_sbi)
+            ext == ".nfs" -> L10n.s(R.string.scan_r_nfs)
+            "firmware" in lower -> L10n.s(R.string.scan_r_firmware)
+            ext in CHEAT_EXTS || "cheat" in lower -> L10n.s(R.string.scan_r_cheats)
+            ext in SAVE_EXTS || Regex("""(^|[^a-z])saves?([^a-z]|$)""").containsMatchIn(lower) -> L10n.s(R.string.scan_r_save)
             else -> return null
         }
         return NotGuessed(ScanGroup.Review, reason)

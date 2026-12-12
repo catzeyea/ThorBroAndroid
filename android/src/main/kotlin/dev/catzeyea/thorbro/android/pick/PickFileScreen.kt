@@ -29,6 +29,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.device.Storages
 import dev.catzeyea.thorbro.android.files.FileEntry
 import dev.catzeyea.thorbro.android.files.FileNames
@@ -54,9 +56,9 @@ import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * The picker's only screen. It starts in the folder [PickTarget.start] chose; A opens a folder or
@@ -204,9 +206,9 @@ fun PickFileScreen(
                     .padding(horizontal = 28.du, vertical = 20.du),
                 verticalArrangement = Arrangement.spacedBy(10.du),
             ) {
-                Text("ThorBro · pick a file", style = ThorType.label())
+                Text(L10n.s(R.string.pick_label), style = ThorType.label())
                 Text(
-                    if (request.callerLabel != null) "Pick a file for ${request.callerLabel}" else "Pick a file",
+                    if (request.callerLabel != null) L10n.s(R.string.pick_for, request.callerLabel) else L10n.s(R.string.pick_title),
                     style = ThorType.cardTitle(),
                 )
                 if (ready) {
@@ -217,7 +219,7 @@ fun PickFileScreen(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.du)) {
                     Text(
-                        current?.path ?: "Places",
+                        current?.path ?: L10n.s(R.string.pick_places),
                         style = ThorType.style(15, FontWeight.SemiBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -225,7 +227,7 @@ fun PickFileScreen(
                     )
                     if (request.multiple) {
                         ThorButton(
-                            if (marked.isEmpty()) "Pick marked" else "Pick ${marked.size} marked",
+                            if (marked.isEmpty()) L10n.s(R.string.pick_marked) else L10n.s(R.string.pick_n_marked, marked.size),
                             { if (marked.isNotEmpty()) onPick(marked.toList()) },
                             kind = ButtonKind.Small,
                             badge = "X",
@@ -233,7 +235,7 @@ fun PickFileScreen(
                     }
                     if (current != null) {
                         ThorButton(
-                            "Places",
+                            L10n.s(R.string.pick_places),
                             ::showPlaces,
                             // Nothing to focus in an empty folder: the button takes focus instead.
                             if (loaded && rowCount == 0) Modifier.focusRequester(entry) else Modifier,
@@ -251,10 +253,10 @@ fun PickFileScreen(
                     .padding(horizontal = 18.du, vertical = 18.du),
             ) {
                 when {
-                    !ready || !loaded -> Text("Reading …", style = ThorType.body(), modifier = Modifier.padding(10.du))
-                    current != null && entries == null -> Text("Can't read this folder. Press B to go back.", style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    !ready || !loaded -> Text(L10n.s(R.string.sb_reading), style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    current != null && entries == null -> Text(L10n.s(R.string.cf_cant_read), style = ThorType.body(), modifier = Modifier.padding(10.du))
                     rowCount == 0 -> Text(
-                        if (current == null) "No places found." else "Nothing to pick in here.",
+                        if (current == null) L10n.s(R.string.pick_no_places) else L10n.s(R.string.pick_nothing_here),
                         style = ThorType.body(),
                         modifier = Modifier.padding(10.du),
                     )
@@ -297,10 +299,10 @@ fun PickFileScreen(
 
             HintBar(
                 buildList {
-                    add(Hint(listOf("A"), if (request.multiple) "Open / mark" else "Open / pick"))
-                    if (request.multiple) add(Hint(listOf("X"), "Pick marked"))
-                    add(Hint(listOf("B"), if (current == null) "Cancel" else "Up"))
-                    if (current != null) add(Hint(listOf("Select"), "Places"))
+                    add(Hint(listOf("A"), if (request.multiple) L10n.s(R.string.pick_open_mark) else L10n.s(R.string.pick_open_pick)))
+                    if (request.multiple) add(Hint(listOf("X"), L10n.s(R.string.pick_marked)))
+                    add(Hint(listOf("B"), if (current == null) L10n.s(R.string.hint_cancel) else L10n.s(R.string.hint_up)))
+                    if (current != null) add(Hint(listOf("Select"), L10n.s(R.string.pick_places)))
                 },
                 notice = null,
             )

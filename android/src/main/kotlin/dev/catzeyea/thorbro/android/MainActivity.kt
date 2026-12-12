@@ -283,7 +283,7 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
         }
         if (!Environment.isExternalStorageManager()) {
-            showNotice("The check needs \"All files access\" (Menu → Allow all files access) before it can look.", true)
+            showNotice(L10n.s(R.string.main_check_needs_access), true)
         }
     }
 
@@ -323,17 +323,17 @@ class MainActivity : ComponentActivity() {
         val message = try {
             when (val result = profileStore.importBase64(encoded)) {
                 is ParseResult.Failure ->
-                    ImportMessage(isError = true, text = "Profile rejected: ${result.message} The previous profile was kept.")
+                    ImportMessage(isError = true, text = L10n.s(R.string.main_profile_rejected, result.message))
                 is ParseResult.Success -> {
                     val profile = result.profile
                     ImportMessage(
                         isError = false,
-                        text = "Profile received: ${profile.games.size} games from ${profile.pc.displayName}.",
+                        text = L10n.s(R.string.main_profile_received, profile.games.size, profile.pc.displayName),
                     )
                 }
             }
         } catch (e: IOException) {
-            ImportMessage(isError = true, text = "The profile was valid but could not be saved: ${e.message}")
+            ImportMessage(isError = true, text = L10n.s(R.string.main_profile_not_saved, e.message))
         }
         uiState = uiState.copy(storedProfile = profileStore.load(), importMessage = message)
     }
@@ -366,7 +366,7 @@ class MainActivity : ComponentActivity() {
         val pcName = uiState.storedProfile?.profile?.pc?.displayName ?: return
         when (val result = GameShortcutPinner.pin(this, gameName, pcName)) {
             GameShortcutPinner.Result.Requested -> Unit // The launcher shows its own dialog.
-            GameShortcutPinner.Result.AlreadyThere -> showNotice("$gameName is already on the home screen.", isError = false)
+            GameShortcutPinner.Result.AlreadyThere -> showNotice(L10n.s(R.string.main_already_home, gameName), isError = false)
             is GameShortcutPinner.Result.Failed -> showNotice(result.message, isError = true)
         }
     }
@@ -388,7 +388,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: ActivityNotFoundException) {
-            showNotice("No browser found. Open $url manually.", isError = true)
+            showNotice(L10n.s(R.string.main_no_browser, url), isError = true)
         }
     }
 
@@ -401,7 +401,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
         } catch (e: ActivityNotFoundException) {
-            showNotice("Open Settings → System → Developer options.", isError = true)
+            showNotice(L10n.s(R.string.main_open_dev), isError = true)
         }
     }
 
@@ -413,7 +413,7 @@ class MainActivity : ComponentActivity() {
             try {
                 startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
             } catch (e2: ActivityNotFoundException) {
-                showNotice("Open Settings → Apps → ThorBro → All files access.", isError = true)
+                showNotice(L10n.s(R.string.main_open_access), isError = true)
             }
         }
     }
@@ -427,25 +427,25 @@ class MainActivity : ComponentActivity() {
         val ext = file.extension.lowercase()
         if (ext == "apk") {
             // Installing would need the "install unknown apps" permission, which ThorBro doesn't ask for.
-            showNotice("ThorBro doesn't install apps. Open the APK from the system Files app.", isError = true)
+            showNotice(L10n.s(R.string.main_no_apk), isError = true)
             return
         }
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
         if (mime == null) {
-            showNotice(if (ext.isEmpty()) "No app is known for ${file.name}." else "No app is known for .$ext files.", isError = true)
+            showNotice(if (ext.isEmpty()) L10n.s(R.string.main_no_app_file, file.name) else L10n.s(R.string.main_no_app_ext, ext), isError = true)
             return
         }
         val uri = try {
             FileProvider.getUriForFile(this, "$packageName.files", file)
         } catch (e: IllegalArgumentException) {
-            showNotice("${file.name} can't be shared with other apps.", isError = true)
+            showNotice(L10n.s(R.string.main_cant_share, file.name), isError = true)
             return
         }
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
             startActivity(intent)
         } catch (e: ActivityNotFoundException) {
-            showNotice("No app on the Thor opens ${file.name}.", isError = true)
+            showNotice(L10n.s(R.string.main_no_app_opens, file.name), isError = true)
         }
     }
 
@@ -453,8 +453,7 @@ class MainActivity : ComponentActivity() {
         val text = try {
             assets.open(FONT_LICENSE_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
         } catch (e: IOException) {
-            "The license file is missing from this build. JetBrains Mono is licensed under the " +
-                "SIL Open Font License, Version 1.1: https://openfontlicense.org"
+            L10n.s(R.string.main_license_missing)
         }
         openSubScreen(SubScreen.FontLicense(text))
     }

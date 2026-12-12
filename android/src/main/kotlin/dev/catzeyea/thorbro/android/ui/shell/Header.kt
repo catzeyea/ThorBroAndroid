@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.ui.components.KeyChip
 import dev.catzeyea.thorbro.android.ui.components.TabPlate
@@ -93,7 +94,7 @@ internal fun Header(
             StatusPill(pcConnected)
             Image(
                 painterResource(if (pcConnected == false) R.drawable.thorbro_mood_wait_off else R.drawable.thorbro_mood_done),
-                contentDescription = if (pcConnected == false) "ThorBro is asleep" else "ThorBro is awake",
+                contentDescription = if (pcConnected == false) L10n.s(R.string.hdr_asleep) else L10n.s(R.string.hdr_awake),
                 modifier = Modifier.size(44.du),
             )
             MenuButton(onOpenMenu, enabled = tabsEnabled)
@@ -106,8 +107,8 @@ private fun StatusPill(pcConnected: Boolean?) {
     val shape = ThorShapes.StatusChip.shape()
     val (text, dot) = when (pcConnected) {
         true -> "PC" to ThorColors.Sage
-        false -> "No PC" to ThorColors.Mute
-        null -> "PC unknown" to ThorColors.Mute
+        false -> L10n.s(R.string.hdr_no_pc) to ThorColors.Mute
+        null -> L10n.s(R.string.hdr_pc_unknown) to ThorColors.Mute
     }
     Row(
         Modifier.border(ThorDimens.Outline, ThorColors.InkLine, shape).padding(horizontal = 12.du, vertical = 6.du),

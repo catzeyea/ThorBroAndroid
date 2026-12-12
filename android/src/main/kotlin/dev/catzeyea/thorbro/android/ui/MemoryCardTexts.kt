@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.ui
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.Ps2CardDiff
 import dev.catzeyea.thorbro.android.saves.Ps2MemoryCard
@@ -16,12 +18,15 @@ import java.util.TimeZone
 // Plain logic (unit-tested in Ps2CardsUiTest).
 
 /** What one entry of the Saves tab is: a game's save, or a whole memory card. */
-enum class SaveNoun(val one: String, val many: String) {
-    Game("game", "games"),
-    Card("card", "cards");
+enum class SaveNoun(private val oneId: Int, private val manyId: Int, private val countId: Int) {
+    Game(R.string.noun_game, R.string.noun_games, R.plurals.noun_game_count),
+    Card(R.string.noun_card, R.string.noun_cards, R.plurals.noun_card_count);
+
+    val one: String get() = L10n.s(oneId)
+    val many: String get() = L10n.s(manyId)
 
     /** "1 card", "2 cards". */
-    fun count(n: Int): String = if (n == 1) "1 $one" else "$n $many"
+    fun count(n: Int): String = L10n.p(countId, n, n)
 }
 
 val EmulatorSpec.noun: SaveNoun get() = if (unit is UnitRule.MemoryCard) SaveNoun.Card else SaveNoun.Game
@@ -30,10 +35,10 @@ val EmulatorSpec.noun: SaveNoun get() = if (unit is UnitRule.MemoryCard) SaveNou
 val ConsoleSaves.noun: SaveNoun get() = if (groups.isNotEmpty() && groups.all { it.emulator.noun == SaveNoun.Card }) SaveNoun.Card else SaveNoun.Game
 
 /** The line under an empty "Back up" in the options bar. */
-fun markHint(noun: SaveNoun): String = "Mark ${noun.many} with X"
+fun markHint(noun: SaveNoun): String = L10n.s(R.string.saves_mark_hint, noun.many)
 
 /** The A hint on level 2. */
-fun openHint(noun: SaveNoun): String = "Open ${noun.one}"
+fun openHint(noun: SaveNoun): String = L10n.s(R.string.saves_open_hint, noun.one)
 
 /**
  * A card's time in [zone], the device's time zone by default. The card stores Japan time (UTC+9);
@@ -53,23 +58,23 @@ private fun changedLine(changed: Ps2CardDiff.Changed, zone: TimeZone): CardGameL
     val game = changed.card
     val times = listOfNotNull(
         game.serial,
-        "card " + (game.modified?.let { cardTime(it, zone) } ?: "unknown time"),
-        "backup " + (changed.backup.modified?.let { cardTime(it, zone) } ?: "unknown time"),
+        L10n.s(R.string.card_time_card, game.modified?.let { cardTime(it, zone) } ?: L10n.s(R.string.card_unknown_time)),
+        L10n.s(R.string.card_time_backup, changed.backup.modified?.let { cardTime(it, zone) } ?: L10n.s(R.string.card_unknown_time)),
     )
     return CardGameLine(game.title ?: changed.backup.title ?: game.folder, times.joinToString(" · "))
 }
 
 /** Why X can't mark [save] (an empty or unreadable card), or null if it can. */
 fun markRefusal(save: SaveEntry): String? = when (save.cardStatus) {
-    Status.Unformatted -> "${save.name} is empty (never formatted): nothing to back up."
-    Status.Unreadable -> "Can't read ${save.name}, so it can't be backed up."
+    Status.Unformatted -> L10n.s(R.string.card_empty_mark, save.name)
+    Status.Unreadable -> L10n.s(R.string.card_unreadable_mark, save.name)
     Status.Formatted, null -> null
 }
 
 /** The line under a greyed out "Back up now": why it can't back up, or null. */
 fun backUpReason(save: SaveEntry): String? = when (save.cardStatus) {
-    Status.Unformatted -> "This card is empty (never formatted): nothing to back up. Restore still works."
-    Status.Unreadable -> "ThorBro can't read this card: nothing to back up. Restore still works."
+    Status.Unformatted -> L10n.s(R.string.card_empty_backup)
+    Status.Unreadable -> L10n.s(R.string.card_unreadable_backup)
     Status.Formatted, null -> null
 }
 
@@ -82,8 +87,8 @@ data class RestoreGroup(val title: String, val effect: String, val lines: List<C
 /** The per-game part of the restore dialog: [groups], [summary] ("3 games unchanged"), [notes] (a card that can't be read). */
 data class RestoreCompare(val groups: List<RestoreGroup>, val summary: String?, val notes: List<String>)
 
-private const val LOST = "lost on restore"
-private const val BACK = "comes back"
+private val LOST: String get() = L10n.s(R.string.card_lost_on_restore)
+private val BACK: String get() = L10n.s(R.string.card_comes_back)
 
 /**
  * What a restore of [backup] over [card] does, game by game ([Ps2CardDiff]): what is lost, what
@@ -93,29 +98,28 @@ private const val BACK = "comes back"
 fun restoreCompare(card: Ps2MemoryCard.Card, backup: Ps2MemoryCard.Card, zone: TimeZone = TimeZone.getDefault()): RestoreCompare {
     val notes = mutableListOf<String>()
     if (backup.status == Status.Unreadable) {
-        notes += "Can't read the card in this backup, so ThorBro can't show what changes. Restore still works."
+        notes += L10n.s(R.string.card_backup_unreadable)
         if (card.status == Status.Unreadable) notes += CARD_UNREADABLE
         return RestoreCompare(emptyList(), null, notes)
     }
-    if (backup.status == Status.Unformatted) notes += "The card in this backup is empty (never formatted). Restore makes this card empty too."
+    if (backup.status == Status.Unformatted) notes += L10n.s(R.string.card_backup_empty)
     val lines = { games: List<CardSave> -> games.map { cardGameLine(it, zone) } }
     if (card.status == Status.Unreadable) {
         notes += CARD_UNREADABLE
-        val groups = listOf(RestoreGroup("in the backup", BACK, lines(backup.saves))).filter { it.lines.isNotEmpty() }
+        val groups = listOf(RestoreGroup(L10n.s(R.string.card_in_backup), BACK, lines(backup.saves))).filter { it.lines.isNotEmpty() }
         return RestoreCompare(groups, null, notes)
     }
     val diff = Ps2CardDiff.diff(card.saves, backup.saves)
     val groups = listOf(
-        RestoreGroup("newer on card", LOST, diff.newerOnCard.map { changedLine(it, zone) }),
-        RestoreGroup("only on card", LOST, lines(diff.onlyOnCard)),
-        RestoreGroup("only in backup", BACK, lines(diff.onlyInBackup)),
+        RestoreGroup(L10n.s(R.string.card_newer_on_card), LOST, diff.newerOnCard.map { changedLine(it, zone) }),
+        RestoreGroup(L10n.s(R.string.card_only_on_card), LOST, lines(diff.onlyOnCard)),
+        RestoreGroup(L10n.s(R.string.card_only_in_backup), BACK, lines(diff.onlyInBackup)),
     ).filter { it.lines.isNotEmpty() }
     val summary = listOfNotNull(
-        diff.unchanged.size.takeIf { it > 0 }?.let { "${SaveNoun.Game.count(it)} unchanged" },
-        diff.newerInBackup.size.takeIf { it > 0 }?.let { "${SaveNoun.Game.count(it)} newer in backup ($BACK)" },
+        diff.unchanged.size.takeIf { it > 0 }?.let { L10n.s(R.string.card_unchanged, SaveNoun.Game.count(it)) },
+        diff.newerInBackup.size.takeIf { it > 0 }?.let { L10n.s(R.string.card_newer_in_backup, SaveNoun.Game.count(it), BACK) },
     ).joinToString(" · ").ifEmpty { null }
     return RestoreCompare(groups, summary, notes)
 }
 
-private const val CARD_UNREADABLE =
-    "Can't read the card that is there now, so ThorBro can't show what gets lost. It is backed up before the restore."
+private val CARD_UNREADABLE: String get() = L10n.s(R.string.card_now_unreadable)

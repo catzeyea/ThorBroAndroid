@@ -1,6 +1,8 @@
 package dev.catzeyea.thorbro.android.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -43,9 +45,9 @@ data class CustomColors(val bg: Int, val panel: Int, val ink: Int, val accent: I
 
     /** Warnings for combinations that are hard to read (text on the page and on cards below 4.5:1). Empty = fine. */
     fun contrastWarnings(): List<String> = buildList {
-        if (ThemeMath.contrast(ink, bg) < MIN_CONTRAST) add("Text on the background is hard to read.")
-        if (ThemeMath.contrast(ink, panel) < MIN_CONTRAST) add("Text on cards is hard to read.")
-        if (ThemeMath.contrast(accent, bg) < 3.0) add("The accent hardly stands out from the background.")
+        if (ThemeMath.contrast(ink, bg) < MIN_CONTRAST) add(L10n.s(R.string.color_warn_text_bg))
+        if (ThemeMath.contrast(ink, panel) < MIN_CONTRAST) add(L10n.s(R.string.color_warn_text_cards))
+        if (ThemeMath.contrast(accent, bg) < 3.0) add(L10n.s(R.string.color_warn_accent))
     }
 
     fun with(field: Field, color: Int): CustomColors = when (field) {
@@ -65,12 +67,15 @@ data class CustomColors(val bg: Int, val panel: Int, val ink: Int, val accent: I
     }
 
     /** The five editable colors, with the PC app's labels. */
-    enum class Field(val label: String, val presets: List<Int>) {
-        Background("Background", listOf(0x1A1E1F, 0x12161F, 0x161D17, 0x1C171F, 0x1F1719, 0x0F1A1F, 0x000000, 0xF3EDDD)),
-        Cards("Cards", listOf(0x252A2A, 0x1B2130, 0x212B22, 0x282230, 0x2B2023, 0x172830, 0x111111, 0xFFFAEC)),
-        Text("Text", listOf(0xEFE7D2, 0xE6ECF5, 0xE9EBD8, 0xF5E6E1, 0xE4F2EE, 0xFFFFFF, 0x2A2A24)),
-        Accent("Accent", listOf(0x8FA7A0, 0xA5B98C, 0x7FB2F0, 0xB69CF0, 0x5FE0B0, 0xE59AC4, 0x7CE08A, 0x55743B)),
-        MainAction("Main action", listOf(0xFF9C84, 0xF0A94B, 0xFF9A62, 0xD9B35A, 0xF0B04F, 0xFFD23F, 0xE08A1E, 0xB05E0C)),
+    enum class Field(private val labelId: Int, val presets: List<Int>) {
+        Background(R.string.color_background, listOf(0x1A1E1F, 0x12161F, 0x161D17, 0x1C171F, 0x1F1719, 0x0F1A1F, 0x000000, 0xF3EDDD)),
+        Cards(R.string.color_cards, listOf(0x252A2A, 0x1B2130, 0x212B22, 0x282230, 0x2B2023, 0x172830, 0x111111, 0xFFFAEC)),
+        Text(R.string.color_text, listOf(0xEFE7D2, 0xE6ECF5, 0xE9EBD8, 0xF5E6E1, 0xE4F2EE, 0xFFFFFF, 0x2A2A24)),
+        Accent(R.string.color_accent, listOf(0x8FA7A0, 0xA5B98C, 0x7FB2F0, 0xB69CF0, 0x5FE0B0, 0xE59AC4, 0x7CE08A, 0x55743B)),
+        MainAction(R.string.color_main_action, listOf(0xFF9C84, 0xF0A94B, 0xFF9A62, 0xD9B35A, 0xF0B04F, 0xFFD23F, 0xE08A1E, 0xB05E0C)),
+        ;
+
+        val label: String get() = L10n.s(labelId)
     }
 }
 
