@@ -12,6 +12,8 @@ import kotlin.math.roundToInt
  */
 data class CustomColors(val bg: Int, val panel: Int, val ink: Int, val accent: Int, val hi: Int) {
     companion object {
+        private const val MIN_CONTRAST = 4.5
+
         /** Same defaults as the PC app. */
         val Default = CustomColors(0x1A1E1F, 0x252A2A, 0xEFE7D2, 0x8FA7A0, 0xFF9C84)
 
@@ -69,10 +71,6 @@ data class CustomColors(val bg: Int, val panel: Int, val ink: Int, val accent: I
         Text("Text", listOf(0xEFE7D2, 0xE6ECF5, 0xE9EBD8, 0xF5E6E1, 0xE4F2EE, 0xFFFFFF, 0x2A2A24)),
         Accent("Accent", listOf(0x8FA7A0, 0xA5B98C, 0x7FB2F0, 0xB69CF0, 0x5FE0B0, 0xE59AC4, 0x7CE08A, 0x55743B)),
         MainAction("Main action", listOf(0xFF9C84, 0xF0A94B, 0xFF9A62, 0xD9B35A, 0xF0B04F, 0xFFD23F, 0xE08A1E, 0xB05E0C)),
-    }
-
-    private companion object {
-        const val MIN_CONTRAST = 4.5
     }
 }
 
