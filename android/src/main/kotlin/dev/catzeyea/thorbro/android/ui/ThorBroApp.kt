@@ -243,7 +243,7 @@ fun ThorBroApp(
                         .safeDrawingPadding()
                         .padding(start = 40.du, end = 40.du, top = 20.du, bottom = 18.du),
                 ) {
-                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(18.du)) {
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(22.du)) {
                         Header(
                             selectedTab = selectedTab,
                             tabsEnabled = state.subScreens.isEmpty(),
@@ -417,13 +417,13 @@ private fun Header(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.du)) {
-            Box(Modifier.width(92.du)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.du)) {
+            Box(Modifier.width(66.du)) {
                 listOf(R.drawable.thorbro_bro_sage, R.drawable.thorbro_bro_orange, R.drawable.thorbro_bro_coral).forEachIndexed { i, id ->
-                    Image(painterResource(id), contentDescription = null, modifier = Modifier.offset(x = (i * 26).du).size(40.du))
+                    Image(painterResource(id), contentDescription = null, modifier = Modifier.offset(x = (i * 18).du).size(30.du))
                 }
             }
-            Text("ThorBro", style = ThorType.brand())
+            Text("ThorBro", style = ThorType.brand(), maxLines = 1, softWrap = false)
         }
         // With motion on, the orange plate of the active tab is drawn by the row and slides from tab
         // to tab; with motion off, the active tab draws its own plate as before.
@@ -431,7 +431,7 @@ private fun Header(
         Row(
             Modifier.then(if (motion) Modifier.tabPlate(plate, selectedTab) else Modifier),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.du),
+            horizontalArrangement = Arrangement.spacedBy(4.du),
         ) {
             KeyChip("L1", ThorShapes.ChipLeft, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
             AppTab.entries.forEach { tab ->
@@ -452,7 +452,7 @@ private fun Header(
             Image(
                 painterResource(if (pcConnected == false) R.drawable.thorbro_mood_wait_off else R.drawable.thorbro_mood_done),
                 contentDescription = if (pcConnected == false) "ThorBro is asleep" else "ThorBro is awake",
-                modifier = Modifier.size(52.du),
+                modifier = Modifier.size(44.du),
             )
             MenuButton(onOpenMenu, enabled = tabsEnabled)
         }
@@ -463,12 +463,12 @@ private fun Header(
 private fun StatusPill(pcConnected: Boolean?) {
     val shape = ThorShapes.StatusChip.shape()
     val (text, dot) = when (pcConnected) {
-        true -> "PC connected" to ThorColors.Sage
+        true -> "PC" to ThorColors.Sage
         false -> "No PC" to ThorColors.Mute
         null -> "PC unknown" to ThorColors.Mute
     }
     Row(
-        Modifier.border(ThorDimens.Outline, ThorColors.InkLine, shape).padding(horizontal = 16.du, vertical = 6.du),
+        Modifier.border(ThorDimens.Outline, ThorColors.InkLine, shape).padding(horizontal = 12.du, vertical = 6.du),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.du),
     ) {
@@ -526,12 +526,12 @@ private fun TabButton(
             }
             .controllerClickable(interaction, onActivate)
             .heightIn(min = ThorDimens.MinTarget)
-            .padding(horizontal = (if (selected) 22 else 18).du, vertical = 9.du),
+            .padding(horizontal = (if (selected) 18 else 14).du, vertical = 9.du),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             tab.title,
-            style = ThorType.style(19, if (selected) FontWeight.Bold else FontWeight.Medium, labelColor),
+            style = ThorType.style(18, if (selected) FontWeight.Bold else FontWeight.Medium, labelColor), maxLines = 1, softWrap = false,
         )
     }
 }

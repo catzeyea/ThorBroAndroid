@@ -111,7 +111,18 @@ object ThorThemes {
         Color(0xFF6F8F4E), Color(0xFFB9C7A0), Color(0xFFE08A1E), Color(0xFFB87A3A), Color(0xFFC0482E), Color(0xFFCFC8B0), Color(0xFF211F18),
     )
 
-    val All = listOf(Thor, Midnight, Forest, Plum, Paper)
+    /** Twilight: dusky violet-blue sky with a warm sunset-orange accent. */
+    val Daemmerung = ThorPalette(
+        "daemmerung", "Dämmerung", Color(0xFF1B1A2B), Color(0xFF26243B), Color(0xFF302D4A), Color(0xFFF2E6E0), Color(0xFFB5ADC4), Color(0xFFCCC4D6),
+        Color(0xFF9CC9C0), Color(0xFF365F5A), Color(0xFFFF9A62), Color(0xFF8A3E1C), Color(0xFFFF8FA0), Color(0xFF0C0B16), Color(0xFF1B1A2B),
+    )
+    /** Aurora: deep polar night with northern-lights green and violet. */
+    val Aurora = ThorPalette(
+        "aurora", "Aurora", Color(0xFF0F1A1F), Color(0xFF172830), Color(0xFF1E3540), Color(0xFFE4F2EE), Color(0xFF9DB8B4), Color(0xFFB8D0CC),
+        Color(0xFFB69CF0), Color(0xFF4C3A82), Color(0xFF5FE0B0), Color(0xFF1B6B50), Color(0xFFFF9CA8), Color(0xFF060C0F), Color(0xFF0B1418),
+    )
+
+    val All = listOf(Thor, Midnight, Forest, Plum, Daemmerung, Aurora, Paper)
     fun byId(id: String?): ThorPalette = All.firstOrNull { it.id == id } ?: Thor
 }
 

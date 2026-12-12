@@ -52,9 +52,9 @@ private fun DrawScope.viewBox(vbW: Float, vbH: Float, block: DrawScope.() -> Uni
     scale(s, s, pivot = Offset.Zero) { block() }
 }
 
-private val Sage = ThorColors.Sage
-private val Ink = ThorColors.Ink
-private val Dim = ThorColors.Ink.copy(alpha = 0.35f)
+private val Sage get() = ThorColors.Sage
+private val Ink get() = ThorColors.Ink
+private val Dim get() = ThorColors.Ink.copy(alpha = 0.35f)
 
 @Composable
 fun BatteryDrawing(percent: Int, charging: Boolean) {

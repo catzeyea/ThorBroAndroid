@@ -165,7 +165,7 @@ private fun SaveCover(save: SaveEntry, cover: CoverRef?, loader: CoverLoader, si
 /** "PS2 Memory Card 2" -> "2". */
 private val CARD_NUMBER = Regex(" ([0-9]+)$")
 
-private val PLACEHOLDER_COLORS = listOf(ThorColors.Sage, ThorColors.Orange, ThorColors.Danger, Color(0xFFD9CFA8), Color(0xFF8FA7A0), Color(0xFFC9A27E))
+private val PLACEHOLDER_COLORS get() = listOf(ThorColors.Sage, ThorColors.Orange, ThorColors.Danger, Color(0xFFD9CFA8), Color(0xFF8FA7A0), Color(0xFFC9A27E))
 
 /**
  * A square cover: iiSU's icon if there is one, else initials on a colour. The first frame draws
