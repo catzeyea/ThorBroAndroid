@@ -30,7 +30,7 @@ object HelpTexts {
     )
 
     val START: String get() = L10n.s(R.string.help_start)
-    /** Kept short: the Files card of "How it works" doesn't scroll, and the Scan points follow below. */
+    /** Kept short: the Files card of "How it works" is followed by the Scan points. */
     val FILES: String get() = L10n.s(R.string.help_files)
     /** Kept short: the Saves card shares its column with two others and doesn't scroll. */
     val SAVES: String get() = L10n.s(R.string.help_saves)
