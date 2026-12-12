@@ -363,6 +363,7 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
             listOfNotNull(backUp, restore, Hint(B, "Back"))
         }
         is SubScreen.ScanInfo -> listOf(Hint(A, "Scan"), Hint(B, "Cancel"), Hint(SELECT, "Don't show this again"))
+        is SubScreen.PicturePreview -> listOf(Hint(A, "Name and size"), Hint(X, "Open in app"), Hint(B, "Close"))
         SubScreen.Help -> listOf(Hint(B, "Back"))
         SubScreen.FirstRun -> listOf(Hint(A, "Select"), Hint(B, "Close"))
         else -> listOf(Hint(A, "Select"), Hint(B, "Back"))
