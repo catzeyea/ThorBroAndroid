@@ -137,7 +137,10 @@ fun ThorBroApp(
     // (e.g. a tab switch), so a changed system setting applies without restarting the app.
     val motion = controllers.settings.animations && ThorMotion.systemAnimationsOn()
     CompositionLocalProvider(LocalKeyRouter provides keyRouter) {
-        ThorBroTheme(motion = motion) {
+        ThorBroTheme(motion = motion, density = controllers.settings.density.factor) {
+            // A hidden tab (Settings, Appearance) is not shown; Files takes its place.
+            val hiddenTabs = controllers.settings.hiddenTabs
+            val shownTab = LayoutOptions.shownTab(selectedTab, hiddenTabs)
             val contentEntry = remember { FocusRequester() }
             val menuEntry = remember { FocusRequester() }
             // Bumped when a tab is activated again, so focus moves into its content even if the tab did not change.
@@ -152,7 +155,7 @@ fun ThorBroApp(
             }
 
             val pendingFocus = remember { PendingFocus() }
-            val focusKey = listOf(selectedTab, subScreen, focusTick)
+            val focusKey = listOf(shownTab, subScreen, focusTick)
             val requester = if (menuOpen) menuEntry else contentEntry
             // Runs right after the new screen was applied, in the same frame and before it is laid out
             // and drawn: its focus targets exist already. (A LaunchedEffect would start one frame later.)
@@ -176,7 +179,7 @@ fun ThorBroApp(
             // grows into place, closing one (B) shrinks back into the screen below (ThorMotion.kt).
             // The Y menu is an overlay with its own pop-in, not a level.
             val depth = state.subScreens.count { it != SubScreen.Menu }
-            val transition = rememberScreenTransition(selectedTab to depth, motion) { old, new ->
+            val transition = rememberScreenTransition(shownTab to depth, motion) { old, new ->
                 when {
                     new.first.ordinal > old.first.ordinal -> EnterFrom.Right
                     new.first.ordinal < old.first.ordinal -> EnterFrom.Left
@@ -216,7 +219,8 @@ fun ThorBroApp(
                 ) {
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(22.du)) {
                         Header(
-                            selectedTab = selectedTab,
+                            selectedTab = shownTab,
+                            tabs = LayoutOptions.visibleTabs(hiddenTabs),
                             tabsEnabled = state.subScreens.isEmpty(),
                             pcConnected = state.pcConnected,
                             onActivateTab = activateTab,
@@ -229,8 +233,8 @@ fun ThorBroApp(
                             CompositionLocalProvider(LocalScreenTransition provides transition) {
                                 when {
                                     covering != null -> SubScreenContent(covering, state, contentEntry, actions, controllers)
-                                    else -> when (selectedTab) {
-                                        AppTab.Start -> StartScreen(state, controllers.health)
+                                    else -> when (shownTab) {
+                                        AppTab.Start -> StartScreen(state, controllers.health, controllers.settings)
                                         AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, motion)
                                         AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
                                         AppTab.Stream -> StreamScreen(state, contentEntry, actions)
@@ -245,7 +249,7 @@ fun ThorBroApp(
                                 MenuOverlay(menuEntry, actions, Modifier.align(Alignment.TopEnd).overlayPop(TransformOrigin(1f, 0f)))
                             }
                         }
-                        HintBar(hints = hintsFor(selectedTab, subScreen, controllers), notice = state.notice)
+                        HintBar(hints = hintsFor(shownTab, subScreen, controllers), notice = state.notice)
                     }
                 }
             }

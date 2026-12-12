@@ -332,11 +332,12 @@ private fun thorColorScheme() = (if (ThorColors.Bg.luminance() > 0.5f) lightColo
  * to the system font.
  *
  * [motion]: animations on or off for everything below (see ThorMotion.kt and [LocalMotion]).
+ * [density]: factor on the design scale (Settings, Appearance: compact 0.9, normal 1, roomy 1.12).
  */
 @Composable
-fun ThorBroTheme(motion: Boolean = true, content: @Composable () -> Unit) {
+fun ThorBroTheme(motion: Boolean = true, density: Float = 1f, content: @Composable () -> Unit) {
     BoxWithConstraints {
-        val scale = DesignScale.forWindow(maxWidth.value, maxHeight.value)
+        val scale = DesignScale.forWindow(maxWidth.value, maxHeight.value) * density
         // Created once: a new color scheme on every recomposition (e.g. every tab switch) would make
         // MaterialTheme's static composition local change, which recomposes the whole UI.
         val typography = remember(ThorColors.palette) { thorTypography() }
