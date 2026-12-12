@@ -103,11 +103,15 @@ Extra checks:
 
 ## 7. File picker for other apps
 
+Eden and Eden Duo don't ask with GET_CONTENT (checked on 2026-12-12: files with `OPEN_DOCUMENT`, folders with `OPEN_DOCUMENT_TREE`), so the ThorBro picker never appears there. 7.1 and 7.2 need an app that asks with GET_CONTENT.
+
 | # | Action | Expected | Result |
 |---|---|---|---|
-| 7.1 | In Eden choose a file (e.g. install update), pick ThorBro | Opens in the Switch library folder, A returns the file | ☐ |
+| 7.1 | In an app that asks with GET_CONTENT, choose a file and pick ThorBro | Opens in the guessed folder, A returns the file | ☐ |
 | 7.2 | Pick several files (if the app allows) | All are returned | ☐ |
-| 7.3 | Folder pick (document tree) | ThorBro appears as a place in Android's picker | ☐ |
+| 7.3 | Folder pick (document tree), e.g. Eden → **Folder** | **ThorBro · Game library** appears on the left in Android's picker, once per storage with a `ROMs` folder | ✅ 2026-12-12 |
+| 7.4 | There open `switch`, **Use this folder**, **Allow** | Eden adds `/tree//storage/…/ROMs/switch` and lists the games in it | ✅ 2026-12-12 |
+| 7.5 | In Eden choose a file (e.g. **Install game content**) | Android's picker opens directly, ThorBro is not offered (expected, see above) | ✅ 2026-12-12 |
 
 ## 8. Both Thor screens
 

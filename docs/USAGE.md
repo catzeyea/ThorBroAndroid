@@ -118,7 +118,15 @@ When an app asks for a file the "get content" way (Android's `ACTION_GET_CONTENT
 
 The header says why it opened there. **A** opens a folder or picks a file, **B** goes up (and cancels on the first page), **Select** shows the places: the guessed system's folder, every game library, Download and the storages. If the app allows several files, **A** marks files and **X** hands over the marked ones. The app gets read access to the picked file only; nothing is moved or changed.
 
-Apps that use Android's own picker (`ACTION_OPEN_DOCUMENT`, or `ACTION_OPEN_DOCUMENT_TREE` for a whole folder) can't be redirected to ThorBro. There ThorBro adds **ThorBro · Game library** on the left for each storage with a `ROMs` folder, so the libraries are one tap away. It is read-only: apps can open files and folders but not change, rename or delete anything through it.
+Apps that use Android's own picker (`ACTION_OPEN_DOCUMENT`, or `ACTION_OPEN_DOCUMENT_TREE` for a whole folder) can't be redirected to ThorBro: Android always opens its own picker for them and never offers another app. There ThorBro adds **ThorBro · Game library** on the left for each storage with a `ROMs` folder, so the libraries are one tap away. It is read-only: apps can open files and folders but not change, rename or delete anything through it.
+
+Eden and Eden Duo are such apps: they pick files and folders only through Android's picker, so the ThorBro picker above never appears there. To give Eden a game folder from ThorBro:
+
+1. In Eden press **Folder** (or **Settings → Manage game folders → +**).
+2. Open the menu (☰) on the left and choose **ThorBro · Game library** with the storage that holds your games (**Internal storage** or **SD card**).
+3. Open the system folder, e.g. `switch`, and press **Use this folder**, then **Allow**.
+
+Eden shows the folder as `/tree//storage/…/ROMs/switch` and lists the games in it. Picking the same folder through Android's own storage entry works just as well; the ThorBro entry only saves the walk through the storage.
 
 ## Menu (Y)
 
