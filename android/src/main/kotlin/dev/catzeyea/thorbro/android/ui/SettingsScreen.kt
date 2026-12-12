@@ -22,7 +22,10 @@ import dev.catzeyea.thorbro.android.pick.PickSlot
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.SectionPanel
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
+import dev.catzeyea.thorbro.android.ui.theme.CustomColors
+import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
+import dev.catzeyea.thorbro.android.ui.theme.hex
 import dev.catzeyea.thorbro.android.ui.theme.ThorThemes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
@@ -58,6 +61,36 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
                     titleSize = 18,
                     modifier = if (index == 0) Modifier.focusRequester(entry) else Modifier,
                 )
+            }
+            // Custom colors: A on a color row steps to the next swatch of that color; the theme switches to "Custom colors" at once.
+            ListRow(
+                "Custom colors",
+                onActivate = { settings.updateCustomColors(settings.customColors) },
+                trailing = if (settings.theme.id == "custom") "active" else null,
+                selected = settings.theme.id == "custom",
+                titleSize = 18,
+            )
+            CustomColors.Field.entries.forEach { field ->
+                val current = settings.customColors.get(field)
+                ListRow(
+                    field.label,
+                    onActivate = {
+                        val presets = field.presets
+                        val next = presets[(presets.indexOf(current) + 1).mod(presets.size)]
+                        settings.updateCustomColors(settings.customColors.with(field, next))
+                    },
+                    subtitle = hex(current) + " · A for the next color",
+                    trailing = "Change",
+                    titleSize = 16,
+                )
+            }
+            ListRow(
+                "Reset custom colors",
+                onActivate = { settings.updateCustomColors(CustomColors.Default) },
+                titleSize = 16,
+            )
+            settings.customColors.contrastWarnings().forEach { warning ->
+                Text("Warning: $warning", style = ThorType.small().copy(color = ThorColors.Danger))
             }
         }
         PickConsoles.ALL.forEachIndexed { consoleIndex, console ->
