@@ -83,6 +83,13 @@ sealed interface PasteState {
     data class Undone(val restored: Int, val problems: List<String>, val toTrash: Boolean = false) : PasteState
 }
 
+/** Unpacking an archive from the actions menu (issue #110): running with progress, then the result. */
+sealed interface ExtractState {
+    data object Idle : ExtractState
+    data class Working(val name: String, val bytes: Long, val bytesTotal: Long, val stopping: Boolean) : ExtractState
+    data class Done(val title: String, val lines: List<String>) : ExtractState
+}
+
 /** Where focus is in the scan preview (for the hint bar). */
 enum class PreviewFocus { Button, Row, Question }
 
@@ -398,6 +405,14 @@ class FilesController(
     var paste by mutableStateOf<PasteState>(PasteState.Idle)
         private set
     private val pasteStop = AtomicBoolean(false)
+    /** Unpack panel: progress while [Unpacker] runs, then the result. */
+    var extract by mutableStateOf<ExtractState>(ExtractState.Idle)
+        private set
+    /** "Extract to …" was chosen: the archive waits until the user opens the target folder and picks "Extract here". */
+    var extractSource by mutableStateOf<File?>(null)
+        private set
+    private val extractStop = AtomicBoolean(false)
+
     /** A paste runs (from the room check on), so a second one can't start. */
     private var pasting = false
     /** The New folder panel is open. */
@@ -407,7 +422,7 @@ class FilesController(
     val roots: List<File> get() = storages.map { it.root }
 
     /** A menu or panel is over the list: it keeps the focus (a re-read list must not take it). */
-    val overlayOpen: Boolean get() = actions != null || properties != null || paste != PasteState.Idle || newFolderOpen || renaming != null ||
+    val overlayOpen: Boolean get() = actions != null || properties != null || paste != PasteState.Idle || extract != ExtractState.Idle || newFolderOpen || renaming != null ||
         trashMenu != null || emptyConfirm != null || trashConfirm != null || protectionAsk != null
 
     /** A touch tap on an entry: while something is marked it marks or unmarks, else it opens ([open]). */
@@ -615,6 +630,74 @@ class FilesController(
             refresh()
             refreshPlaces()
         }
+    }
+
+    /** Archives the actions menu can unpack (zip and 7z, see [Unpacker]). */
+    fun isArchive(file: File): Boolean = file.isFile && Unpacker.supports(FileNames.extOf(file.name))
+
+    /** "Extract to …": remembers [archive]; the target is the folder the user opens next. */
+    fun pickExtractSource(archive: File) {
+        extractSource = archive
+        notify(L10n.s(R.string.extract_pick_target, archive.name), false)
+    }
+
+    fun cancelExtractSource() {
+        extractSource = null
+    }
+
+    /**
+     * Unpacks [archive] into [targetDir] ([Unpacker]: nothing is overwritten, free space is checked
+     * first, a stopped or failed run removes what it wrote). Progress and the result show in a panel.
+     */
+    fun extractInto(archive: File, targetDir: File) {
+        if (extract is ExtractState.Working || pasting || paste is PasteState.Undoing) return
+        Protection.pasteRefusal(targetDir, roots)?.let {
+            notify("$it.", true)
+            return
+        }
+        extractSource = null
+        extractStop.set(false)
+        extract = ExtractState.Working(archive.name, 0, 0, false)
+        scope.launch {
+            val total = withContext(Dispatchers.IO) { Unpacker.list(archive)?.filter { !it.isDir }?.sumOf { it.size } ?: 0L }
+            (extract as? ExtractState.Working)?.let { extract = it.copy(bytesTotal = total) }
+            var lastShown = 0L
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    Unpacker.extract(archive, targetDir, cancelled = extractStop::get, progress = { bytes ->
+                        if (bytes - lastShown >= PROGRESS_STEP) {
+                            lastShown = bytes
+                            scope.launch { (extract as? ExtractState.Working)?.let { extract = it.copy(bytes = bytes, stopping = extractStop.get()) } }
+                        }
+                    })
+                }.getOrElse { Unpacker.Result.Failed(it.message ?: it.javaClass.simpleName) }
+            }
+            extract = when (result) {
+                is Unpacker.Result.Done -> ExtractState.Done(
+                    L10n.s(R.string.extract_done, result.files, FileNames.human(result.bytes)),
+                    listOf(L10n.s(R.string.extract_into, result.created.name)),
+                )
+                is Unpacker.Result.NoSpace -> ExtractState.Done(
+                    L10n.s(R.string.extract_failed, archive.name),
+                    listOf(L10n.s(R.string.scan_no_space, archive.name, FileNames.human(result.needed), FileNames.human(result.free)), L10n.s(R.string.extract_nothing_left)),
+                )
+                is Unpacker.Result.Failed -> ExtractState.Done(L10n.s(R.string.extract_failed, archive.name), listOf(result.reason, L10n.s(R.string.extract_nothing_left)))
+                Unpacker.Result.Cancelled -> ExtractState.Done(L10n.s(R.string.extract_stopped), listOf(L10n.s(R.string.extract_nothing_left)))
+            }
+            refresh()
+            refreshPlaces()
+        }
+    }
+
+    /** B while unpacking: stops; what was written is removed. */
+    fun stopExtract() {
+        extractStop.set(true)
+        (extract as? ExtractState.Working)?.let { extract = it.copy(stopping = true) }
+    }
+
+    fun closeExtract() {
+        if (extract is ExtractState.Working) return
+        extract = ExtractState.Idle
     }
 
     fun closePaste() {

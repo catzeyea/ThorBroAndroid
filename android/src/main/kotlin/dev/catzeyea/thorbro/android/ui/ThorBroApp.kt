@@ -274,6 +274,8 @@ private val RIGHT = listOf("▶")
 /** Files tab: the actions menu, the search field, the options bar, a filter, or the plain list. */
 private fun filesHints(files: FilesController, switchTab: Hint): List<Hint> = when {
     files.paste is PasteState.Working -> listOf(Hint(B, L10n.s(R.string.hint_stop)))
+    files.extract is ExtractState.Working -> listOf(Hint(B, L10n.s(R.string.hint_stop)))
+    files.extract != ExtractState.Idle -> listOf(Hint(A, L10n.s(R.string.hint_choose)), Hint(B, L10n.s(R.string.hint_close)))
     files.paste is PasteState.Undoing -> emptyList()
     files.paste != PasteState.Idle -> listOf(Hint(A, L10n.s(R.string.hint_choose)), Hint(B, L10n.s(R.string.hint_close)))
     files.newFolderOpen || files.renaming != null -> listOf(Hint(A, L10n.s(R.string.hint_choose)), Hint(B, L10n.s(R.string.hint_cancel)))
