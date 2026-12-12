@@ -504,6 +504,7 @@
     <string name="emu_ps2_close_note">Schließ NetherSX2 vor dem Wiederherstellen ganz (wisch es auch aus den letzten Apps weg). Solange es läuft, hält es die Karte offen und schreibt weiter in die alte.</string>
 
     <!-- SavesController.kt -->
+    <string name="saves_searching">Suche Spielstände …</string>
     <string name="saves_cant_read_data">Die Ordner der Emulatoren (Android/data) lassen sich auf diesem Gerät nicht lesen.</string>
     <string name="saves_also_looks_in">%1$s: ThorBro sucht jetzt auch in %2$s.</string>
     <string name="saves_cant_back_up">%1$s lässt sich nicht sichern: %2$s.</string>
