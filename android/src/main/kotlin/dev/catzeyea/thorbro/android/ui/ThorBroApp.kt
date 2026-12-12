@@ -143,6 +143,10 @@ fun ThorBroApp(
             // A hidden tab (Settings, Appearance) is not shown; Files takes its place.
             val hiddenTabs = controllers.settings.hiddenTabs
             val shownTab = LayoutOptions.shownTab(selectedTab, hiddenTabs)
+            // Back on the Files tab: re-read the open folder (new downloads), focus stays on the same name.
+            LaunchedEffect(shownTab) {
+                if (shownTab == AppTab.Files) controllers.files.refresh()
+            }
             val contentEntry = remember { FocusRequester() }
             val menuEntry = remember { FocusRequester() }
             // Bumped when a tab is activated again, so focus moves into its content even if the tab did not change.

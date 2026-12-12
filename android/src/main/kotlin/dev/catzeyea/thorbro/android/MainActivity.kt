@@ -227,6 +227,8 @@ class MainActivity : ComponentActivity() {
             allFilesAccess = Environment.isExternalStorageManager(),
         )
         controllers.files.refreshPlaces()
+        // Back from another app: new files (e.g. a finished download) in the open folder.
+        if (selectedTab == AppTab.Files) controllers.files.refresh()
         // Back from Developer options: USB debugging may have changed.
         if (selectedTab == AppTab.ThorBro) controllers.thorbro.refresh()
     }
