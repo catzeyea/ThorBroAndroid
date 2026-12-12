@@ -143,12 +143,12 @@ object ControllerNavigation {
      * focus, A is handled by the focused element). B is always consumed, so it never falls back to
      * Android's Back key and closes the app by accident.
      */
-    fun commandFor(keyCode: Int, currentTab: AppTab, openSubScreen: SubScreen?): NavCommand? {
+    fun commandFor(keyCode: Int, currentTab: AppTab, openSubScreen: SubScreen?, visibleTabs: List<AppTab> = AppTab.entries): NavCommand? {
         val button = ControllerKeys.buttonFor(keyCode) ?: return null
         val open = openSubScreen != null
         return when (button) {
-            ControllerButton.L1 -> if (open) NavCommand.Consume else switchTo(currentTab, currentTab.previous())
-            ControllerButton.R1 -> if (open) NavCommand.Consume else switchTo(currentTab, currentTab.next())
+            ControllerButton.L1 -> if (open) NavCommand.Consume else switchTo(currentTab, neighbour(visibleTabs, currentTab, -1))
+            ControllerButton.R1 -> if (open) NavCommand.Consume else switchTo(currentTab, neighbour(visibleTabs, currentTab, 1))
             ControllerButton.B -> if (open) NavCommand.Back else NavCommand.ScreenKey(ControllerButton.B)
             ControllerButton.Y -> when (openSubScreen) {
                 null -> NavCommand.OpenMenu
@@ -158,6 +158,13 @@ object ControllerNavigation {
             ControllerButton.X, ControllerButton.Select, ControllerButton.Start -> NavCommand.ScreenKey(button)
             ControllerButton.A -> null
         }
+    }
+
+    /** The visible tab next to [current] ([step] -1 or 1), no wrap-around. A current tab that is hidden goes to the first visible one. */
+    fun neighbour(visible: List<AppTab>, current: AppTab, step: Int): AppTab {
+        val index = visible.indexOf(current)
+        if (index < 0) return visible.firstOrNull() ?: current
+        return visible[(index + step).coerceIn(0, visible.lastIndex)]
     }
 
     private fun switchTo(current: AppTab, target: AppTab): NavCommand =

@@ -50,6 +50,7 @@ import dev.catzeyea.thorbro.android.ui.StreamModel
 import dev.catzeyea.thorbro.android.ui.StreamOverview
 import dev.catzeyea.thorbro.android.ui.ThorBroApp
 import dev.catzeyea.thorbro.android.ui.components.Notice
+import dev.catzeyea.thorbro.android.ui.LayoutOptions
 import dev.catzeyea.thorbro.android.ui.navigation.AppTab
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
 import dev.catzeyea.thorbro.android.ui.navigation.ControllerNavigation
@@ -248,6 +249,7 @@ class MainActivity : ComponentActivity() {
             keyCode = event.keyCode,
             currentTab = selectedTab,
             openSubScreen = uiState.subScreen,
+            visibleTabs = LayoutOptions.visibleTabs(controllers.settings.hiddenTabs),
         ) ?: return super.dispatchKeyEvent(event)
 
         // Act once per press; the matching key-up and auto-repeats are swallowed too.

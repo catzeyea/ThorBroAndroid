@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
 
 /** Start tab: ThorBro's mood and the device health, like the PC Start page. Nothing here is focusable. */
 @Composable
-fun StartScreen(state: AppUiState, health: HealthController) {
+fun StartScreen(state: AppUiState, health: HealthController, settings: AppSettings) {
     OnControllerKeys { false }
     LaunchedEffect(Unit) { health.pollWhileVisible() }
     val reading = health.reading ?: return
@@ -60,7 +60,7 @@ fun StartScreen(state: AppUiState, health: HealthController) {
                 Text(mood.line, style = ThorType.style(17, color = ThorColors.Body))
             }
         }
-        val columns = Moods.columns(reading, cpuPct)
+        val columns = Moods.columns(reading, cpuPct).filter { it.name !in settings.hiddenStartCards }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.du)) {
             columns.forEachIndexed { index, gauge ->
                 Box(

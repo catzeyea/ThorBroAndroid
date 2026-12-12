@@ -182,6 +182,7 @@ class FilesController(
         const val KEY_SCAN_INFO_HIDDEN = "scan_info_hidden"
         const val KEY_SORT_DESCENDING = "sort_descending"
         const val KEY_GRID = "view_grid"
+        const val KEY_TILE_SIZE = "tile_size"
         const val TAG = "ThorBroFiles"
     }
 
@@ -197,6 +198,15 @@ class FilesController(
     init {
         sortOrder = SortOrder(descending = settings.getBoolean(KEY_SORT_DESCENDING, false))
         grid = settings.getBoolean(KEY_GRID, false)
+    }
+
+    /** Size of the grid tiles (Settings tab, Appearance). Remembered. */
+    var tileSize by mutableStateOf(TileSize.byName(settings.getString(KEY_TILE_SIZE, null)))
+        private set
+
+    fun updateTileSize(value: TileSize) {
+        tileSize = value
+        settings.edit().putString(KEY_TILE_SIZE, value.name).apply()
     }
 
     fun showGrid(on: Boolean) {

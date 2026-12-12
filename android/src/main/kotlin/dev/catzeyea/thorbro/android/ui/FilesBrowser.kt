@@ -182,9 +182,6 @@ private const val OPTIONS_WIDTH = 146
 private const val META_FONT = 14
 private const val DATE_COLUMN = (FolderListing.META_GAP + FolderListing.DATE_CHARS) * 0.6f * META_FONT
 private const val SIZE_COLUMN = 110f
-/** Grid of the boards (AndroidFM2): 6 columns, 108 du tiles. */
-private const val GRID_COLUMNS = 6
-private const val TILE_HEIGHT = 108
 /** Thumbnails fade in this long (only with Animations on in Setup). */
 private const val FADE_MILLIS = 150
 
@@ -1043,7 +1040,7 @@ private fun EntryList(
     }
 }
 
-/** The grid of the boards (AndroidFM2): 6 columns, folders as tiles, pictures as thumbnails. */
+/** The grid of the boards (AndroidFM2): 4 to 8 columns (Settings, Appearance), folders as tiles, pictures as thumbnails. */
 @Composable
 private fun EntryGrid(
     files: FilesController,
@@ -1055,9 +1052,10 @@ private fun EntryGrid(
     optionsEntry: OptionsEntry,
 ) {
     val list = files.shown
-    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = (files.focusIndex.coerceAtLeast(0) / GRID_COLUMNS) * GRID_COLUMNS)
+    val gridColumns = files.tileSize.columns
+    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = (files.focusIndex.coerceAtLeast(0) / gridColumns) * gridColumns)
     LaunchedEffect(files.listToken) {
-        if (list.isNotEmpty()) gridState.scrollToItem((files.focusIndex.coerceIn(0, list.size - 1) / GRID_COLUMNS) * GRID_COLUMNS)
+        if (list.isNotEmpty()) gridState.scrollToItem((files.focusIndex.coerceIn(0, list.size - 1) / gridColumns) * gridColumns)
         if (!files.overlayOpen) focusSoon(entry)
         files.focusPlaced()
     }
@@ -1075,7 +1073,7 @@ private fun EntryGrid(
     fun focusCell(target: Int) {
         val info = gridState.layoutInfo
         val full = info.visibleItemsInfo.filter { it.offset.y >= info.viewportStartOffset && it.offset.y + it.size.height <= info.viewportEndOffset }
-        val scrollTo = GridNavigation.scrollFor(target, full.firstOrNull()?.index ?: -1, full.lastOrNull()?.index ?: -1, GRID_COLUMNS)
+        val scrollTo = GridNavigation.scrollFor(target, full.firstOrNull()?.index ?: -1, full.lastOrNull()?.index ?: -1, gridColumns)
         focus.focus(target, scrollTo) { gridState.scrollToItem(it) }
     }
 
@@ -1083,7 +1081,7 @@ private fun EntryGrid(
         val enter = {
             val info = gridState.layoutInfo
             val full = info.visibleItemsInfo.filter { it.offset.y >= info.viewportStartOffset && it.offset.y + it.size.height <= info.viewportEndOffset }
-            val target = GridNavigation.reentry(files.focusIndex, files.shown.size, GRID_COLUMNS, full.firstOrNull()?.index ?: -1, full.lastOrNull()?.index ?: -1)
+            val target = GridNavigation.reentry(files.focusIndex, files.shown.size, gridColumns, full.firstOrNull()?.index ?: -1, full.lastOrNull()?.index ?: -1)
             if (target >= 0) focus.focus(target, scrollTo = null) { }
             target >= 0
         }
@@ -1102,7 +1100,7 @@ private fun EntryGrid(
         if (markMode) SelectionBar(files)
         EntryProxy(entryOffscreen, entry) { focusCell(files.focusIndex.coerceIn(0, list.size - 1)) }
         LazyVerticalGrid(
-            columns = GridCells.Fixed(GRID_COLUMNS),
+            columns = GridCells.Fixed(gridColumns),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -1111,7 +1109,7 @@ private fun EntryGrid(
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val direction = event.key.direction() ?: return@onPreviewKeyEvent false
-                    when (val step = GridNavigation.step(files.focusIndex, list.size, GRID_COLUMNS, direction)) {
+                    when (val step = GridNavigation.step(files.focusIndex, list.size, gridColumns, direction)) {
                         GridNavigation.Step.LeaveUp, GridNavigation.Step.LeaveLeft -> false
                         GridNavigation.Step.LeaveRight -> {
                             optionsEntry.enter?.invoke()
@@ -1151,6 +1149,7 @@ private fun EntryGrid(
                                 area.value = FocusArea.List
                             }
                         },
+                        tileHeight = files.tileSize.tileHeight,
                         focusModifier =Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
                     )
                 }
@@ -1285,6 +1284,7 @@ private fun GridTile(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onFocused: () -> Unit,
+    tileHeight: Int,
     focusModifier: Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -1303,7 +1303,7 @@ private fun GridTile(
         Box(
             focusModifier
                 .fillMaxWidth()
-                .height(TILE_HEIGHT.du)
+                .height(tileHeight.du)
                 .focusRing(shape, outside = true)
                 .drawWithCache {
                     val radius = CornerRadius(radiusDp.toPx())

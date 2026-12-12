@@ -34,7 +34,7 @@ import dev.catzeyea.thorbro.android.ui.theme.du
  * the picker asks first (it never blocks anything).
  */
 @Composable
-fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppActions) {
+fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRequester, actions: AppActions) {
     val folders = settings.pickFolders
     val context = LocalContext.current
     // Which emulators are installed: read when the tab is shown, not polled.
@@ -57,6 +57,50 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
                     selected = settings.theme.id == palette.id,
                     titleSize = 18,
                     modifier = if (index == 0) Modifier.focusRequester(entry) else Modifier,
+                )
+            }
+        }
+        SectionPanel("Appearance", 0) {
+            Text("Size, tabs and cards. Changes apply at once and are remembered. Hidden tabs are brought back here.", style = ThorType.small())
+            ListRow(
+                "Density",
+                onActivate = { settings.updateDensity(Density.entries[(settings.density.ordinal + 1) % Density.entries.size]) },
+                subtitle = "Text size and spacing of the whole app",
+                trailing = settings.density.label,
+                titleSize = 18,
+            )
+            ListRow(
+                "Files: start in",
+                onActivate = { files.showGrid(!files.grid) },
+                subtitle = "The view Files opens in (the List / Grid buttons change it too)",
+                trailing = if (files.grid) "Grid" else "List",
+                titleSize = 18,
+            )
+            ListRow(
+                "Files: tile size",
+                onActivate = { files.updateTileSize(TileSize.entries[(files.tileSize.ordinal + 1) % TileSize.entries.size]) },
+                subtitle = "Tiles in the Files grid: small = 8 per row, large = 4",
+                trailing = files.tileSize.label,
+                titleSize = 18,
+            )
+            LayoutOptions.HIDEABLE_TABS.forEach { tab ->
+                val shown = tab.name !in settings.hiddenTabs
+                ListRow(
+                    "Tab: ${tab.title}",
+                    onActivate = { settings.toggleTab(tab) },
+                    trailing = if (shown) "shown" else "hidden",
+                    selected = shown,
+                    titleSize = 18,
+                )
+            }
+            LayoutOptions.HIDEABLE_CARDS.forEach { gauge ->
+                val shown = gauge.name !in settings.hiddenStartCards
+                ListRow(
+                    "Start card: ${gauge.name}",
+                    onActivate = { settings.toggleStartCard(gauge) },
+                    trailing = if (shown) "shown" else "hidden",
+                    selected = shown,
+                    titleSize = 18,
                 )
             }
         }

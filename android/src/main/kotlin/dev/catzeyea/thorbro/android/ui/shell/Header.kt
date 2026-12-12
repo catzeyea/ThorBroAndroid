@@ -46,6 +46,7 @@ import dev.catzeyea.thorbro.android.ui.theme.du
 @Composable
 internal fun Header(
     selectedTab: AppTab,
+    tabs: List<AppTab>,
     tabsEnabled: Boolean,
     pcConnected: Boolean?,
     onActivateTab: (AppTab) -> Unit,
@@ -75,7 +76,7 @@ internal fun Header(
             horizontalArrangement = Arrangement.spacedBy(4.du),
         ) {
             KeyChip("L1", ThorShapes.ChipLeft, ThorColors.InkSoft, ThorColors.Mute, FontWeight.SemiBold)
-            AppTab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 TabButton(
                     tab,
                     selected = tab == selectedTab,

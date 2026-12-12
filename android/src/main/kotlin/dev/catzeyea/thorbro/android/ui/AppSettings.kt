@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.catzeyea.thorbro.android.health.Gauge
+import dev.catzeyea.thorbro.android.ui.navigation.AppTab
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorPalette
 import dev.catzeyea.thorbro.android.ui.theme.ThorThemes
@@ -14,6 +16,9 @@ class AppSettings(context: Context) {
     private companion object {
         const val KEY_ANIMATIONS = "animations"
         const val KEY_THEME = "theme"
+        const val KEY_DENSITY = "density"
+        const val KEY_HIDDEN_TABS = "hiddenTabs"
+        const val KEY_HIDDEN_CARDS = "hiddenStartCards"
         const val KEY_SAVE_FOLDER = "saveFolder/"
         const val KEY_PICK_FOLDER = "pickFolder/"
         const val KEY_FIRST_RUN_DONE = "firstRunDone"
@@ -38,6 +43,33 @@ class AppSettings(context: Context) {
         theme = palette
         ThorColors.palette = palette
         prefs.edit().putString(KEY_THEME, palette.id).apply()
+    }
+
+    /** Density of the whole app (Settings tab, Appearance). */
+    var density by mutableStateOf(Density.byName(prefs.getString(KEY_DENSITY, null)))
+        private set
+
+    fun updateDensity(value: Density) {
+        density = value
+        prefs.edit().putString(KEY_DENSITY, value.name).apply()
+    }
+
+    /** Names of the tabs the user hid (see [LayoutOptions.HIDEABLE_TABS]). */
+    var hiddenTabs by mutableStateOf(LayoutOptions.decode(prefs.getString(KEY_HIDDEN_TABS, null)))
+        private set
+
+    fun toggleTab(tab: AppTab) {
+        hiddenTabs = LayoutOptions.toggle(hiddenTabs, tab.name)
+        prefs.edit().putString(KEY_HIDDEN_TABS, LayoutOptions.encode(hiddenTabs)).apply()
+    }
+
+    /** Names of the Start gauges the user hid. */
+    var hiddenStartCards by mutableStateOf(LayoutOptions.decode(prefs.getString(KEY_HIDDEN_CARDS, null)))
+        private set
+
+    fun toggleStartCard(gauge: Gauge) {
+        hiddenStartCards = LayoutOptions.toggle(hiddenStartCards, gauge.name)
+        prefs.edit().putString(KEY_HIDDEN_CARDS, LayoutOptions.encode(hiddenStartCards)).apply()
     }
 
     /** "Notify about new downloads" (issue #53): off until the user switches it on. The hourly job reads the same keys. */
