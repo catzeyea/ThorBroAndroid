@@ -8,10 +8,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -31,33 +36,83 @@ import dev.catzeyea.thorbro.android.R
 // shadow and text style from this file, so the look can be changed in one place.
 // Reference: docs/design/thorbro-android-design/DESIGN-ANDROID.md
 
-/** Color tokens. */
+/** Color tokens. Every value comes from the current [ThorPalette] ([ThorColors.palette]); changing it recolors the whole app. */
 object ThorColors {
-    val Bg = Color(0xFF1A1E1F)
-    val Panel = Color(0xFF252A2A)
-    val PanelSelected = Color(0xFF2B312E)
-    val Ink = Color(0xFFEFE7D2)
+    /** The active palette. Compose state: everything that reads a color below redraws when it changes. */
+    var palette by mutableStateOf(ThorThemes.Thor)
+
+    val Bg get() = palette.bg
+    val Panel get() = palette.panel
+    val PanelSelected get() = palette.panelSelected
+    val Ink get() = palette.ink
     /** Default outline of panels and secondary buttons. */
-    val InkLine = Ink.copy(alpha = 0.78f)
+    val InkLine get() = Ink.copy(alpha = 0.78f)
     /** Quieter outline (small buttons, the L1/R1 chips in the header). */
-    val InkSoft = Ink.copy(alpha = 0.5f)
+    val InkSoft get() = Ink.copy(alpha = 0.5f)
     /** Divider lines between rows of a panel. */
-    val InkHairline = Ink.copy(alpha = 0.2f)
-    val Mute = Color(0xFFB4B6AA)
+    val InkHairline get() = Ink.copy(alpha = 0.2f)
+    val Mute get() = palette.mute
     /** Body copy, a bit brighter than [Mute]. */
-    val Body = Color(0xFFC4C6BA)
-    val Sage = Color(0xFFA5B98C)
-    val SageShadow = Color(0xFF4A5C38)
-    val Orange = Color(0xFFF0A94B)
-    val OrangeShadow = Color(0xFF7A4A0F)
-    val Danger = Color(0xFFFF9C84)
-    val Shadow = Color(0xFF0C0F0F)
+    val Body get() = palette.body
+    val Sage get() = palette.sage
+    val SageShadow get() = palette.sageShadow
+    val Orange get() = palette.accent
+    val OrangeShadow get() = palette.accentShadow
+    val Danger get() = palette.danger
+    val Shadow get() = palette.shadow
     /** Text on sage or orange fills. */
-    val OnAccent = Color(0xFF1A1E1F)
+    val OnAccent get() = palette.onAccent
     /** The focus outline. */
-    val Focus = Ink
-    /** The light fill of a focused element (design "Variant A": about 12 % cream, measured on the board). */
-    val FocusFill = Ink.copy(alpha = 0.12f)
+    val Focus get() = Ink
+    /** The light fill of a focused element (design "Variant A": about 12 % ink). */
+    val FocusFill get() = Ink.copy(alpha = 0.12f)
+}
+
+/** One complete set of colors. "Orange" in [ThorColors] is the palette's [accent], "Sage" its second accent. */
+@Immutable
+data class ThorPalette(
+    val id: String,
+    val label: String,
+    val bg: Color,
+    val panel: Color,
+    val panelSelected: Color,
+    val ink: Color,
+    val mute: Color,
+    val body: Color,
+    val sage: Color,
+    val sageShadow: Color,
+    val accent: Color,
+    val accentShadow: Color,
+    val danger: Color,
+    val shadow: Color,
+    val onAccent: Color,
+)
+
+/** The selectable themes (Settings tab). [Thor] is the original look and the default. */
+object ThorThemes {
+    val Thor = ThorPalette(
+        "thor", "Thor", Color(0xFF1A1E1F), Color(0xFF252A2A), Color(0xFF2B312E), Color(0xFFEFE7D2), Color(0xFFB4B6AA), Color(0xFFC4C6BA),
+        Color(0xFFA5B98C), Color(0xFF4A5C38), Color(0xFFF0A94B), Color(0xFF7A4A0F), Color(0xFFFF9C84), Color(0xFF0C0F0F), Color(0xFF1A1E1F),
+    )
+    val Midnight = ThorPalette(
+        "midnight", "Midnight", Color(0xFF14181F), Color(0xFF1E242E), Color(0xFF263040), Color(0xFFE6ECF5), Color(0xFFA3AEBE), Color(0xFFBCC6D4),
+        Color(0xFF8FC4B4), Color(0xFF2F5A4E), Color(0xFF7FB2F0), Color(0xFF254A7A), Color(0xFFFF9C9C), Color(0xFF080B10), Color(0xFF10141A),
+    )
+    val Forest = ThorPalette(
+        "forest", "Forest", Color(0xFF161D17), Color(0xFF212B22), Color(0xFF2A372B), Color(0xFFE9EBD8), Color(0xFFAFB59E), Color(0xFFC3C9B2),
+        Color(0xFFB7CF8A), Color(0xFF50662F), Color(0xFFD9B35A), Color(0xFF6E5518), Color(0xFFFF9C84), Color(0xFF0A0F0B), Color(0xFF161D17),
+    )
+    val Plum = ThorPalette(
+        "plum", "Plum", Color(0xFF1C171F), Color(0xFF282230), Color(0xFF32293C), Color(0xFFF0E6F2), Color(0xFFB8AABF), Color(0xFFCDC0D3),
+        Color(0xFF9FD0B0), Color(0xFF3E6650), Color(0xFFE59AC4), Color(0xFF7A2F5C), Color(0xFFFF9C84), Color(0xFF0D0A10), Color(0xFF1C171F),
+    )
+    val Paper = ThorPalette(
+        "paper", "Paper", Color(0xFFF3EDDD), Color(0xFFFFFAEC), Color(0xFFE8E2CC), Color(0xFF2A2A24), Color(0xFF6E6E60), Color(0xFF45453B),
+        Color(0xFF6F8F4E), Color(0xFFB9C7A0), Color(0xFFE08A1E), Color(0xFFB87A3A), Color(0xFFC0482E), Color(0xFFCFC8B0), Color(0xFF211F18),
+    )
+
+    val All = listOf(Thor, Midnight, Forest, Plum, Paper)
+    fun byId(id: String?): ThorPalette = All.firstOrNull { it.id == id } ?: Thor
 }
 
 /**
@@ -127,7 +182,10 @@ data class Corners(val topLeft: Int, val topRight: Int, val bottomRight: Int, va
 
 /** A hard drop shadow: no blur, just the shape again, offset and filled with [color]. Offsets in design units. */
 @Immutable
-data class HardShadow(val x: Int, val y: Int, val color: Color = ThorColors.Shadow)
+class HardShadow(val x: Int, val y: Int, private val source: () -> Color = { ThorColors.Shadow }) {
+    /** Read when drawing, so a theme change recolors shadows that were created once at startup. */
+    val color: Color get() = source()
+}
 
 /** Corner sets and shadows used by the components. Values from the reference HTML files. */
 object ThorShapes {
@@ -160,9 +218,9 @@ object ThorShapes {
     val StepQuietShadow = HardShadow(4, 5)
     val MainCardShadow = HardShadow(6, 6)
     val SetupShadows = listOf(HardShadow(5, 5), HardShadow(4, 6), HardShadow(6, 4), HardShadow(5, 6))
-    val OrangeButtonShadow = HardShadow(4, 4, ThorColors.OrangeShadow)
-    val ActiveTabShadow = HardShadow(3, 3, ThorColors.OrangeShadow)
-    val SageButtonShadow = HardShadow(4, 4, ThorColors.SageShadow)
+    val OrangeButtonShadow = HardShadow(4, 4) { ThorColors.OrangeShadow }
+    val ActiveTabShadow = HardShadow(3, 3) { ThorColors.OrangeShadow }
+    val SageButtonShadow = HardShadow(4, 4) { ThorColors.SageShadow }
 
     /** Tilt of the active tab, in degrees. */
     const val ACTIVE_TAB_ROTATION = -1f
@@ -227,7 +285,7 @@ private fun thorTypography(): Typography {
     )
 }
 
-private fun thorColorScheme() = darkColorScheme(
+private fun thorColorScheme() = (if (ThorColors.Bg.luminance() > 0.5f) lightColorScheme(
     background = ThorColors.Bg,
     surface = ThorColors.Panel,
     onBackground = ThorColors.Ink,
@@ -235,7 +293,15 @@ private fun thorColorScheme() = darkColorScheme(
     primary = ThorColors.Orange,
     onPrimary = ThorColors.OnAccent,
     error = ThorColors.Danger,
-)
+) else darkColorScheme(
+    background = ThorColors.Bg,
+    surface = ThorColors.Panel,
+    onBackground = ThorColors.Ink,
+    onSurface = ThorColors.Ink,
+    primary = ThorColors.Orange,
+    onPrimary = ThorColors.OnAccent,
+    error = ThorColors.Danger,
+))
 
 /**
  * Applies the ThorBro look: dark colors, JetBrains Mono everywhere, and the design scale for this window.
@@ -250,8 +316,8 @@ fun ThorBroTheme(motion: Boolean = true, content: @Composable () -> Unit) {
         val scale = DesignScale.forWindow(maxWidth.value, maxHeight.value)
         // Created once: a new color scheme on every recomposition (e.g. every tab switch) would make
         // MaterialTheme's static composition local change, which recomposes the whole UI.
-        val typography = remember { thorTypography() }
-        val colors = remember { thorColorScheme() }
+        val typography = remember(ThorColors.palette) { thorTypography() }
+        val colors = remember(ThorColors.palette) { thorColorScheme() }
         MaterialTheme(colorScheme = colors, typography = typography) {
             CompositionLocalProvider(
                 LocalDesignScale provides scale,
