@@ -26,6 +26,7 @@ import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
+import dev.catzeyea.thorbro.android.ui.theme.ThorThemes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
 
@@ -49,6 +50,23 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
             "When another app asks for a file (for example an update or DLC in Eden), ThorBro opens in the folder set here.",
             style = ThorType.body(),
         )
+        Column(
+            Modifier.fillMaxWidth().panel(ThorShapes.SetupCards[3], shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
+            verticalArrangement = Arrangement.spacedBy(6.du),
+        ) {
+            Text("Theme", style = ThorType.style(22, FontWeight.Bold, lineHeight = 1.2f))
+            Text("Pick the colors of the whole app. It changes at once and is remembered.", style = ThorType.small())
+            ThorThemes.All.forEachIndexed { index, palette ->
+                ListRow(
+                    palette.label,
+                    onActivate = { settings.updateTheme(palette) },
+                    trailing = if (settings.theme.id == palette.id) "active" else null,
+                    selected = settings.theme.id == palette.id,
+                    titleSize = 18,
+                    modifier = if (index == 0) Modifier.focusRequester(entry) else Modifier,
+                )
+            }
+        }
         PickConsoles.ALL.forEachIndexed { consoleIndex, console ->
             Column(
                 Modifier.fillMaxWidth().panel(ThorShapes.SetupCards[consoleIndex % ThorShapes.SetupCards.size], shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
@@ -65,7 +83,7 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
                         subtitle = folders[PickFolders.key(console.id, slot)] ?: "not set",
                         trailing = "Choose",
                         titleSize = 18,
-                        modifier = if (consoleIndex == 0 && index == 0) Modifier.focusRequester(entry) else Modifier,
+                        modifier = Modifier,
                     )
                 }
             }

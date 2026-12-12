@@ -551,7 +551,7 @@ private fun PlaceRow(title: String, subtitle: String?, selected: Boolean, onActi
         if (subtitle != null) {
             BasicText(
                 subtitle,
-                style = ThorType.style(11, FontWeight.Medium, if (selected) Color(0xFF2A2F26) else ThorColors.Mute),
+                style = ThorType.style(11, FontWeight.Medium, if (selected) ThorColors.OnAccent else ThorColors.Mute),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

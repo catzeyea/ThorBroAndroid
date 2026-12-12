@@ -4,12 +4,16 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.catzeyea.thorbro.android.ui.theme.ThorColors
+import dev.catzeyea.thorbro.android.ui.theme.ThorPalette
+import dev.catzeyea.thorbro.android.ui.theme.ThorThemes
 
 /** App-wide settings from Setup, and save folders chosen in the Saves tab, stored in the app's private preferences. */
 class AppSettings(context: Context) {
 
     private companion object {
         const val KEY_ANIMATIONS = "animations"
+        const val KEY_THEME = "theme"
         const val KEY_SAVE_FOLDER = "saveFolder/"
         const val KEY_PICK_FOLDER = "pickFolder/"
         const val KEY_FIRST_RUN_DONE = "firstRunDone"
@@ -24,6 +28,16 @@ class AppSettings(context: Context) {
     fun updateAnimations(on: Boolean) {
         animations = on
         prefs.edit().putBoolean(KEY_ANIMATIONS, on).apply()
+    }
+
+    /** The color theme (Settings tab). Applying it also sets [ThorColors.palette], so the whole UI recolors at once. */
+    var theme by mutableStateOf(ThorThemes.byId(prefs.getString(KEY_THEME, null)).also { ThorColors.palette = it })
+        private set
+
+    fun updateTheme(palette: ThorPalette) {
+        theme = palette
+        ThorColors.palette = palette
+        prefs.edit().putString(KEY_THEME, palette.id).apply()
     }
 
     /** "Notify about new downloads" (issue #53): off until the user switches it on. The hourly job reads the same keys. */
