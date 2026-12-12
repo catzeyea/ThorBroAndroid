@@ -1,6 +1,9 @@
 package dev.catzeyea.thorbro.android.ui
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +30,7 @@ import dev.catzeyea.thorbro.android.files.GameLibrary
 import dev.catzeyea.thorbro.android.files.Libraries
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
+import dev.catzeyea.thorbro.android.ui.components.focusableCard
 import dev.catzeyea.thorbro.android.ui.components.panel
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
@@ -65,13 +69,13 @@ fun FirstRunScreen(state: AppUiState, settings: AppSettings, entry: FocusRequest
         Text(L10n.s(R.string.fr_title), style = ThorType.cardTitle())
         Text(L10n.s(R.string.fr_intro), style = ThorType.body())
 
-        Step(L10n.s(R.string.fr_step1), ok = state.allFilesAccess) {
+        Step(L10n.s(R.string.fr_step1), ok = state.allFilesAccess, Modifier.focusRequester(entry)) {
             Text(
                 if (state.allFilesAccess) L10n.s(R.string.fr_access_ok)
                 else L10n.s(R.string.fr_access_why),
                 style = ThorType.body(),
             )
-            if (!state.allFilesAccess) ThorButton(L10n.s(R.string.fr_allow_access), actions.onOpenAllFilesAccess, Modifier.focusRequester(entry), kind = ButtonKind.Small, fontSize = 14)
+            if (!state.allFilesAccess) ThorButton(L10n.s(R.string.fr_allow_access), actions.onOpenAllFilesAccess, kind = ButtonKind.Small, fontSize = 14)
         }
 
         Step(L10n.s(R.string.fr_step2), ok = library != null) {
@@ -104,7 +108,9 @@ fun FirstRunScreen(state: AppUiState, settings: AppSettings, entry: FocusRequest
             )
         }
 
-        ThorButton(L10n.s(R.string.fr_done), actions.onCloseSubScreen, if (state.allFilesAccess) Modifier.focusRequester(entry) else Modifier)
+        ThorButton(L10n.s(R.string.fr_done), actions.onCloseSubScreen)
+        // Room for the button's hard shadow and focus ring below it, so "Done" is not cut off (issue #107).
+        Spacer(Modifier.height(ThorDimens.ScrollBleed))
     }
 }
 
@@ -112,9 +118,11 @@ private const val MAX_SHOWN = 12
 
 /** A step card: title with a state mark (done, open, or none for a plain explanation) and its content. */
 @Composable
-private fun Step(title: String, ok: Boolean?, content: @Composable () -> Unit) {
+private fun Step(title: String, ok: Boolean?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val corners = ThorShapes.SetupCards[0]
     Column(
-        Modifier.fillMaxWidth().panel(ThorShapes.SetupCards[0], shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
+        modifier.fillMaxWidth().focusableCard(corners.shape(), interaction).panel(corners, shadow = ThorShapes.PcCardShadow).padding(horizontal = 24.du, vertical = 20.du),
         verticalArrangement = Arrangement.spacedBy(10.du),
     ) {
         val mark = when (ok) { true -> "  ✓"; false -> ""; null -> "" }
