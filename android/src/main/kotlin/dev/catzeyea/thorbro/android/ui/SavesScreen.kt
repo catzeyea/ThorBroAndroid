@@ -241,7 +241,18 @@ fun SavesScreen(state: AppUiState, saves: SavesController, entry: FocusRequester
     val problem = saves.problem
     if (problem != null) return EmptySaves(state, problem, actions)
     val consoles = saves.consoles
-    if (consoles.isEmpty()) return // first load still running
+    if (consoles.isEmpty()) {
+        // First load still running (about 1.4 s on the Thor): say so instead of showing an empty tab (issue #105).
+        if (saves.loading) {
+            Column(Modifier.fillMaxSize()) {
+                if (!state.allFilesAccess) AccessBanner(actions)
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(L10n.s(R.string.saves_searching), style = ThorType.small())
+                }
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         if (!state.allFilesAccess) AccessBanner(actions)
         val console = consoles.firstOrNull { it.console == open }

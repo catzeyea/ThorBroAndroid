@@ -505,6 +505,7 @@
     <string name="emu_ps2_close_note">Close NetherSX2 completely before you restore (also swipe it away in recent apps). While it runs, it keeps the card open and goes on writing into the old card.</string>
 
     <!-- SavesController.kt -->
+    <string name="saves_searching">Looking for saves …</string>
     <string name="saves_cant_read_data">Can\'t read the emulators\' folders (Android/data) on this device.</string>
     <string name="saves_also_looks_in">%1$s: ThorBro now also looks in %2$s.</string>
     <string name="saves_cant_back_up">Can\'t back up %1$s: %2$s.</string>
