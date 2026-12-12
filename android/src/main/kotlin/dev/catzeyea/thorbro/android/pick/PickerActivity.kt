@@ -53,6 +53,15 @@ data class PickRequest(
  * Not covered: apps that ask with ACTION_OPEN_DOCUMENT or ACTION_OPEN_DOCUMENT_TREE always get
  * Android's own picker. ThorBro shows up there as a place on the left ([LibraryDocumentsProvider]),
  * but can't open on its own, and doesn't learn which app asked.
+ *
+ * Why there is no OPEN_DOCUMENT_TREE filter here (issue #65, checked on the Thor on 2026-12-12):
+ * Eden and Eden Duo pick files with OPEN_DOCUMENT and folders with OPEN_DOCUMENT_TREE, never with
+ * GET_CONTENT. Android's DocumentsUI answers both with intent-filter priority 100, while an app that
+ * isn't part of the system is held at 0. When the best match has a higher priority than the rest,
+ * Android starts it straight away without a chooser, so a filter here would never be offered (tried:
+ * with the filter installed, Eden's "Folder" button still opened DocumentsUI directly). Folders reach
+ * apps through the provider instead: in DocumentsUI, "ThorBro · Game library" → a folder → "Use this
+ * folder" hands the app a tree URI that the provider serves, and Eden lists the games through it.
  */
 class PickerActivity : ComponentActivity() {
 

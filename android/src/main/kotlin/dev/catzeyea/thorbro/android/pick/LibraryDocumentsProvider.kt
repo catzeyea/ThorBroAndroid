@@ -24,7 +24,14 @@ import java.io.FileNotFoundException
  * renamed or deleted through ThorBro. Only files inside a `ROMs` folder are served.
  *
  * Document ids are absolute paths. They have to stay stable, because apps keep their access to a
- * picked folder across reboots by its id.
+ * picked folder across reboots by its id. Apps that show the picked folder print the id as it is, so
+ * Eden lists it as "/tree//storage/<card>/ROMs/switch".
+ *
+ * Checked on the Thor (issue #65): Eden's "Folder" button → "ThorBro · Game library" (SD card) →
+ * `switch` → "Use this folder" → Allow. Eden stores
+ * `content://dev.catzeyea.thorbro.libraries/tree/%2Fstorage%2F<card>%2FROMs%2Fswitch` as a game folder
+ * and lists the games through [queryChildDocuments] and [openDocument]. This is the only way to hand a
+ * folder to an app that uses OPEN_DOCUMENT_TREE (see [PickerActivity]).
  */
 class LibraryDocumentsProvider : DocumentsProvider() {
 
