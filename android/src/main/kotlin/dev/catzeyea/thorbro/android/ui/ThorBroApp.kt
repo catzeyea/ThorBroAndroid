@@ -235,7 +235,7 @@ fun ThorBroApp(
                                         AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
                                         AppTab.Stream -> StreamScreen(state, contentEntry, actions)
                                         AppTab.ThorBro -> ThorBroScreen(state, controllers.thorbro, contentEntry, actions)
-                                        AppTab.Settings -> SettingsScreen(controllers.settings, contentEntry, actions)
+                                        AppTab.Settings -> SettingsScreen(controllers.settings, controllers.files, contentEntry, actions)
                                     }
                                 }
                             }

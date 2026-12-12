@@ -1151,6 +1151,7 @@ private fun EntryGrid(
                                 area.value = FocusArea.List
                             }
                         },
+                        showTitle = files.gridTitles.show(isEntry),
                         focusModifier =Modifier.focusRequester(requester).then(if (isEntry) Modifier.focusEntry(entry) else Modifier),
                     )
                 }
@@ -1285,6 +1286,7 @@ private fun GridTile(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onFocused: () -> Unit,
+    showTitle: Boolean,
     focusModifier: Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -1331,8 +1333,9 @@ private fun GridTile(
                 }
             }
         }
-        BasicText(e.name, style = styles.tileName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        val meta = if (details) FolderListing.sizeText(e) else ""
+        // An empty line keeps the tile height when the name is hidden (Settings, Pictures).
+        BasicText(if (showTitle) e.name else "", style = styles.tileName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val meta = if (details && showTitle) FolderListing.sizeText(e) else ""
         BasicText(meta, style = styles.tileMeta, maxLines = 1)
     }
 }

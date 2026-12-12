@@ -34,7 +34,7 @@ import dev.catzeyea.thorbro.android.ui.theme.du
  * the picker asks first (it never blocks anything).
  */
 @Composable
-fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppActions) {
+fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRequester, actions: AppActions) {
     val folders = settings.pickFolders
     val context = LocalContext.current
     // Which emulators are installed: read when the tab is shown, not polled.
@@ -76,6 +76,15 @@ fun SettingsScreen(settings: AppSettings, entry: FocusRequester, actions: AppAct
                     )
                 }
             }
+        }
+        SectionPanel("Pictures", 4) {
+            Text("In the Files grid the picture can fill the whole tile. Choose when a tile shows its name.", style = ThorType.small())
+            ListRow(
+                "Show titles in the Files grid",
+                onActivate = { files.updateGridTitles(files.gridTitles.next()) },
+                trailing = files.gridTitles.label,
+                titleSize = 18,
+            )
         }
         SectionPanel("Notifications", 2) {
             Text(
