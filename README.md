@@ -10,11 +10,26 @@ A companion app for the AYN Thor that works together with [ThorBro](https://gith
 
 ## Features
 
-- **Start:** ThorBro's mood and the Thor's health: battery, storage, CPU load and temperature.
-- **Files:** a file manager for internal storage and the SD card, with Trash, pinned folders, search and a grid with picture thumbnails. **Scan this folder** sorts downloads into your ES-DE library, with a preview first and Undo afterwards.
-- **Saves:** back up and restore Switch saves from Eden, Eden Duo, Citron, Sudachi and yuzu, PS Vita saves from Vita3K, Nintendo DS saves from melonDS, 3DS saves from Azahar, Wii saves from Dolphin and PS2 memory cards from AetherSX2 / NetherSX2 (always the whole card) and Wii U saves from Cemu. Peanuts saves can be backed up only.
-- **Stream:** start your PC or one of its games in Moonlight, using the stream profile that ThorBro sends from the PC. Put a game on the home screen with **X**.
-- **ThorBro:** the link to the PC app: USB and USB debugging, the last scans and moves with Undo, save backups and the version.
+| Tab | What it does |
+|---|---|
+| **Start** | ThorBro's mood and the Thor's health: battery, storage, CPU load and temperature. |
+| **Files** | File manager for internal storage and SD card: Trash, pins, search, list or grid with thumbnails, picture preview. **Scan this folder** sorts downloads into your ES-DE library (preview first, Undo afterwards). Unpack `.zip` and `.7z` from the actions menu. |
+| **Saves** | Back up and restore saves, sorted by console, each tile with its emulator. Import a save from an archive or folder. Details in [Usage](docs/USAGE.md#saves). |
+| **Stream** | Start your PC or one of its games in Moonlight, using the profile ThorBro sends from the PC. Press **X** to put a game on the home screen. |
+| **ThorBro** | Link to the PC app: connection, last moves with Undo, save backups, setup backup and restore, **Receive from PC** over Wi-Fi, version. |
+
+**Saves:** Switch (Eden, Eden Duo, Citron, Sudachi, yuzu), PS Vita (Vita3K), DS (melonDS), 3DS (Azahar), Wii (Dolphin), PS2 memory cards (AetherSX2 / NetherSX2, always the whole card) and Wii U (Cemu). Peanuts saves can only be backed up.
+
+**Also in the app:**
+
+- **Setup assistant** on first start: all files access, game library, Moonlight, pairing. Reopen it from the menu.
+- **How it works:** a short card for every tab (menu, **Y**).
+- **Settings:** theme (Forest, Cherry, High contrast, Custom colors and more), layout (density, tabs, Start cards, tile size), emulator overview and new-download notifications.
+- **Deutsch** and English, following the system language.
+- **Wi-Fi with the PC:** receive files, and send or fetch save backups, without adb.
+- **Setup backup:** ES-DE data and emulator settings in one zip, restorable with the PC app too.
+- **Warnings** for missing BIOS, firmware or keys, and for an emulator that is probably still running.
+- Resizable, so it works on both Thor screens.
 
 ## Requirements
 
@@ -75,8 +90,9 @@ Touch works too: tap to open, long-press to mark a file, and use **Up** and **Ac
 ## Limitations
 
 - Most saves live in other apps' folders. The Thor's firmware allows access to them; stock Android would not. melonDS saves lie next to the ROMs, and Azahar keeps its saves in its user folder (on the Thor `ROMs/n3ds`).
-- No save sync with the PC.
-- Scan unpacks `.zip` and `.7z` (not `.rar`), but does not sort saves, cheats, apps or firmware.
+- Save backups can be sent to and from the PC over Wi-Fi (ThorBro tab), but there is no automatic sync.
+- Scan and the actions menu unpack `.zip` and `.7z` (not `.rar`). Scan does not sort saves, cheats, apps or firmware.
+- GameCube memory cards (Dolphin) and restoring Peanuts saves are not supported yet.
 
 ## More documentation
 
