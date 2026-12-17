@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -302,9 +304,15 @@ private fun ConsoleCards(consoles: List<ConsoleSaves>, saves: SavesController, e
     val focusIndex by remember(consoles) { derivedStateOf { consoles.indexOfFirst { it.console == saves.browse.consoleFocus }.coerceAtLeast(0) } }
     // The card focus goes to when this level is shown: other cards' focus events don't count until it has it.
     val hold = remember { FocusHold().apply { hold(focusIndex) } }
+    // Rows share the height when it is enough; when it is not (font scale, "All files access" banner)
+    // they keep the height their content needs and the grid scrolls instead of clipping the cards.
+    val rowCount = (consoles.size + columns - 1) / columns
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val rowMin = ((maxHeight - ThorDimens.ScrollBleed * 2 - 20.du * (rowCount - 1)) / rowCount).coerceAtLeast(0.du)
     Column(
         Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val direction = event.key.gridDirection() ?: return@onPreviewKeyEvent false
@@ -322,7 +330,7 @@ private fun ConsoleCards(consoles: List<ConsoleSaves>, saves: SavesController, e
         verticalArrangement = Arrangement.spacedBy(20.du),
     ) {
         consoles.chunked(columns).forEachIndexed { row, chunk ->
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.du)) {
+            Row(Modifier.heightIn(min = rowMin).height(IntrinsicSize.Min).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.du)) {
                 chunk.forEachIndexed { column, card ->
                     val index = row * columns + column
                     ConsoleCard(
@@ -344,6 +352,7 @@ private fun ConsoleCards(consoles: List<ConsoleSaves>, saves: SavesController, e
                 repeat(columns - chunk.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
     }
 }
 

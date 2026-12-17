@@ -1052,7 +1052,7 @@ private fun EntryList(
         Footer(list.size, files.query) {
             val info = listState.layoutInfo
             val fully = info.visibleItemsInfo.count { it.offset >= info.viewportStartOffset && it.offset + it.size <= info.viewportEndOffset }
-            fully to listState.firstVisibleItemIndex
+            fully to (if (listState.canScrollForward) listState.firstVisibleItemIndex else list.size)
         }
     }
 }
@@ -1185,7 +1185,7 @@ private fun EntryGrid(
         Footer(list.size, files.query) {
             val info = gridState.layoutInfo
             val fully = info.visibleItemsInfo.count { it.offset.y >= info.viewportStartOffset && it.offset.y + it.size.height <= info.viewportEndOffset }
-            fully to gridState.firstVisibleItemIndex
+            fully to (if (gridState.canScrollForward) gridState.firstVisibleItemIndex else list.size)
         }
     }
 }
@@ -1454,7 +1454,7 @@ private fun TypeChipIcon(name: String, measurer: TextMeasurer, styles: RowStyles
 
 /**
  * "10 of 38 items" and "1 of 4 pages". [visible] returns (items fully on screen, first visible
- * index); it is read in a derived state, so the footer only recomposes when the numbers change.
+ * index, or the list size when scrolled to the very end so the last page always shows); it is read in a derived state, so the footer only recomposes when the numbers change.
  */
 @Composable
 private fun Footer(total: Int, query: String, visible: () -> Pair<Int, Int>) {
@@ -1804,8 +1804,9 @@ private fun PanelWithButtons(label: String, title: String, lines: List<String>, 
     ) {
         BasicText(label, Modifier.padding(start = 10.du), style = ThorType.style(13, color = ThorColors.Mute))
         BasicText(title, Modifier.padding(start = 10.du, bottom = 4.du), style = ThorType.style(17, FontWeight.SemiBold, ThorColors.Ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // No line limit: the rename warning must be readable in full (device test: cut after two lines).
         for (line in lines) {
-            BasicText(line, Modifier.padding(start = 10.du), style = ThorType.style(14, color = ThorColors.Body), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(line, Modifier.padding(start = 10.du), style = ThorType.style(14, color = ThorColors.Body))
         }
         // Room for the focus ring of the first button, so it does not cover the last line.
         Spacer(Modifier.height(8.du))
