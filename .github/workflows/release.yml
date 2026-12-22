@@ -29,6 +29,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/thorbro.keystore"
       - name: Release APK
         env:
+          THORBRO_VERSION_CODE: ${{ 100 + github.run_number }}
           THORBRO_KEYSTORE: ${{ runner.temp }}/thorbro.keystore
           THORBRO_KEYSTORE_PASSWORD: ${{ secrets.THORBRO_KEYSTORE_PASSWORD }}
           THORBRO_KEY_ALIAS: ${{ secrets.THORBRO_KEY_ALIAS }}
