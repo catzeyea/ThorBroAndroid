@@ -44,6 +44,18 @@ class SaveBackups(private val backupRoot: File) {
          * are hex; file names on the Thor's storage are case-insensitive).
          */
         fun indexKey(packageName: String, id: String): String = "$packageName/${id.uppercase()}"
+
+        const val NOMEDIA = ".nomedia"
+
+        /**
+         * Makes sure `<backupRoot>/.nomedia` exists, so Android's MediaStore doesn't list the images inside
+         * backups in the gallery or the file picker (deleting them there would damage the backup, issue #122).
+         * Never throws: a failure must not stop a backup. Returns true when the file was created just now.
+         */
+        fun ensureNoMedia(backupRoot: File): Boolean = runCatching {
+            backupRoot.mkdirs()
+            File(backupRoot, NOMEDIA).createNewFile()
+        }.getOrDefault(false)
     }
 
     /**
@@ -84,6 +96,7 @@ class SaveBackups(private val backupRoot: File) {
      * backup.json as [backUp]; [source] is where the data came from (shown as `source`).
      */
     fun addImported(save: SaveEntry, content: File, source: String, time: Long = System.currentTimeMillis(), note: String = ""): File {
+        ensureNoMedia(backupRoot)
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(Date(time))
         var dir = File(gameDir(save.name), stamp)
         var n = 2
@@ -117,6 +130,7 @@ class SaveBackups(private val backupRoot: File) {
 
     /** [backUp] without the check: the "before restore" copy keeps whatever is there, also an empty or unreadable card. */
     private fun copyToBackup(save: SaveEntry, time: Long, note: String): File {
+        ensureNoMedia(backupRoot)
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(Date(time))
         var dir = File(gameDir(save.name), stamp)
         var n = 2

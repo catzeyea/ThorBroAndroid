@@ -1,6 +1,7 @@
 package dev.catzeyea.thorbro.android.ui
 
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.os.Environment
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
@@ -179,6 +180,10 @@ class SavesController(
     )
 
     private fun load(): Loaded {
+        // Existing installs: hide old backup images from the gallery too, and have the folder scanned once.
+        if (SaveBackups.ensureNoMedia(backupRoot)) {
+            runCatching { MediaScannerConnection.scanFile(context, arrayOf(File(backupRoot, SaveBackups.NOMEDIA).path), null, null) }
+        }
         if (androidData.list() == null) return Loaded(emptyList(), L10n.s(R.string.saves_cant_read_data), emptyList(), emptyMap())
         val storages = Storages.list(context)
         // iiSU's art: walked once per app start (about 0.5 s on the Thor), then kept.
