@@ -1,8 +1,8 @@
 # Status
 
-A snapshot, checked on 2026-11-29 against the code of commit `e5e2271`.
+A snapshot, last updated on 2026-12-16 against commit `447500f` (versionName 0.2.0).
 
-How it was checked: reading the code, running the unit tests and debug lint on a PC, and reading (not changing) data on an AYN Thor with the release build installed. The app was not operated on the device for this check, and the installed build was not compared with that commit.
+How it was checked: on 2026-11-29 (commit `e5e2271`) by reading the code, running the unit tests and debug lint, and reading data on an AYN Thor. On 2026-12-16 the unit tests and lint were run again, and a release-signed build of `447500f` was installed on the Thor and operated by adb (key events, taps, screenshots, file checks with `ls` and `md5sum`) through [DEVICE-TESTS.md](DEVICE-TESTS.md). Only test folders were changed. Feel, a real PC, and real saves were not tested.
 
 - **Confirmed:** shown by the evidence in the notes.
 - **Not checked:** could not be verified this way.
@@ -11,8 +11,8 @@ The step-by-step list for checking the rows below on a Thor is [DEVICE-TESTS.md]
 
 ## Tests and lint
 
-- Unit tests (`:android:testDebugUnitTest`): all passed.
-- Debug lint (`:android:lintDebug`): **fails** with 3 errors, all `RestrictedApi` on the `dispatchKeyEvent` override and its call in `MainActivity`. It also reports 10 warnings and 6 hints. Whether the errors matter at run time has not been examined. Later these were found to be a false positive (`androidx.core.app.ComponentActivity` marks its `dispatchKeyEvent` override `@RestrictTo`, the method itself is public `Activity` API) and are suppressed with a comment; lint has not been re-run since.
+- Unit tests (`:android:testDebugUnitTest`): 600 tests, all passed (2026-12-16).
+- Debug lint (`:android:lintDebug`): passes with 0 errors, 50 warnings, and 8 hints (2026-12-16). The 3 `RestrictedApi` errors from 2026-11-29 (a false positive on the `dispatchKeyEvent` override in `MainActivity`, suppressed with a comment) no longer appear. Most warnings are `UseKtx` (23), `NewerVersionAvailable` (7), `UsableSpace` (5), and `SdCardPath` (4). All 8 hints are `AutoboxingStateCreation`.
 
 ## Device behaviour
 
@@ -20,18 +20,18 @@ The step-by-step list for checking the rows below on a Thor is [DEVICE-TESTS.md]
 |---|---|---|
 | Files: copy and cut with paste on the Thor, also between internal storage and SD card | Confirmed | Move logs on the Thor, dated the day of this check and older than the current install, record these on test folders. |
 | Files: Undo after a cut was run on the Thor | Confirmed | Recorded in the same logs. |
-| Files: Undo put everything back | Not checked | The resulting files were not checked. |
-| Scan this folder: moving and Undo on the Thor | Not checked | No log of a scan move was found on the Thor. The logic has unit tests. |
+| Files: Undo put everything back | Confirmed | 2026-12-16: after a cut from internal storage to the SD card, Undo brought the file back with the same md5 and mtime, and the SD card was empty again. |
+| Scan this folder: moving and Undo on the Thor | Confirmed | 2026-12-16: a test `.nds` file was moved to the SD card's `ROMs/nds`. **Undo newest** on the ThorBro tab put it back, and `ROMs/nds` matched the listing from before. Multi-disc folders are not confirmed (test discs showed as "Unsure"). |
 | A save restore was started on the Thor | Confirmed | A "before restore" backup from Eden Duo is on the Thor. |
 | The restore completed and the emulator reads the restored save | Not checked | |
 | "All files access" is allowed on the Thor | Confirmed | Android reports it as allowed. |
-| Granting "All files access" through the app's **Allow** button | Not checked | |
+| Granting "All files access" through the app's **Allow** button | Confirmed | 2026-12-16: the access was taken away by adb, **Allow** in the Saves banner opened Android's page for ThorBro, it was switched on, and after coming back the banner was gone. |
 | Profile handoff from ThorBro (`adb install`, `am start` with `profile_b64`) | Not checked | End to end. Profile parsing has unit tests. |
 | Starting Moonlight with a real pairing | Not checked | Includes a PC id with upper-case letters. The app passes the id on unchanged. |
 | **Connect to PC** lands on the desktop in Moonlight | Not checked | The app starts the profile's `Desktop` entry, so it depends on Sunshine having that app. |
 | Stick input | Not checked | The app has no stick handling of its own; it relies on Android's focus movement. |
-| Layout on the Thor | Not checked | |
-| Other screen sizes, large font settings, touch-only use | Not checked | The layout scales with the window size, and touch actions exist in the code. |
+| Layout on the Thor | Confirmed | 2026-12-16: every tab at the default font. One flaw: while the access banner is shown, the Saves console cards are clipped (fixed in #118, not re-tested on the Thor). |
+| Other screen sizes, large font settings, touch-only use | Not checked | 2026-12-16: at font scale 1.3 the Saves console cards cut emulator names and hide the "x of y backed up" line, while the other tabs were fine (fixed in #118, not re-tested on the Thor). Storage, pins, **Allow**, Actions, and the logo work by touch, but not every action was tried. The bottom screen has not been tried. |
 | Launcher icon, including the monochrome layer, in iiSU and other launchers | Not checked | The icon files, including a monochrome layer, are in the app. |
 | Which physical buttons send X, Y, Select and Start | Not checked | The app reacts to Android's key codes for these buttons. May depend on the Thor's controller-style setting. |
 | 120 Hz | Not checked | |
