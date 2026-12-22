@@ -48,7 +48,7 @@ object RemapLearn {
             (sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
     /** The controllers connected now (built-in Thor controls included). */
-    fun connected(): List<ConnectedController> = InputDevice.getDeviceIds()
+    fun connected(): List<ConnectedController> = InputDevice.getDeviceIds().toList()
         .mapNotNull { InputDevice.getDevice(it) }
         .filter { !it.isVirtual && isControllerSource(it.sources) }
         .map { ConnectedController(it.descriptor, it.name) }
