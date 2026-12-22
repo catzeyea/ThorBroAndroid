@@ -34,13 +34,15 @@ jobs:
         run: |
           test -n "$KEYSTORE_BASE64" || { echo "Secret THORBRO_KEYSTORE_BASE64 is missing"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/thorbro.keystore"
+      # GitHub expressions can't add, so the number is computed here (100 + run number).
+      - name: Version code
+        run: echo "THORBRO_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
       - name: Release APK
         env:
           THORBRO_KEYSTORE: ${{ runner.temp }}/thorbro.keystore
           THORBRO_KEYSTORE_PASSWORD: ${{ secrets.THORBRO_KEYSTORE_PASSWORD }}
           THORBRO_KEY_ALIAS: ${{ secrets.THORBRO_KEY_ALIAS }}
           THORBRO_KEY_PASSWORD: ${{ secrets.THORBRO_KEY_PASSWORD }}
-          THORBRO_VERSION_CODE: ${{ 100 + github.run_number }}
           THORBRO_VERSION_SUFFIX: +${{ github.sha }}
         run: ./gradlew :android:testDebugUnitTest :android:assembleRelease --stacktrace
       - name: Replace the nightly pre-release
