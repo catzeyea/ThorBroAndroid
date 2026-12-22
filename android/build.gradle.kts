@@ -50,11 +50,11 @@ android {
         // The Thor runs Android 13 = API 33.
         minSdk = 33
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        // CI builds (nightly and release) pass THORBRO_VERSION_CODE (100 + the run number), so every
+        // CI builds (nightly and release) pass THORBRO_VERSION_CODE (minutes since 1970), so every
         // build is newer than the one before and `adb install -r` / the system installer accept it as
         // an update. THORBRO_VERSION_SUFFIX ("+<commit>") tells ThorBro (PC) which commit a nightly is.
         versionCode = System.getenv("THORBRO_VERSION_CODE")?.toIntOrNull() ?: 3
-        versionName = "0.2.0" + (System.getenv("THORBRO_VERSION_SUFFIX") ?: "")
+        versionName = "0.3.0" + (System.getenv("THORBRO_VERSION_SUFFIX") ?: "")
     }
 
     signingConfigs {

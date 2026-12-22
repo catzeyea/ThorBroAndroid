@@ -4,7 +4,7 @@ name: Nightly
 # (tag `nightly`, body `commit: <sha>`). ThorBro (PC) > Settings > About > Update channel "Nightly"
 # then offers "Update now" and installs it on the Thor with `adb install -r`: no release has to be cut.
 # The APK has the same release key as the real releases (Android only updates an app with the same
-# key) and a versionCode of 100 + run number, so each nightly is newer than the last.
+# key) and a versionCode of minutes since 1970 (same for the release workflow), so each nightly is newer than the last.
 # Needs the same secrets as release.yml; without them the job fails instead of publishing an unsigned APK.
 on:
   push:
@@ -34,9 +34,10 @@ jobs:
         run: |
           test -n "$KEYSTORE_BASE64" || { echo "Secret THORBRO_KEYSTORE_BASE64 is missing"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/thorbro.keystore"
-      # GitHub expressions can't add, so the number is computed here (100 + run number).
+      # Minutes since 1970: grows with every build of either workflow (run numbers are per workflow, so a
+      # release could otherwise get a lower code than a nightly and not install over it).
       - name: Version code
-        run: echo "THORBRO_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+        run: echo "THORBRO_VERSION_CODE=$(( $(date +%s) / 60 ))" >> "$GITHUB_ENV"
       - name: Release APK
         env:
           THORBRO_KEYSTORE: ${{ runner.temp }}/thorbro.keystore
