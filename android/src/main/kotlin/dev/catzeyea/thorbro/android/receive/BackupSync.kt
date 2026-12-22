@@ -81,6 +81,7 @@ object BackupSync {
      */
     fun import(root: File, id: String?, zipFile: File): Import {
         val (game, stamp) = parseId(id) ?: return Import.Rejected("Invalid id")
+        SaveBackups.ensureNoMedia(root)
         val target = File(File(root, game), stamp)
         if (target.exists()) return Import.AlreadyThere
         val temp = File(File(root, game), "$stamp.thorbro-part")

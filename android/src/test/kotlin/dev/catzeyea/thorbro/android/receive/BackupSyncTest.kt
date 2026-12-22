@@ -1,5 +1,6 @@
 package dev.catzeyea.thorbro.android.receive
 
+import dev.catzeyea.thorbro.android.saves.SaveBackups
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -96,7 +97,7 @@ class BackupSyncTest {
         assertTrue(BackupSync.import(root, "G/s", zipOf("../evil.txt" to "x")) is BackupSync.Import.Rejected)
         assertFalse(File(root, "evil.txt").exists() || File(root.parentFile, "evil.txt").exists())
         assertTrue(BackupSync.import(root, "G/s", tmp.newFile().also { it.writeText("not a zip") }) is BackupSync.Import.Rejected)
-        assertTrue(root.walkTopDown().none { it.isFile })
+        assertTrue(root.walkTopDown().none { it.isFile && it.name != SaveBackups.NOMEDIA })
     }
 
     @Test
