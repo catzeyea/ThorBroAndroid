@@ -1129,4 +1129,36 @@
 
     <!-- SavesScreen.kt -->
     <string name="saves_restore_short">Zurückholen</string>
+
+    <!-- Controller buttons (remap) -->
+    <string name="remap_title">Controller-Tasten</string>
+    <string name="remap_body">Gib einer Taste eines angeschlossenen Controllers in jeder App eine andere Aufgabe, zum Beispiel die Screenshot-Taste des Switch-Controllers als Zurück.</string>
+    <string name="remap_service_label">ThorBro Controller-Tasten</string>
+    <string name="remap_service_description">Lässt ThorBro die umbelegten Controller-Tasten abfangen und stattdessen Zurück, Home, Screenshot oder eine andere Systemaktion ausführen. Der Dienst sieht nur Tastendrücke, nie den Bildschirminhalt.</string>
+    <string name="remap_service_on">Umbelegung ist an.</string>
+    <string name="remap_service_off">Umbelegung ist aus.</string>
+    <string name="remap_service_how">Schalte \"ThorBro Controller-Tasten\" in den Bedienungshilfen von Android ein. Android fragt dich zur Bestätigung; ThorBro liest nur Tastendrücke.</string>
+    <string name="remap_open_settings">Bedienungshilfen öffnen</string>
+    <string name="remap_refresh">Erneut prüfen</string>
+    <string name="remap_for">Belegung für</string>
+    <string name="remap_all_controllers">Alle Controller</string>
+    <string name="remap_none_connected">Gerade kein Controller gefunden. Belegungen für alle Controller wirken trotzdem.</string>
+    <string name="remap_limits">Eine Taste kann eine Systemaktion starten (Zurück, Home, Letzte Apps, Benachrichtigungen, Schnelleinstellungen, Screenshot, Ausschaltmenü, Sperrbildschirm) oder nichts tun. Sie in anderen Apps oder Spielen in eine andere Taste umzuwandeln geht ohne Root oder Shizuku nicht. Ob eine Taste überhaupt ankommt, hängt vom Controller ab: mit „Belegung hinzufügen“ drücken und nachsehen.</string>
+    <string name="remap_mappings">Belegungen</string>
+    <string name="remap_add">Belegung hinzufügen: Taste drücken</string>
+    <string name="remap_press_now">Drück jetzt die Controller-Taste.</string>
+    <string name="remap_choose_for">Was soll %1$s tun?</string>
+    <string name="remap_empty">Noch keine Belegungen.</string>
+    <string name="remap_change">Ändern</string>
+    <string name="remap_remove">%1$s entfernen</string>
+    <string name="remap_a_nothing">Nichts (Taste ist abgeschaltet)</string>
+    <string name="remap_a_back">Zurück</string>
+    <string name="remap_a_home">Home</string>
+    <string name="remap_a_recents">Letzte Apps</string>
+    <string name="remap_a_notifications">Benachrichtigungen</string>
+    <string name="remap_a_quick_settings">Schnelleinstellungen</string>
+    <string name="remap_a_screenshot">Screenshot aufnehmen</string>
+    <string name="remap_a_power_menu">Ausschaltmenü</string>
+    <string name="remap_a_lock_screen">Bildschirm sperren</string>
+
 </resources>

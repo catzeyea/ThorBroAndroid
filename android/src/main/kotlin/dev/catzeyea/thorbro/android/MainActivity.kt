@@ -247,6 +247,8 @@ class MainActivity : ComponentActivity() {
      */
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // "Controller buttons" is waiting for a press (also when the remap service is off).
+        if (dev.catzeyea.thorbro.android.remap.RemapLearn.capture(event)) return true
         // D-pad held: our own even repeat instead of Android's (DpadRepeat).
         val motion = controllers.settings.animations && ThorMotion.systemAnimationsOn()
         if (dpadRepeat.onKey(event, enabled = motion)) return true

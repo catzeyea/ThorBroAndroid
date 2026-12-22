@@ -37,6 +37,7 @@ internal fun MenuOverlay(entry: FocusRequester, actions: AppActions, modifier: M
         ListRow(L10n.s(R.string.menu_setup), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Setup) }, modifier = Modifier.focusRequester(entry))
         ListRow(L10n.s(R.string.fr_title), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.FirstRun) })
         ListRow(L10n.s(R.string.fr_game_folders), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.GameFolders) })
+        ListRow(L10n.s(R.string.remap_title), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.ControllerRemap) })
         ListRow(L10n.s(R.string.menu_about), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.About) })
         ListRow(L10n.s(R.string.menu_how), onActivate = { actions.onCloseSubScreen(); actions.onOpenSubScreen(SubScreen.Help) })
     }
