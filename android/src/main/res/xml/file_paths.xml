@@ -3,4 +3,6 @@
 <paths>
     <external-path name="internal" path="." />
     <root-path name="storage" path="/storage" />
+    <!-- The downloaded update APK (update/UpdateInstaller.kt). -->
+    <cache-path name="updates" path="updates/" />
 </paths>
