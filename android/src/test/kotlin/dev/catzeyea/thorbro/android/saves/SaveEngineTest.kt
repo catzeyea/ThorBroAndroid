@@ -88,6 +88,26 @@ class SaveEngineTest {
         assertFalse(File(file.parentFile, file.name + ".thorbro-new").exists())
     }
 
+    @Test
+    fun `a Peanuts restore writes the save folder and its work copy, and backs up the current one first`() {
+        val id = "0100646009FBE000"
+        val dir = File(androidData, "dev.nxnative.android.peanuts/files/saves/$id").apply { mkdirs() }
+        val work = File(androidData, "dev.nxnative.android.peanuts/files/saves/$id.work").apply { mkdirs() }
+        File(dir, "game.sav").writeText("old")
+        File(work, "game.sav").writeText("old")
+        val saves = SaveBackups(backups)
+        val peanuts = SaveFinder(saves).find(androidData, emptyMap()).saves.single { it.emulator.label == "Peanuts" }
+        assertTrue(peanuts.emulator.canRestore)
+        saves.backUp(peanuts, time = 1_000)
+        File(dir, "game.sav").writeText("changed")
+        File(work, "game.sav").writeText("changed")
+        val backup = saves.backupIndex().getValue(SaveBackups.indexKey(peanuts.emulator.packageName, peanuts.name)).single()
+        saves.restore(peanuts.copy(backups = listOf(backup)), backup, time = 2_000)
+        assertEquals("old", File(dir, "game.sav").readText())
+        assertEquals("old", File(work, "game.sav").readText())
+        assertEquals(listOf("$id", "$id.work"), dir.parentFile!!.list()!!.sorted())
+    }
+
     // --- Kept behaviour (these hold the Switch-only code's behaviour) ---------------------------
 
     private fun golden(name: String): String = javaClass.getResource("/saves/$name")!!.readText()

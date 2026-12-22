@@ -17,6 +17,8 @@ import java.io.File
  * [chooseFolderHint]: what "Choose folder" asks the user to open (for a [RootRule] whose
  * [RootRule.canChooseFolder] is true); null: the folder with the save files. [closeNote]: what the
  * restore dialog says about closing the emulator; null: the general "Close <emulator>" hint.
+ * [mirrorSuffix]: the emulator keeps a second copy of each save folder next to it, named like the
+ * save plus this suffix (Peanuts: `.work`); a restore writes the same content into that copy too, if it exists.
  *
  * An emulator counts as installed when its `Android/data/<package>` folder exists. With
  * [askPackageManager], it also counts when Android says the package is installed (for emulators
@@ -35,6 +37,7 @@ data class EmulatorSpec(
     val restoreWarning: String? = null,
     val chooseFolderHint: String? = null,
     val closeNote: String? = null,
+    val mirrorSuffix: String? = null,
 ) {
     val canRestore: Boolean get() = restoreNote == null
 }

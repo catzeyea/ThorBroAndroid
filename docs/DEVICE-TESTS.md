@@ -63,7 +63,7 @@ For each emulator: back up one save, check the folder `ThorBro/SaveBackups/<game
 |---|---|---|---|---|---|
 | 4.1 | Eden / Eden Duo | ☐ | ☐ | ☐ | ☐ |
 | 4.2 | Citron / Sudachi / yuzu (if installed) | ☐ | ☐ | ☐ | ☐ |
-| 4.3 | Peanuts (backup only) | ☐ | – | – | ☐ |
+| 4.3 | Peanuts (backup + restore of save and `.work`; use a throwaway save) | ☐ | – | – | ☐ |
 | 4.4 | Vita3K | ☐ | ☐ | ☐ | ☐ |
 | 4.5 | melonDS | ☐ | ☐ | ☐ | ☐ |
 | 4.6 | Azahar (save and extdata) | ☐ | ☐ | ☐ | ☐ |

@@ -149,7 +149,8 @@ class SaveBackups(private val backupRoot: File) {
      * new save next to the old one (`<name>.thorbro-new`), checks it, and only then swaps them (the
      * old one becomes `<name>.thorbro-old` and is deleted at the end). If the swap fails, the old
      * save is put back. Works for save folders and save files (a memory card is one file: the whole
-     * card is replaced). Not for emulators with a [EmulatorSpec.restoreNote] (Peanuts).
+     * card is replaced). Not for emulators with a [EmulatorSpec.restoreNote]. With a [EmulatorSpec.mirrorSuffix]
+     * (Peanuts) the second copy next to the save gets the same content, so the emulator can't load an old one.
      *
      * A backup with extdata ([Backup.extdataDir]) puts it back the same way, after the save, into
      * [SaveEntry.extdata] (made if it is missing). A backup without extdata leaves the current one as it is.
@@ -162,6 +163,10 @@ class SaveBackups(private val backupRoot: File) {
         val extdata = save.extdata?.takeIf { backup.extdataDir.isDirectory }
         copyToBackup(save, time, note = "before restore")
         replace(save.path, source, isFile)
+        save.emulator.mirrorSuffix?.let { suffix ->
+            val mirror = File(save.path.parentFile!!, save.path.name + suffix)
+            if (!isFile && mirror.isDirectory) replace(mirror, source, isFile = false)
+        }
         if (extdata != null) {
             if (extdata.exists()) {
                 replace(extdata, backup.extdataDir, isFile = false)

@@ -512,7 +512,7 @@
 
     <!-- Emulators.kt -->
     <string name="emu_azahar_hint">Open Azahar\'s user folder (the one with nand and sdmc in it) and press X.</string>
-    <string name="emu_peanuts_note">Restore isn\'t available for Peanuts yet: Peanuts keeps a second copy of each save (.work), and writing a save back hasn\'t been tested. Back up works.</string>
+    <string name="emu_peanuts_warning">Untested with Peanuts: it keeps a second copy of each save (.work). Restore writes both, and backs up the current save first. Close Peanuts before restoring.</string>
     <string name="emu_ps2_restore_warning">A memory card holds the saves of all games on it. Restore replaces all of them.</string>
     <string name="emu_ps2_close_note">Close NetherSX2 completely before you restore (also swipe it away in recent apps). While it runs, it keeps the card open and goes on writing into the old card.</string>
 
