@@ -12,6 +12,10 @@ cp android/build/outputs/apk/release/android-release.apk dist/thorbro-android-<v
 
 `./gradlew :android:assembleDebug` builds a debug APK. It is signed with your local debug key, is noticeably slower, and is only meant for development.
 
+## Nightly build
+
+Every push to `main` runs `.github/workflows/nightly.yml`: it builds the signed APK (same key and secrets as a release) and replaces the pre-release `nightly` (`ThorBro-nightly.apk`, body `commit: <sha>`). `versionCode` is 100 + the run number and `versionName` gets `+<commit>`, so each nightly installs over the last one and ThorBro (PC, update channel "Nightly") can tell which commit is on the Thor. The app itself still makes no outgoing connections; ThorBro (PC) installs the APK with `adb install -r`.
+
 ## Release signing
 
 The release key is not in the repository. Gradle reads it from environment variables or from the file `signing.properties` in the repository root (ignored by git):
