@@ -8,7 +8,8 @@
   write shared storage without it, but a firmware update could change that.
   INTERNET (and the network state) only for "Receive from PC" (receive/ReceiveServer.kt): an opt-in
   server on the local network, off until the user starts it in the ThorBro tab. The app makes no
-  outgoing connections itself (Moonlight does the streaming).
+  outgoing connections on its own (Moonlight does the streaming); the only exception is the update
+  check and download that start when the user taps a button in About (update/UpdateInstaller.kt).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -16,6 +17,13 @@
     <!-- Receive from PC (issue #52): local server and mDNS announcement. Nothing runs until the user starts it. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!--
+      Update now (update/UpdateInstaller.kt): hands the downloaded ThorBro APK to the system installer.
+      Android asks the user to allow it once ("install unknown apps") and to confirm each install.
+      The download only starts when the user taps the button.
+    -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!--
       Opt-in "new downloads" notification (watch/DownloadWatchJob.kt, issue #53): POST_NOTIFICATIONS to show

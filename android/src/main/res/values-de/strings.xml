@@ -1048,7 +1048,21 @@
     <string name="upd_installed">Installiert: Version %1$s</string>
     <string name="upd_unknown">unbekannt</string>
     <string name="upd_latest">Neueste Version</string>
-    <string name="upd_body">Diese App sucht nie selbst nach Updates. ThorBro auf dem PC sagt dir, wenn eine neue Version da ist. Installier sie mit adb oder öffne die heruntergeladene APK auf dem Thor. Deine Einstellungen, das Profil und die Spielstand-Sicherungen bleiben.</string>
+    <string name="upd_body">Die App sucht nur nach Updates, wenn du hier einen Knopf drückst. Deine Einstellungen, das Profil und die Spielstand-Sicherungen bleiben.</string>
+    <string name="upd_channel_release">Release</string>
+    <string name="upd_channel_release_on">✓ Release</string>
+    <string name="upd_channel_nightly">Nightly</string>
+    <string name="upd_channel_nightly_on">✓ Nightly</string>
+    <string name="upd_nightly_hint">Nightly ist der neueste Stand der App, noch vor dem Release. Er kann Fehler haben.</string>
+    <string name="upd_check">Nach Update suchen</string>
+    <string name="upd_checking">Suche …</string>
+    <string name="upd_up_to_date">Du hast die neueste Version.</string>
+    <string name="upd_failed">Suche oder Download gescheitert: %1$s</string>
+    <string name="upd_available">Neue Version: %1$s</string>
+    <string name="upd_now">Jetzt aktualisieren</string>
+    <string name="upd_downloading">Lade herunter …</string>
+    <string name="upd_confirm">Bestätige die Installation im geöffneten Fenster.</string>
+    <string name="upd_allow">Erlaube ThorBro in den geöffneten Einstellungen, Apps zu installieren, und tippe danach noch einmal auf Jetzt aktualisieren.</string>
 
     <!-- GridTitles.kt -->
     <string name="grid_titles_never">Nie</string>

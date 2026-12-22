@@ -1049,7 +1049,21 @@
     <string name="upd_installed">Installed: version %1$s</string>
     <string name="upd_unknown">unknown</string>
     <string name="upd_latest">Latest release</string>
-    <string name="upd_body">This app never checks for updates itself. ThorBro on the PC tells you when a new version is out. Install it with adb or open the downloaded APK on the Thor. Your settings, profile and save backups stay.</string>
+    <string name="upd_body">The app checks for updates only when you tap a button here. Your settings, profile and save backups stay.</string>
+    <string name="upd_channel_release">Release</string>
+    <string name="upd_channel_release_on">✓ Release</string>
+    <string name="upd_channel_nightly">Nightly</string>
+    <string name="upd_channel_nightly_on">✓ Nightly</string>
+    <string name="upd_nightly_hint">Nightly is the newest build of the app, before it is released. It can have bugs.</string>
+    <string name="upd_check">Check for update</string>
+    <string name="upd_checking">Checking …</string>
+    <string name="upd_up_to_date">You have the newest version.</string>
+    <string name="upd_failed">Couldn\'t check or download: %1$s</string>
+    <string name="upd_available">New version: %1$s</string>
+    <string name="upd_now">Update now</string>
+    <string name="upd_downloading">Downloading …</string>
+    <string name="upd_confirm">Confirm the install in the window that opened.</string>
+    <string name="upd_allow">Allow ThorBro to install apps in the settings page that opened, then come back and tap Update now again.</string>
 
     <!-- GridTitles.kt -->
     <string name="grid_titles_never">Never</string>
