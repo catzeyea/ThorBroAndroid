@@ -85,7 +85,7 @@ class SwitchSavesTest {
     }
 
     @Test
-    fun `Peanuts saves are read, work and lock files ignored, restore is refused`() {
+    fun `Peanuts saves are read, work and lock files ignored, restore writes save and work copy`() {
         val saves = File(androidData, "dev.nxnative.android.peanuts/files/saves")
         File(saves, "01007EF00011E000").apply { mkdirs() }.resolve("game.sav").writeText("botw")
         File(saves, "01007EF00011E000.work").apply { mkdirs() }.resolve("game.sav").writeText("botw")
@@ -93,12 +93,15 @@ class SwitchSavesTest {
         val switchSaves = Engine(backups)
         val save = switchSaves.find(androidData, mapOf("01007EF00011E000" to "Zelda")).saves.single()
         assertEquals("Peanuts", save.emulator.label)
-        assertFalse(save.emulator.canRestore)
+        assertTrue(save.emulator.canRestore)
         val dir = switchSaves.backUp(save, time = 1_000)
         assertEquals("botw", File(dir, "save/game.sav").readText())
         val backup = switchSaves.find(androidData, emptyMap()).saves.single().backups.single()
-        assertTrue(runCatching { switchSaves.restore(save, backup) }.isFailure)
+        File(saves, "01007EF00011E000/game.sav").writeText("changed")
+        File(saves, "01007EF00011E000.work/game.sav").writeText("changed")
+        switchSaves.restore(save, backup)
         assertEquals("botw", File(saves, "01007EF00011E000/game.sav").readText())
+        assertEquals("botw", File(saves, "01007EF00011E000.work/game.sav").readText())
     }
 
     @Test

@@ -9,6 +9,7 @@ import dev.catzeyea.thorbro.android.saves.RomHeaders.Platform
 import dev.catzeyea.thorbro.android.ui.Console
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -89,13 +90,15 @@ class AzaharDolphinSavesTest {
     }
 
     @Test
-    fun `Dolphin and Azahar restore without any note or warning, Peanuts stays blocked`() {
+    fun `Dolphin and Azahar restore without any note or warning, Peanuts restores with a warning`() {
         for (emulator in listOf(dolphin, azahar)) {
             assertTrue(emulator.canRestore)
             assertNull(emulator.restoreNote)
             assertNull(emulator.restoreWarning)
         }
-        assertFalse(Emulators.ALL.single { it.label == "Peanuts" }.canRestore)
+        val peanuts = Emulators.ALL.single { it.label == "Peanuts" }
+        assertTrue(peanuts.canRestore)
+        assertNotNull(peanuts.restoreWarning)
     }
 
     // --- Azahar ------------------------------------------------------------------------------------
