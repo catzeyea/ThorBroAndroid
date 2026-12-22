@@ -58,6 +58,9 @@ sealed interface SubScreen {
     /** "Game folders" (menu): ES-DE info files and new console folders (issue #34). */
     data object GameFolders : SubScreen
 
+    /** "Controller buttons" (menu): remap buttons of the connected controllers to Back, Home, screenshot ... in every app. */
+    data object ControllerRemap : SubScreen
+
     /** "What does Scan do?" before a scan of [folderPath] (until "Don't show this again"). */
     data class ScanInfo(val folderPath: String) : SubScreen
 

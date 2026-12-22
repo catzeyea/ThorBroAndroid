@@ -1144,4 +1144,36 @@
 
     <!-- SavesScreen.kt -->
     <string name="saves_restore_short">Restore</string>
+
+    <!-- Controller buttons (remap) -->
+    <string name="remap_title">Controller buttons</string>
+    <string name="remap_body">Give a button of a connected controller another job in every app, for example the Switch controller\'s capture button as Back.</string>
+    <string name="remap_service_label">ThorBro controller buttons</string>
+    <string name="remap_service_description">Lets ThorBro swallow the controller buttons you remapped and run Back, Home, screenshot or another system action instead. It only sees button presses, never what is on the screen.</string>
+    <string name="remap_service_on">Remapping is on.</string>
+    <string name="remap_service_off">Remapping is off.</string>
+    <string name="remap_service_how">Turn on \"ThorBro controller buttons\" in Android\'s Accessibility settings. Android asks you to confirm; ThorBro only reads button presses.</string>
+    <string name="remap_open_settings">Open Accessibility settings</string>
+    <string name="remap_refresh">Check again</string>
+    <string name="remap_for">Mappings for</string>
+    <string name="remap_all_controllers">Every controller</string>
+    <string name="remap_none_connected">No controller found right now. Mappings for every controller still work.</string>
+    <string name="remap_limits">A button can start a system action (Back, Home, Recents, notifications, quick settings, screenshot, power menu, lock screen) or do nothing. Turning it into another button inside other apps or games is not possible without root or Shizuku. Whether a button arrives at all depends on the controller: use Add mapping and press it to find out.</string>
+    <string name="remap_mappings">Mappings</string>
+    <string name="remap_add">Add mapping: press a button</string>
+    <string name="remap_press_now">Press the controller button now.</string>
+    <string name="remap_choose_for">What should %1$s do?</string>
+    <string name="remap_empty">No mappings yet.</string>
+    <string name="remap_change">Change</string>
+    <string name="remap_remove">Remove %1$s</string>
+    <string name="remap_a_nothing">Nothing (button is switched off)</string>
+    <string name="remap_a_back">Back</string>
+    <string name="remap_a_home">Home</string>
+    <string name="remap_a_recents">Recent apps</string>
+    <string name="remap_a_notifications">Notifications</string>
+    <string name="remap_a_quick_settings">Quick settings</string>
+    <string name="remap_a_screenshot">Take screenshot</string>
+    <string name="remap_a_power_menu">Power menu</string>
+    <string name="remap_a_lock_screen">Lock screen</string>
+
 </resources>

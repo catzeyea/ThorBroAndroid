@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Settings of ControllerRemapService. Only key events are requested (flagRequestFilterKeyEvents plus
+  canRequestFilterKeyEvents); no window content and no accessibility events are read, and the service
+  may not retrieve window content at all.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeNotificationStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/remap_service_description"
+    android:notificationTimeout="100" />

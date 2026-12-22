@@ -140,6 +140,24 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!--
+          Controller button remapping in every app (remap/ControllerRemapService.kt). The user switches it
+          on in Android's Accessibility settings; until then it does nothing. BIND_ACCESSIBILITY_SERVICE
+          means only the system can bind to it. It sees key events only, never screen content.
+        -->
+        <service
+            android:name=".remap.ControllerRemapService"
+            android:exported="false"
+            android:label="@string/remap_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/controller_remap_service" />
+        </service>
+
         <activity
             android:name=".launch.GameShortcutActivity"
             android:exported="false"
