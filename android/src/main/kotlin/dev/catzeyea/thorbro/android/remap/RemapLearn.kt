@@ -41,15 +41,16 @@ object RemapLearn {
     }
 
     /** Only game controllers are ever remapped, so a keyboard can never be locked out. */
-    fun isController(event: KeyEvent): Boolean {
-        val sources = event.source
-        return sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
-            sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
-    }
+    fun isController(event: KeyEvent): Boolean = isControllerSource(event.source)
+
+    private fun isControllerSource(sources: Int): Boolean =
+        (sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+            (sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
     /** The controllers connected now (built-in Thor controls included). */
-    fun connected(): List<ConnectedController> = InputDevice.getDeviceIds().mapNotNull { InputDevice.getDevice(it) }
-        .filter { !it.isVirtual && (it.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD || it.sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK) }
+    fun connected(): List<ConnectedController> = InputDevice.getDeviceIds()
+        .mapNotNull { InputDevice.getDevice(it) }
+        .filter { !it.isVirtual && isControllerSource(it.sources) }
         .map { ConnectedController(it.descriptor, it.name) }
         .distinctBy { it.descriptor }
 }
