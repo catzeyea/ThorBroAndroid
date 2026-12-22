@@ -74,7 +74,7 @@ data class SavesBrowse(
     /**
      * "Restore" opens the game detail of one game: the marked one, or the focused one when nothing is
      * marked. Null (button greyed out) with several marks, for an emulator that can't restore
-     * (Peanuts), and for a game without backups.
+     * and for a game without backups.
      */
     fun restoreTarget(console: ConsoleSaves): SaveEntry? {
         val key = when (marked.size) {

@@ -6,7 +6,7 @@ import dev.catzeyea.thorbro.android.R
 /** The emulators whose saves ThorBro knows. Only installed ones show up, in this order. */
 object Emulators {
 
-    val PEANUTS_NOTE: String get() = L10n.s(R.string.emu_peanuts_note)
+    val PEANUTS_WARNING: String get() = L10n.s(R.string.emu_peanuts_warning)
 
     /** Also listed under <queries> in AndroidManifest.xml (see [EmulatorSpec.askPackageManager]). */
     const val MELONDS_PACKAGE = "me.magnum.melonds"
@@ -40,10 +40,11 @@ object Emulators {
         yuzuFork("org.citron.citron_emu", "Citron"),
         yuzuFork("org.sudachi.sudachi_emu", "Sudachi"),
         yuzuFork("org.yuzu.yuzu_emu", "yuzu"),
-        // Peanuts: files/saves/<title id>; next to it <id>.work (a folder) and <id>.lock, which are ignored.
+        // Peanuts: files/saves/<title id>; next to it <id>.work (a folder, a second copy: restore writes it too) and <id>.lock (ignored).
         EmulatorSpec(
             "dev.nxnative.android.peanuts", "Peanuts", "switch",
-            RootRule.AppData("files/saves"), SWITCH_SAVES, NameRule.SwitchTitleIdInRomName, PEANUTS_NOTE,
+            RootRule.AppData("files/saves"), SWITCH_SAVES, NameRule.SwitchTitleIdInRomName,
+            restoreWarning = PEANUTS_WARNING, mirrorSuffix = ".work",
         ),
         // Vita3K: one folder per game, of user 00 only (the other ux0/user folders are not read).
         EmulatorSpec(

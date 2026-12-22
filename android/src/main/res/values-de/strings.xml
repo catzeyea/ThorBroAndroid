@@ -511,7 +511,7 @@
 
     <!-- Emulators.kt -->
     <string name="emu_azahar_hint">Öffne Azahars Benutzerordner (den mit nand und sdmc darin) und drück X.</string>
-    <string name="emu_peanuts_note">Wiederherstellen gibt es für Peanuts noch nicht: Peanuts hält von jedem Spielstand eine zweite Kopie (.work), und das Zurückschreiben ist noch nicht getestet. Sichern geht.</string>
+    <string name="emu_peanuts_warning">Mit Peanuts noch nicht getestet: Es hält von jedem Spielstand eine zweite Kopie (.work). Wiederherstellen schreibt beide und sichert vorher den aktuellen Stand. Peanuts vorher schließen.</string>
     <string name="emu_ps2_restore_warning">Eine Memory Card enthält die Spielstände aller Spiele darauf. Wiederherstellen ersetzt sie alle.</string>
     <string name="emu_ps2_close_note">Schließ NetherSX2 vor dem Wiederherstellen ganz (wisch es auch aus den letzten Apps weg). Solange es läuft, hält es die Karte offen und schreibt weiter in die alte.</string>
 
