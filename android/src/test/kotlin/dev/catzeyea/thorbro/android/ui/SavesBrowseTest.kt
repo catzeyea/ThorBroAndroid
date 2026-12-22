@@ -135,12 +135,12 @@ class SavesBrowseTest {
     }
 
     @Test
-    fun `Restore targets one game - the marked one or else the focused one, never several or Peanuts`() {
+    fun `Restore targets one game - the marked one or else the focused one, never several`() {
         val open = SavesBrowse().open(switch).focusGame(mario.key)
         assertEquals(mario.key, open.restoreTarget(switch)?.key)
         assertEquals(zelda.key, open.toggleMark(zelda.key).restoreTarget(switch)?.key)
         assertNull(open.toggleMark(zelda.key).toggleMark(mario.key).restoreTarget(switch))
-        assertNull(open.focusGame(kirby.key).restoreTarget(switch))
+        assertEquals(kirby.key, open.focusGame(kirby.key).restoreTarget(switch)?.key) // Peanuts restores now
     }
 
     @Test
