@@ -53,8 +53,8 @@
     <string name="settings_change">Change</string>
     <string name="settings_reset_colors">Reset custom colors</string>
     <string name="settings_warning">Warning: %1$s</string>
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_body">Size, tabs and cards. Changes apply at once and are remembered. Hidden tabs are brought back here.</string>
+    <string name="settings_appearance">Layout</string>
+    <string name="settings_appearance_body">Text size, which tabs and which Start cards you see. Hidden tabs come back here.</string>
     <string name="settings_density">Density</string>
     <string name="settings_density_sub">Text size and spacing of the whole app</string>
     <string name="settings_files_start">Files: start in</string>
@@ -68,10 +68,10 @@
     <string name="settings_hidden">hidden</string>
     <string name="settings_not_set">not set</string>
     <string name="settings_choose">Choose</string>
-    <string name="settings_pictures">Pictures</string>
-    <string name="settings_pictures_body">In the Files grid the picture can fill the whole tile. Choose when a tile shows its name.</string>
+    <string name="settings_pictures">Files view</string>
+    <string name="settings_pictures_body">How the Files tab looks: list or grid, tile size and when a tile shows its name.</string>
     <string name="settings_show_titles">Show titles in the Files grid</string>
-    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications">Download alerts</string>
     <string name="settings_notify_downloads">Notify about new downloads</string>
     <string name="settings_emulators">Emulators</string>
     <string name="settings_emulators_body">A opens an installed emulator, or its download page if it is missing. ThorBro never installs anything.</string>
@@ -82,7 +82,7 @@
     <string name="settings_active">active</string>
     <string name="settings_on">on</string>
     <string name="settings_off">off</string>
-    <string name="settings_picker_intro">When an app asks ThorBro for a file, ThorBro opens in the folder set here. Eden and Eden Duo use Android\'s own picker instead: choose ThorBro · Game library there.</string>
+    <string name="settings_picker_intro">When another app asks ThorBro for a game file, ThorBro opens in the folder set here, per console and kind of file. Eden and Eden Duo use Android\'s own picker instead: choose ThorBro · Game library there.</string>
     <string name="settings_notify_body">Once an hour ThorBro looks at the names of the files in your default scan folder (Download unless you changed it). If new games arrived it shows one notification that opens the scan preview. Nothing is moved by itself. Needs All files access and the notification permission.</string>
     <string name="settings_start_card">Start card: %1$s</string>
     <string name="gauge_battery">Battery</string>
@@ -1176,4 +1176,10 @@
     <string name="remap_a_power_menu">Power menu</string>
     <string name="remap_a_lock_screen">Lock screen</string>
 
+    <string name="settings_overview">Everything is saved at once. Look and Layout change how ThorBro appears, Files view the Files tab, Download alerts the background check, Emulators and Game folders connect it to your emulators.</string>
+    <string name="settings_group_look">Look and layout</string>
+    <string name="settings_group_files">Files tab</string>
+    <string name="settings_group_background">Background</string>
+    <string name="settings_group_apps">Emulators and games</string>
+    <string name="settings_game_folders">Game folders for other apps</string>
 </resources>

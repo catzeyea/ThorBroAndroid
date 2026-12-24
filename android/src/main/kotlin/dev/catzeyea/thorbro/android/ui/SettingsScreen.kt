@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.checkInstalled
@@ -49,10 +50,8 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = ThorDimens.ScrollBleed),
         verticalArrangement = Arrangement.spacedBy(22.du),
     ) {
-        Text(
-            L10n.s(R.string.settings_picker_intro),
-            style = ThorType.body(),
-        )
+        Text(L10n.s(R.string.settings_overview), style = ThorType.body())
+        GroupHeader(L10n.s(R.string.settings_group_look))
         SectionPanel(L10n.s(R.string.settings_theme), 3) {
             Text(L10n.s(R.string.settings_theme_body), style = ThorType.small())
             ThorThemes.All.forEachIndexed { index, palette ->
@@ -105,20 +104,6 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                 trailing = settings.density.label,
                 titleSize = 18,
             )
-            ListRow(
-                L10n.s(R.string.settings_files_start),
-                onActivate = { files.showGrid(!files.grid) },
-                subtitle = L10n.s(R.string.settings_files_start_sub),
-                trailing = if (files.grid) L10n.s(R.string.settings_grid) else L10n.s(R.string.settings_list),
-                titleSize = 18,
-            )
-            ListRow(
-                L10n.s(R.string.settings_tile_size),
-                onActivate = { files.updateTileSize(TileSize.entries[(files.tileSize.ordinal + 1) % TileSize.entries.size]) },
-                subtitle = L10n.s(R.string.settings_tile_size_sub),
-                trailing = files.tileSize.label,
-                titleSize = 18,
-            )
             LayoutOptions.HIDEABLE_TABS.forEach { tab ->
                 val shown = tab.name !in settings.hiddenTabs
                 ListRow(
@@ -140,25 +125,23 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                 )
             }
         }
-        PickConsoles.ALL.forEachIndexed { consoleIndex, console ->
-            SectionPanel(console.label, consoleIndex) {
-                PickSlot.entries.forEachIndexed { index, slot ->
-                    ListRow(
-                        slot.label,
-                        onActivate = {
-                            settings.pickChooserDir = null
-                            actions.onOpenSubScreen(SubScreen.ChoosePickFolder(console.id, slot.id))
-                        },
-                        subtitle = folders[PickFolders.key(console.id, slot)] ?: L10n.s(R.string.settings_not_set),
-                        trailing = L10n.s(R.string.settings_choose),
-                        titleSize = 18,
-                        modifier = Modifier,
-                    )
-                }
-            }
-        }
+        GroupHeader(L10n.s(R.string.settings_group_files))
         SectionPanel(L10n.s(R.string.settings_pictures), 4) {
             Text(L10n.s(R.string.settings_pictures_body), style = ThorType.small())
+            ListRow(
+                L10n.s(R.string.settings_files_start),
+                onActivate = { files.showGrid(!files.grid) },
+                subtitle = L10n.s(R.string.settings_files_start_sub),
+                trailing = if (files.grid) L10n.s(R.string.settings_grid) else L10n.s(R.string.settings_list),
+                titleSize = 18,
+            )
+            ListRow(
+                L10n.s(R.string.settings_tile_size),
+                onActivate = { files.updateTileSize(TileSize.entries[(files.tileSize.ordinal + 1) % TileSize.entries.size]) },
+                subtitle = L10n.s(R.string.settings_tile_size_sub),
+                trailing = files.tileSize.label,
+                titleSize = 18,
+            )
             ListRow(
                 L10n.s(R.string.settings_show_titles),
                 onActivate = { files.updateGridTitles(files.gridTitles.next()) },
@@ -166,6 +149,7 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                 titleSize = 18,
             )
         }
+        GroupHeader(L10n.s(R.string.settings_group_background))
         SectionPanel(L10n.s(R.string.settings_notifications), 2) {
             Text(
                 L10n.s(R.string.settings_notify_body),
@@ -179,6 +163,7 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                 titleSize = 18,
             )
         }
+        GroupHeader(L10n.s(R.string.settings_group_apps))
         SectionPanel(L10n.s(R.string.settings_emulators), 1) {
             Text(L10n.s(R.string.settings_emulators_body), style = ThorType.small())
             Emulators.ALL.forEach { emulator ->
@@ -202,7 +187,32 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                 )
             }
         }
+        Text(L10n.s(R.string.settings_game_folders), style = ThorType.sectionTitle())
+        Text(L10n.s(R.string.settings_picker_intro), style = ThorType.body())
+        PickConsoles.ALL.forEachIndexed { consoleIndex, console ->
+            SectionPanel(console.label, consoleIndex) {
+                PickSlot.entries.forEachIndexed { index, slot ->
+                    ListRow(
+                        slot.label,
+                        onActivate = {
+                            settings.pickChooserDir = null
+                            actions.onOpenSubScreen(SubScreen.ChoosePickFolder(console.id, slot.id))
+                        },
+                        subtitle = folders[PickFolders.key(console.id, slot)] ?: L10n.s(R.string.settings_not_set),
+                        trailing = L10n.s(R.string.settings_choose),
+                        titleSize = 18,
+                        modifier = Modifier,
+                    )
+                }
+            }
+        }
     }
+}
+
+/** A small heading that groups the panels below it (Look, Files, Background, Apps). */
+@Composable
+private fun GroupHeader(title: String) {
+    Text(title.uppercase(), style = ThorType.small().copy(color = ThorColors.Mute, fontWeight = FontWeight.Bold), modifier = Modifier.padding(top = 6.du, start = 4.du))
 }
 
 /** The Start cards by name, for the Appearance list. */
