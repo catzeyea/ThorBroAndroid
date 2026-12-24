@@ -1,6 +1,8 @@
 package dev.catzeyea.thorbro.android.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,8 +17,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.Emulators
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
@@ -24,12 +28,22 @@ import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 
 /**
- * The picture of a console card in the Saves tab. For now a short label on a coloured tile; the
- * consoles' mascots replace it later. This is the only place that has to change for that (e.g. an
- * `Image(painterResource(...))` per console); the card only gives the size.
+ * The picture of a console card in the Saves tab: the console's little ThorBro-style mascot on a
+ * softly tinted tile, or (for "Other", which has no mascot) a label on a solid tile. The card only
+ * gives the size.
  */
 @Composable
 fun ConsoleArt(console: Console, size: Dp, modifier: Modifier = Modifier) {
+    val mascot = consoleMascot(console)
+    if (mascot != null) {
+        Box(
+            modifier.size(size).clip(ThorShapes.GameRow.shape()).background(consoleColor(console).copy(alpha = 0.3f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(painterResource(mascot), contentDescription = null, modifier = Modifier.fillMaxSize().padding(size * 0.03f))
+        }
+        return
+    }
     val glyph = consoleGlyph(console)
     Box(
         modifier.size(size).clip(ThorShapes.GameRow.shape()).background(consoleColor(console)),
@@ -80,6 +94,19 @@ fun MemoryCardArt(number: String?, size: Dp, modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+/** The console's mascot picture, or null where there is none yet ("Other"). */
+@DrawableRes
+private fun consoleMascot(console: Console): Int? = when (console) {
+    Console.Switch -> R.drawable.thorbro_console_switch
+    Console.Vita -> R.drawable.thorbro_console_vita
+    Console.Ds -> R.drawable.thorbro_console_ds
+    Console.N3ds -> R.drawable.thorbro_console_3ds
+    Console.WiiGameCube -> R.drawable.thorbro_console_wii_gamecube
+    Console.Ps2 -> R.drawable.thorbro_console_ps2
+    Console.WiiU -> R.drawable.thorbro_console_wiiu
+    Console.Other -> null
 }
 
 /** The placeholder's label: the console's letter (or its short name). */
