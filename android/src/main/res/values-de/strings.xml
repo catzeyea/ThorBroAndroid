@@ -1175,10 +1175,9 @@
     <string name="remap_a_power_menu">Ausschaltmenü</string>
     <string name="remap_a_lock_screen">Bildschirm sperren</string>
 
-    <string name="settings_overview">Alles wird sofort gespeichert. Design und Layout ändern das Aussehen von ThorBro, Dateien-Ansicht den Dateien-Tab, Download-Hinweise die Prüfung im Hintergrund, Emulatoren und Spielordner verbinden ThorBro mit deinen Emulatoren.</string>
-    <string name="settings_group_look">Design und Layout</string>
-    <string name="settings_group_files">Dateien-Tab</string>
-    <string name="settings_group_background">Hintergrund</string>
-    <string name="settings_group_apps">Emulatoren und Spiele</string>
-    <string name="settings_game_folders">Spielordner für andere Apps</string>
+    <string name="settings_page_theme">Design</string>
+    <string name="settings_page_layout">Layout</string>
+    <string name="settings_page_files">Dateien</string>
+    <string name="settings_page_alerts">Hinweise</string>
+    <string name="settings_page_folders">Spielordner</string>
 </resources>
