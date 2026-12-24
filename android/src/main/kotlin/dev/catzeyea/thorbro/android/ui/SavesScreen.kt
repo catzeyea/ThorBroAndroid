@@ -894,26 +894,29 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
                 .padding(22.du),
             verticalArrangement = Arrangement.spacedBy(14.du),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(18.du), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.hardShadow(ThorShapes.PcCardShadow, ThorShapes.GameRow.shape()).border(ThorDimens.Outline, ThorColors.Ink, ThorShapes.GameRow.shape())) {
-                    SaveCover(save, saves.coverFiles[save.key], saves.covers, 130.du)
+            // Info part scrolls and takes the free height; the buttons below stay pinned. On the Thor's 768x432 dp
+            // screen a long emulator warning (Peanuts) plus three buttons does not fit, and the buttons were cut off.
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.du)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(18.du), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.hardShadow(ThorShapes.PcCardShadow, ThorShapes.GameRow.shape()).border(ThorDimens.Outline, ThorColors.Ink, ThorShapes.GameRow.shape())) {
+                        SaveCover(save, saves.coverFiles[save.key], saves.covers, 130.du)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.du)) {
+                        Text(save.name, style = ThorType.style(26, FontWeight.Bold, lineHeight = 1.15f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            save.emulator.label,
+                            style = ThorType.style(16, FontWeight.Bold),
+                            modifier = Modifier.border(ThorDimens.Outline, ThorColors.InkLine, ThorShapes.StatusChip.shape()).padding(horizontal = 14.du, vertical = 4.du),
+                        )
+                    }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(10.du)) {
-                    Text(save.name, style = ThorType.style(26, FontWeight.Bold, lineHeight = 1.15f), maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        save.emulator.label,
-                        style = ThorType.style(16, FontWeight.Bold),
-                        modifier = Modifier.border(ThorDimens.Outline, ThorColors.InkLine, ThorShapes.StatusChip.shape()).padding(horizontal = 14.du, vertical = 4.du),
-                    )
-                }
+                Text(
+                    L10n.s(if (isCard) R.string.saves_detail_body_card else R.string.saves_detail_body_save),
+                    style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
+                )
+                (save.emulator.restoreNote ?: save.emulator.restoreWarning)?.let { Text(it, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
+                if (saves.busy) Text(L10n.s(R.string.saves_working), style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
             }
-            Text(
-                L10n.s(if (isCard) R.string.saves_detail_body_card else R.string.saves_detail_body_save),
-                style = ThorType.style(15, color = ThorColors.Body, lineHeight = 1.45f),
-            )
-            (save.emulator.restoreNote ?: save.emulator.restoreWarning)?.let { Text(it, style = ThorType.style(14, FontWeight.SemiBold, ThorColors.Orange, lineHeight = 1.4f)) }
-            if (saves.busy) Text(L10n.s(R.string.saves_working), style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Orange))
-            Spacer(Modifier.weight(1f))
             ThorButton(
                 L10n.s(R.string.saves_back_up_now),
                 { saves.backUp(save) },
