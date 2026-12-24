@@ -69,7 +69,15 @@ class ScreenTransition(
     }
 
     /** Cards and rows arrive one by one on every transition but Back. */
-    internal val staggers: Boolean get() = from != EnterFrom.Back
+    internal val staggers: Boolean get() = from != EnterFrom.Back && !chained
+
+    /** True when this transition interrupted a running one (fast L1/R1 presses): no stagger, a head start. */
+    internal var chained by mutableStateOf(false)
+        private set
+
+    /** Where the clock starts: 0, or part-way in when [chained], so the screen does not jump back to full offset. */
+    internal var headStart = 0f
+        private set
 
     /**
      * Starts a transition. Call it from a SideEffect of the composition that shows the new screen:
@@ -80,13 +88,21 @@ class ScreenTransition(
             elapsed.floatValue = IDLE
             return
         }
+        // A press while the last transition still runs: don't snap back to the far start (offset, 35 %
+        // alpha, restarted stagger) every time; begin part-way in and just slide, so fast switching stays calm.
+        val running = elapsed.floatValue != IDLE
+        chained = running
+        headStart = if (running) ThorMotion.SCREEN_ENTER_MILLIS * CHAIN_HEAD_START else 0f
         this.from = from
-        elapsed.floatValue = 0f
+        elapsed.floatValue = headStart
         runs++
     }
 
     internal companion object {
         const val IDLE = Float.MAX_VALUE
+
+        /** Share of the enter time that a transition interrupting another one skips. */
+        const val CHAIN_HEAD_START = 0.55f
 
         /** The clock runs until the last staggered element has arrived. */
         val TOTAL_MILLIS = maxOf(
@@ -109,7 +125,7 @@ fun Modifier.screenTransition(transition: ScreenTransition): Modifier {
         val start = withFrameMillis { it }
         while (true) {
             val now = withFrameMillis { it }
-            val e = (now - start).toFloat()
+            val e = (now - start).toFloat() + transition.headStart
             if (e >= ScreenTransition.TOTAL_MILLIS) break
             transition.elapsed.floatValue = e
         }
