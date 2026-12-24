@@ -2,18 +2,24 @@ package dev.catzeyea.thorbro.android.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.checkInstalled
@@ -23,8 +29,10 @@ import dev.catzeyea.thorbro.android.pick.PickFolders
 import dev.catzeyea.thorbro.android.pick.PickSlot
 import dev.catzeyea.thorbro.android.saves.EmulatorLinks
 import dev.catzeyea.thorbro.android.saves.Emulators
+import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.SectionPanel
+import dev.catzeyea.thorbro.android.ui.components.ThorButton
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.theme.CustomColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
@@ -50,18 +58,32 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = ThorDimens.ScrollBleed),
         verticalArrangement = Arrangement.spacedBy(22.du),
     ) {
-        Text(L10n.s(R.string.settings_overview), style = ThorType.body())
-        GroupHeader(L10n.s(R.string.settings_group_look))
+        // One page per category instead of one long list: the buttons on top pick the page.
+        var page by rememberSaveable { mutableIntStateOf(0) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.du)) {
+            SettingsPage.entries.forEachIndexed { i, p ->
+                ThorButton(
+                    L10n.s(p.title),
+                    onClick = { page = i },
+                    kind = if (page == i) ButtonKind.Main else ButtonKind.Secondary,
+                    badge = null,
+                    fontSize = 16,
+                    minHeight = 52.dp,
+                    modifier = Modifier.weight(1f).then(if (i == 0) Modifier.focusRequester(entry) else Modifier),
+                )
+            }
+        }
+        val current = SettingsPage.entries[page]
+        if (current == SettingsPage.Theme) {
         SectionPanel(L10n.s(R.string.settings_theme), 3) {
             Text(L10n.s(R.string.settings_theme_body), style = ThorType.small())
-            ThorThemes.All.forEachIndexed { index, palette ->
+            ThorThemes.All.forEach { palette ->
                 ListRow(
                     if (palette.id == "contrast") L10n.s(R.string.theme_high_contrast) else palette.label,
                     onActivate = { settings.updateTheme(palette) },
                     trailing = if (settings.theme.id == palette.id) L10n.s(R.string.settings_active) else null,
                     selected = settings.theme.id == palette.id,
                     titleSize = 18,
-                    modifier = if (index == 0) Modifier.focusRequester(entry) else Modifier,
                 )
             }
             // Custom colors: A on a color row steps to the next swatch of that color; the theme switches to "Custom colors" at once.
@@ -95,7 +117,8 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                 Text(L10n.s(R.string.settings_warning, warning), style = ThorType.small().copy(color = ThorColors.Danger))
             }
         }
-        SectionPanel(L10n.s(R.string.settings_appearance), 0) {
+        }
+        if (current == SettingsPage.Layout) SectionPanel(L10n.s(R.string.settings_appearance), 0) {
             Text(L10n.s(R.string.settings_appearance_body), style = ThorType.small())
             ListRow(
                 L10n.s(R.string.settings_density),
@@ -125,8 +148,7 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                 )
             }
         }
-        GroupHeader(L10n.s(R.string.settings_group_files))
-        SectionPanel(L10n.s(R.string.settings_pictures), 4) {
+        if (current == SettingsPage.Files) SectionPanel(L10n.s(R.string.settings_pictures), 4) {
             Text(L10n.s(R.string.settings_pictures_body), style = ThorType.small())
             ListRow(
                 L10n.s(R.string.settings_files_start),
@@ -149,8 +171,7 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                 titleSize = 18,
             )
         }
-        GroupHeader(L10n.s(R.string.settings_group_background))
-        SectionPanel(L10n.s(R.string.settings_notifications), 2) {
+        if (current == SettingsPage.Alerts) SectionPanel(L10n.s(R.string.settings_notifications), 2) {
             Text(
                 L10n.s(R.string.settings_notify_body),
                 style = ThorType.small(),
@@ -163,8 +184,7 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                 titleSize = 18,
             )
         }
-        GroupHeader(L10n.s(R.string.settings_group_apps))
-        SectionPanel(L10n.s(R.string.settings_emulators), 1) {
+        if (current == SettingsPage.Emulators) SectionPanel(L10n.s(R.string.settings_emulators), 1) {
             Text(L10n.s(R.string.settings_emulators_body), style = ThorType.small())
             Emulators.ALL.forEach { emulator ->
                 val app = installed.getValue(emulator.packageName)
@@ -187,9 +207,8 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
                 )
             }
         }
-        Text(L10n.s(R.string.settings_game_folders), style = ThorType.sectionTitle())
-        Text(L10n.s(R.string.settings_picker_intro), style = ThorType.body())
-        PickConsoles.ALL.forEachIndexed { consoleIndex, console ->
+        if (current == SettingsPage.Folders) Text(L10n.s(R.string.settings_picker_intro), style = ThorType.body())
+        if (current == SettingsPage.Folders) PickConsoles.ALL.forEachIndexed { consoleIndex, console ->
             SectionPanel(console.label, consoleIndex) {
                 PickSlot.entries.forEachIndexed { index, slot ->
                     ListRow(
@@ -209,10 +228,14 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
     }
 }
 
-/** A small heading that groups the panels below it (Look, Files, Background, Apps). */
-@Composable
-private fun GroupHeader(title: String) {
-    Text(title.uppercase(), style = ThorType.small().copy(color = ThorColors.Mute, fontWeight = FontWeight.Bold), modifier = Modifier.padding(top = 6.du, start = 4.du))
+/** The pages of the Settings tab, in button order. */
+private enum class SettingsPage(val title: Int) {
+    Theme(R.string.settings_page_theme),
+    Layout(R.string.settings_page_layout),
+    Files(R.string.settings_page_files),
+    Alerts(R.string.settings_page_alerts),
+    Emulators(R.string.settings_emulators),
+    Folders(R.string.settings_page_folders),
 }
 
 /** The Start cards by name, for the Appearance list. */
