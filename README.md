@@ -18,7 +18,7 @@ A companion app for the AYN Thor that works together with [ThorBro](https://gith
 | **Stream** | Start your PC or one of its games in Moonlight, using the profile ThorBro sends from the PC. Press **X** to put a game on the home screen. |
 | **ThorBro** | Link to the PC app: connection, last moves with Undo, save backups, setup backup and restore, **Receive from PC** over Wi-Fi, version. |
 
-**Saves:** Switch (Eden, Eden Duo, Citron, Sudachi, yuzu), PS Vita (Vita3K), DS (melonDS), 3DS (Azahar), Wii (Dolphin), PS2 memory cards (AetherSX2 / NetherSX2, always the whole card) and Wii U (Cemu). Peanuts saves can only be backed up.
+**Saves:** Switch (Eden, Eden Duo, Citron, Sudachi, yuzu), PS Vita (Vita3K), DS (melonDS), 3DS (Azahar), Wii (Dolphin), PS2 memory cards (AetherSX2 / NetherSX2, always the whole card) and Wii U (Cemu). Peanuts saves too, but restoring them is still untested.
 
 **Also in the app:**
 
@@ -92,7 +92,8 @@ Touch works too: tap to open, long-press to mark a file, and use **Up** and **Ac
 - Most saves live in other apps' folders. The Thor's firmware allows access to them; stock Android would not. melonDS saves lie next to the ROMs, and Azahar keeps its saves in its user folder (on the Thor `ROMs/n3ds`).
 - Save backups can be sent to and from the PC over Wi-Fi (ThorBro tab), but there is no automatic sync.
 - Scan and the actions menu unpack `.zip` and `.7z` (not `.rar`). Scan does not sort saves, cheats, apps or firmware.
-- GameCube memory cards (Dolphin) and restoring Peanuts saves are not supported yet.
+- GameCube memory cards (Dolphin) are not supported yet.
+- Restoring Peanuts saves has not been tested on a real device.
 
 ## More documentation
 

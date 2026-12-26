@@ -641,7 +641,7 @@
     <string name="help_point3_text">Nothing moves until you press A, nothing is overwritten, and every move is written to ThorBro/logs. Undo on the result screen, or later in the ThorBro tab, puts the files back.</string>
     <string name="help_start">How your Thor is doing: battery, storage, CPU and temperature. ThorBro looks happy, busy, tired or stuffed, and sleeps when no PC is connected.</string>
     <string name="help_files">Browse the Thor and sort it. X marks files, Select opens the actions. Paste never overwrites; a cut can be undone right after pasting. Android/, ThorBro/, the top of ROMs and Azahar\'s data in ROMs/n3ds (except inside load and cheats) are special: you get a warning that says what can go wrong, then you can still move, rename or delete them.</string>
-    <string name="help_saves">Your saves by console: Switch emulators, Vita3K, melonDS, Azahar, Dolphin, Cemu, and whole PS2 memory cards from NetherSX2. Open a console, mark games or cards and back them up together. Peanuts saves can be backed up, but not restored yet.</string>
+    <string name="help_saves">Your saves by console: Switch emulators, Vita3K, melonDS, Azahar, Dolphin, Cemu, and whole PS2 memory cards from NetherSX2. Open a console, mark games or cards and back them up together. Restoring Peanuts saves is still untested, so try it with a save you can lose first.</string>
     <string name="key_open">open</string>
     <string name="key_mark">mark</string>
     <string name="key_back">back</string>

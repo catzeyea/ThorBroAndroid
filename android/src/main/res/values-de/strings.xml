@@ -640,7 +640,7 @@
     <string name="help_point3_text">Nichts bewegt sich, bevor du A drückst, nichts wird überschrieben, und jede Verschiebung landet in ThorBro/logs. Rückgängig auf dem Ergebnisbildschirm oder später im ThorBro-Tab legt die Dateien zurück.</string>
     <string name="help_start">Wie es deinem Thor geht: Akku, Speicher, CPU und Temperatur. ThorBro schaut fröhlich, beschäftigt, müde oder vollgestopft und schläft, wenn kein PC verbunden ist.</string>
     <string name="help_files">Durchsuch den Thor und räum ihn auf. X markiert Dateien, Select öffnet die Aktionen. Einfügen überschreibt nie; Ausschneiden lässt sich direkt nach dem Einfügen rückgängig machen. Android/, ThorBro/, die oberste Ebene von ROMs und Azahars Daten in ROMs/n3ds (außer in load und cheats) sind besonders: Du bekommst eine Warnung, was schiefgehen kann, und kannst sie dann trotzdem verschieben, umbenennen oder löschen.</string>
-    <string name="help_saves">Deine Spielstände nach Konsole: Switch-Emulatoren, Vita3K, melonDS, Azahar, Dolphin, Cemu und ganze PS2-Memory-Cards aus NetherSX2. Öffne eine Konsole, markier Spiele oder Karten und sichere sie zusammen. Peanuts-Spielstände lassen sich sichern, aber noch nicht wiederherstellen.</string>
+    <string name="help_saves">Deine Spielstände nach Konsole: Switch-Emulatoren, Vita3K, melonDS, Azahar, Dolphin, Cemu und ganze PS2-Memory-Cards aus NetherSX2. Öffne eine Konsole, markier Spiele oder Karten und sichere sie zusammen. Das Wiederherstellen von Peanuts-Spielständen ist noch nicht getestet, probier es zuerst mit einem Spielstand, den du verlieren kannst.</string>
     <string name="key_open">öffnen</string>
     <string name="key_mark">markieren</string>
     <string name="key_back">zurück</string>

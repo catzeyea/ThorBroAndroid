@@ -73,6 +73,13 @@ For each emulator: back up one save, check the folder `ThorBro/SaveBackups/<game
 | 4.8 | NetherSX2 memory card (restore dialog shows the per-game changes) | manual | manual | manual | manual |
 | 4.9 | Cemu (Wii U) | manual | manual | manual | manual |
 
+For 4.3, find out which copy Peanuts loads (issue #36). Use a throwaway save, close Peanuts before every file change, and keep your own copy of `<title id>` and `<title id>.work` from `Android/data/dev.nxnative.android.peanuts/files/saves/`:
+
+1. Back up the save in ThorBro, then change the game in Peanuts and close it.
+2. Restore in ThorBro (writes the save and `.work`), start the game: the backed-up state should load.
+3. Change the game again and close Peanuts. By hand, replace only `<title id>` with the backup's `save/` content, leave `.work` as it is, start the game and note which state loads.
+4. Repeat step 3 the other way round: replace only `.work`.
+
 Extra checks:
 
 | # | Action | Expected | Result |
