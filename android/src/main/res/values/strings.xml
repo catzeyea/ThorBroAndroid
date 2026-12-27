@@ -758,6 +758,10 @@
     <string name="sb_backup_failed">Backup failed</string>
     <string name="sb_cant_read">Can\'t read this backup</string>
     <string name="sb_restore_failed">Restore failed</string>
+    <string name="sb_trash_q">Move %1$s to the Trash?</string>
+    <string name="sb_trash_body">You can restore the backup from the Trash in the Files tab.</string>
+    <string name="sb_trashed">Moved %1$s to the Trash.</string>
+    <string name="sb_trash_failed">Couldn\'t move it to the Trash</string>
     <string name="sb_n_skipped">" %1$s skipped."</string>
     <string name="sb_restored">Restored %1$s files.%2$s The state before is in ThorBro/SetupBackups.</string>
     <plurals name="sb_backed_up">

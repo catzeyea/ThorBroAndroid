@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
+import dev.catzeyea.thorbro.android.device.FileSystems
 import dev.catzeyea.thorbro.android.device.Storages
+import dev.catzeyea.thorbro.android.files.Trash
 import dev.catzeyea.thorbro.android.saves.SetupBackup
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -92,6 +94,26 @@ class SetupBackupController(
                 val extra = if (it.skipped.isEmpty()) "" else L10n.s(R.string.sb_n_skipped, it.skipped.size)
                 notify(L10n.s(R.string.sb_restored, it.written, extra), it.skipped.isNotEmpty())
             }.onFailure { notify(it.message ?: L10n.s(R.string.sb_restore_failed), true) }
+            refresh()
+        }
+    }
+
+    /** Moves the backup [file] into the Trash of its storage; it can be restored from there. */
+    fun trash(file: File) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { Trash(FileSystems::same).moveIn(file, Storages.list(context).map { it.root }) }
+            }
+            busy = false
+            result.onSuccess {
+                when (it) {
+                    is Trash.Result.Refused -> notify(it.reason, true)
+                    is Trash.Result.Failed -> notify(it.reason, true)
+                    else -> notify(L10n.s(R.string.sb_trashed, file.name), false)
+                }
+            }.onFailure { notify(it.message ?: L10n.s(R.string.sb_trash_failed), true) }
             refresh()
         }
     }
