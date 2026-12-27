@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.net.HttpURLConnection
+import java.net.Socket
 import java.net.URL
 import java.net.URLEncoder
 
@@ -99,6 +100,36 @@ class ReceiveServerTest {
         assertTrue(upload("a.txt", "new").second.contains("a (2).txt"))
         assertEquals("old", File(dest, "a.txt").readText())
         assertEquals("new", File(dest, "a (2).txt").readText())
+    }
+
+    @Test
+    fun `overlapping uploads of the same name do not mix`() {
+        Socket("127.0.0.1", port).use { first ->
+            first.soTimeout = 10_000
+            val out = first.getOutputStream()
+            out.write("PUT /upload?name=a.txt HTTP/1.1\r\nX-ThorBro-Code: 123456\r\nContent-Length: 10\r\n\r\nfirst".toByteArray())
+            out.flush()
+            // the first upload is running once its part file is there
+            val part = File(dest, "a.txt" + ReceiveServer.PART_SUFFIX)
+            val deadline = System.currentTimeMillis() + 5_000
+            while (!part.exists() && System.currentTimeMillis() < deadline) Thread.sleep(10)
+            assertTrue(part.exists())
+
+            assertTrue(upload("a.txt", "second").second.contains("\"saved\":\"a (2).txt\""))
+
+            out.write("-done".toByteArray())
+            out.flush()
+            assertTrue(first.getInputStream().readBytes().decodeToString().contains("\"saved\":\"a.txt\""))
+        }
+        assertEquals("first-done", File(dest, "a.txt").readText())
+        assertEquals("second", File(dest, "a (2).txt").readText())
+    }
+
+    @Test
+    fun `a leftover part file does not take the name`() {
+        File(dest, "a.txt" + ReceiveServer.PART_SUFFIX).writeText("leftover from an aborted upload")
+        assertTrue(upload("a.txt", "new").second.contains("\"saved\":\"a.txt\""))
+        assertEquals("new", File(dest, "a.txt").readText())
     }
 
     @Test
