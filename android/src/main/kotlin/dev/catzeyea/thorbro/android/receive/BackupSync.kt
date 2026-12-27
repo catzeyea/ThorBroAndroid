@@ -28,16 +28,19 @@ object BackupSync {
         for (game in root.listFiles().orEmpty().filter { it.isDirectory }) {
             for (dir in game.listFiles().orEmpty().filter { it.isDirectory && !it.name.endsWith(SaveBackups.PART_SUFFIX) }) {
                 val meta = runCatching { Json.parseToJsonElement(File(dir, SaveBackups.META).readText()).jsonObject }.getOrNull() ?: continue
-                val time = meta["time"]?.jsonPrimitive?.content?.toLongOrNull() ?: continue
                 if (!File(dir, SaveBackups.SAVE_DIR).isDirectory) continue
-                items += Item(
-                    id = "${game.name}/${dir.name}", game = game.name,
-                    name = meta["name"]?.jsonPrimitive?.content.orEmpty(),
-                    emulator = meta["emulator"]?.jsonPrimitive?.content.orEmpty(),
-                    titleId = meta["titleId"]?.jsonPrimitive?.content.orEmpty(),
-                    time = time, bytes = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() },
-                    note = meta["note"]?.jsonPrimitive?.content.orEmpty(),
-                )
+                // jsonPrimitive throws on an object or array: skip only this backup
+                items += runCatching {
+                    Item(
+                        id = "${game.name}/${dir.name}", game = game.name,
+                        name = meta["name"]?.jsonPrimitive?.content.orEmpty(),
+                        emulator = meta["emulator"]?.jsonPrimitive?.content.orEmpty(),
+                        titleId = meta["titleId"]?.jsonPrimitive?.content.orEmpty(),
+                        time = meta["time"]?.jsonPrimitive?.content?.toLongOrNull() ?: return@runCatching null,
+                        bytes = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() },
+                        note = meta["note"]?.jsonPrimitive?.content.orEmpty(),
+                    )
+                }.getOrNull() ?: continue
             }
         }
         return items.sortedByDescending { it.time }
