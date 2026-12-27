@@ -89,7 +89,26 @@ object SetupBackup {
         Triple("info.cemu.cemu", "Cemu", "files/settings"),
     )
 
-    private fun slug(path: String) = path.map { if (it.isLetterOrDigit() && it.code < 128) it.lowercaseChar() else '-' }.joinToString("").trim('-')
+    const val ESDE_PACKAGE = "org.es_de.frontend"
+
+    /** An app that may rewrite restored files when it is closed; [name] is what the user knows it as. */
+    data class App(val packageName: String, val name: String)
+
+    /**
+     * The app a manifest path belongs to: `<package>` for anything below `Android/data/<package>/`,
+     * ES-DE for its folders, else null.
+     */
+    fun appFor(path: String): App? {
+        val parts = path.split('/').filter { it.isNotEmpty() }
+        val data = (0 until parts.size - 2).firstOrNull { parts[it] == "Android" && parts[it + 1] == "data" }
+        if (data != null) {
+            val pkg = parts[data + 2]
+            return App(pkg, EMULATOR_ITEMS.firstOrNull { it.first == pkg }?.second ?: pkg)
+        }
+        return if ("ES-DE" in parts) App(ESDE_PACKAGE, "ES-DE") else null
+    }
+
+    private fun slug(path: String)= path.map { if (it.isLetterOrDigit() && it.code < 128) it.lowercaseChar() else '-' }.joinToString("").trim('-')
 
     /** The Thor-style path of [file]: `/sdcard/...` inside [internal], else its real path. */
     fun thorPath(file: File, internal: File): String =

@@ -747,6 +747,7 @@
     <string name="sb_skip_suffix">" · Speicher nicht gefunden, übersprungen"</string>
     <string name="sb_preview_line">%1$s: %2$s neu, %3$s geändert, %4$s sehen gleich aus</string>
     <string name="sb_restore_body">Dateien aus der Sicherung ersetzen gleichnamige Dateien; Dateien, die nur auf dem Thor liegen, bleiben. Vorher sichert ThorBro, was jetzt in denselben Ordnern liegt, als weitere Sicherung. Schließ vorher ES-DE und die Emulatoren.</string>
+    <string name="sb_usage_access_body">ThorBro kann dich warnen, wenn ES-DE oder ein Emulator noch offen ist, wenn du den Nutzungszugriff erlaubst (optional).</string>
     <plurals name="sb_back_up_folders">
         <item quantity="one">%1$s Ordner sichern</item>
         <item quantity="other">%1$s Ordner sichern</item>
@@ -1122,6 +1123,7 @@
 
     <!-- EmulatorRunning.kt -->
     <string name="run_open">%1$s scheint gerade offen zu sein. Schließ es vorher ganz, sonst schreibt es vielleicht seinen alten Spielstand zurück.</string>
+    <string name="run_open_setup">%1$s scheint gerade offen zu sein. Schließ es vorher ganz, sonst überschreibt es vielleicht das Wiederhergestellte.</string>
     <string name="run_recent">%1$s war vor ein paar Minuten offen und läuft vielleicht noch im Hintergrund. Wisch es vorher aus den letzten Apps weg.</string>
 
     <!-- SaveFinder.kt -->

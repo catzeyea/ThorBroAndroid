@@ -50,6 +50,27 @@ class SetupBackupTest {
     }
 
     @Test
+    fun `a path below Android data belongs to that package`() {
+        assertEquals(
+            SetupBackup.App("dev.eden.eden_emulator", "Eden"),
+            SetupBackup.appFor("/sdcard/Android/data/dev.eden.eden_emulator/files/config"),
+        )
+        assertEquals(
+            SetupBackup.App("com.example.other", "com.example.other"),
+            SetupBackup.appFor("/storage/ABCD-1234/Android/data/com.example.other/files"),
+        )
+    }
+
+    @Test
+    fun `ES-DE folders belong to ES-DE, other paths to no app`() {
+        val esde = SetupBackup.App(SetupBackup.ESDE_PACKAGE, "ES-DE")
+        assertEquals(esde, SetupBackup.appFor("/sdcard/ES-DE/gamelists"))
+        assertEquals(esde, SetupBackup.appFor("/storage/ABCD-1234/ES-DE/settings"))
+        assertNull(SetupBackup.appFor("/sdcard/ROMs/switch"))
+        assertNull(SetupBackup.appFor("/sdcard/Android/data"))
+    }
+
+    @Test
     fun `backup writes the PC format and restore brings files back after backing up the current state`() {
         write("ES-DE/gamelists/switch/gamelist.xml", "old list")
         write("ES-DE/gamelists/nes/gamelist.xml", "nes")

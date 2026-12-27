@@ -1,6 +1,8 @@
 package dev.catzeyea.thorbro.android.ui
 
-import androidx.compose.foundation.layout.Arrangement
+import android.content.Intent
+import android.provider.Settings
+importandroidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,14 +16,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.FileNames
+import dev.catzeyea.thorbro.android.saves.EmulatorRunning
+import dev.catzeyea.thorbro.android.saves.SetupBackup
+import dev.catzeyea.thorbro.android.saves.UsageAccess
 import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
@@ -33,6 +42,8 @@ import dev.catzeyea.thorbro.android.ui.theme.ThorDimens
 import dev.catzeyea.thorbro.android.ui.theme.ThorShapes
 import dev.catzeyea.thorbro.android.ui.theme.ThorType
 import dev.catzeyea.thorbro.android.ui.theme.du
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -112,6 +123,19 @@ fun ConfirmSetupRestoreScreen(backupPath: String, setup: SetupBackupController, 
     DisposableEffect(Unit) { onDispose { setup.close() } }
     val file = File(backupPath)
     val shown = setup.preview?.takeIf { it.first == file }?.second
+    // Is ES-DE or an affected emulator probably still running? It could overwrite the restored files.
+    val context = LocalContext.current
+    val usageGranted = remember { UsageAccess.granted(context) }
+    val apps = remember(shown) {
+        shown.orEmpty().filter { !it.missingRoot && it.files > 0 }.mapNotNull { SetupBackup.appFor(it.item.path) }.distinct()
+    }
+    val running by produceState(emptyList<Pair<SetupBackup.App, EmulatorRunning.Status>>(), apps) {
+        value = withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            apps.map { it to EmulatorRunning.status(UsageAccess.events(context, it.packageName, now), now) }
+        }
+    }
+    val warnings = running.mapNotNull { (app, status) -> EmulatorRunning.warning(app.name, status, setup = true) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
             Modifier
@@ -126,7 +150,11 @@ fun ConfirmSetupRestoreScreen(backupPath: String, setup: SetupBackupController, 
             when {
                 setup.previewError != null -> Text(setup.previewError ?: "", style = ThorType.style(15, FontWeight.SemiBold, ThorColors.Danger, lineHeight = 1.4f))
                 shown == null -> Text(L10n.s(R.string.sb_reading_backup), style = ThorType.body())
-                else -> {
+                // Scrolls when long, so the warnings and buttons below stay on screen.
+                else -> Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.du),
+                ) {
                     shown.forEach { p ->
                         val skip = if (p.missingRoot) L10n.s(R.string.sb_skip_suffix) else ""
                         Text(
@@ -140,11 +168,23 @@ fun ConfirmSetupRestoreScreen(backupPath: String, setup: SetupBackupController, 
                     )
                 }
             }
+            warnings.forEach {
+                Text("⚠ $it", style = ThorType.style(15, FontWeight.Bold, ThorColors.Danger, lineHeight = 1.4f))
+            }
+            if (!usageGranted && apps.isNotEmpty()) {
+                Text(L10n.s(R.string.sb_usage_access_body), style = ThorType.style(14, color = ThorColors.Mute))
+                ThorButton(
+                    L10n.s(R.string.saves_allow_usage),
+                    { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                    kind = ButtonKind.Small,
+                    fontSize = 14,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(16.du), verticalAlignment = Alignment.CenterVertically) {
                 ThorButton(L10n.s(R.string.hint_cancel), actions.onCloseSubScreen, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
                 if (shown != null) {
                     ThorButton(
-                        L10n.s(R.string.files_restore),
+                        if (warnings.isEmpty()) L10n.s(R.string.files_restore) else L10n.s(R.string.saves_restore_anyway),
                         {
                             actions.onCloseSubScreen()
                             setup.restore(file)
