@@ -139,25 +139,31 @@ class SaveBackups(private val backupRoot: File) {
         var n = 2
         while (dir.exists()) dir = File(gameDir(save.name), "$stamp.${n++}")
         val target = File(dir, SAVE_DIR)
-        if (save.path.isFile) {
-            Files.createDirectories(target.toPath())
-            copyFileChecked(save.path, File(target, save.path.name))
-        } else {
-            copyTreeChecked(save.path, target)
+        try {
+            if (save.path.isFile) {
+                Files.createDirectories(target.toPath())
+                copyFileChecked(save.path, File(target, save.path.name))
+            } else {
+                copyTreeChecked(save.path, target)
+            }
+            val extdata = save.extdata?.takeIf { it.isDirectory }
+            if (extdata != null) copyTreeChecked(extdata, File(dir, EXTDATA_DIR))
+            val meta = JsonObject(
+                mapOf(
+                    "titleId" to JsonPrimitive(save.titleId),
+                    "name" to JsonPrimitive(save.name),
+                    "emulator" to JsonPrimitive(save.emulator.packageName),
+                    "source" to JsonPrimitive(save.path.path),
+                    "time" to JsonPrimitive(time.toString()),
+                    "note" to JsonPrimitive(note),
+                ) + listOfNotNull(extdata?.let { "extdataSource" to JsonPrimitive(it.path) }),
+            )
+            File(dir, META).writeText(meta.toString())
+        } catch (e: IOException) {
+            // Only the half-written new backup folder (made just now above) is removed.
+            if (dir.exists()) dir.walkBottomUp().forEach { it.delete() }
+            throw e
         }
-        val extdata = save.extdata?.takeIf { it.isDirectory }
-        if (extdata != null) copyTreeChecked(extdata, File(dir, EXTDATA_DIR))
-        val meta = JsonObject(
-            mapOf(
-                "titleId" to JsonPrimitive(save.titleId),
-                "name" to JsonPrimitive(save.name),
-                "emulator" to JsonPrimitive(save.emulator.packageName),
-                "source" to JsonPrimitive(save.path.path),
-                "time" to JsonPrimitive(time.toString()),
-                "note" to JsonPrimitive(note),
-            ) + listOfNotNull(extdata?.let { "extdataSource" to JsonPrimitive(it.path) }),
-        )
-        File(dir, META).writeText(meta.toString())
         return dir
     }
 

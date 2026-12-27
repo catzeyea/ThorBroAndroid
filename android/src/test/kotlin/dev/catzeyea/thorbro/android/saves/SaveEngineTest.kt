@@ -9,6 +9,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 import java.util.Locale
 
 /** The save engine on fake folders in a temporary folder (never on a device). */
@@ -58,6 +60,22 @@ class SaveEngineTest {
         assertEquals("v1", File(dir, "save/Game (Europe).sav").readText())
         val index = saves.backupIndex()
         assertEquals(listOf(1_000L), index.getValue(SaveBackups.indexKey("test.file.emulator", "Game (Europe)")).map { it.time })
+    }
+
+    @Test
+    fun `a backup that fails while copying removes only its own new folder`() {
+        val (saves, save) = fileSave("v1")
+        val earlier = saves.backUp(save, time = 1_000)
+        // A link to nothing in the extdata: the save is copied, then copying the extdata fails.
+        val extdata = tmp.newFolder("extdata")
+        Files.createSymbolicLink(File(extdata, "broken").toPath(), File(tmp.root, "missing").toPath())
+
+        // Same time as the earlier backup, so the new folder gets the name next to it.
+        val result = runCatching { saves.backUp(save.copy(extdata = extdata), time = 1_000) }
+
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertEquals(listOf(earlier.name), earlier.parentFile!!.list()!!.toList())
+        assertEquals("v1", File(earlier, "save/Game (Europe).sav").readText())
     }
 
     @Test
