@@ -102,6 +102,19 @@ class SetupBackupTest {
     }
 
     @Test
+    fun `a file with the same size but other content counts as changed`() {
+        write("ES-DE/settings/es_settings.xml", "value=0")
+        write("ES-DE/settings/other.xml", "untouched")
+        val zip = SetupBackup.backup(SetupBackup.candidates(storages(), internal), internal, backups, "1")
+        write("ES-DE/settings/es_settings.xml", "value=1")
+        val preview = SetupBackup.preview(zip, internal).single()
+        assertEquals(0, preview.new)
+        assertEquals(1, preview.changed)
+        assertEquals(1, preview.same)
+        assertEquals(listOf("es_settings.xml"), preview.changedExamples)
+    }
+
+    @Test
     fun `restoring only some folders leaves the others alone`() {
         write("ES-DE/gamelists/a.xml", "1")
         write("ES-DE/collections/c.cfg", "1")

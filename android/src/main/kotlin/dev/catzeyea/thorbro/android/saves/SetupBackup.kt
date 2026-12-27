@@ -11,6 +11,7 @@ import java.nio.file.StandardCopyOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -50,8 +51,8 @@ object SetupBackup {
 
     data class Manifest(val format: Int, val created: String, val thorbro: String, val items: List<Item>)
 
-    /** One file of an archive: item id, path inside the item, size. */
-    data class ArchiveFile(val id: String, val rel: String, val size: Long)
+    /** One file of an archive: item id, path inside the item, size, CRC32 of the content. */
+    data class ArchiveFile(val id: String, val rel: String, val size: Long, val crc: Long)
 
     data class Archive(val manifest: Manifest, val files: List<ArchiveFile>)
 
@@ -209,7 +210,7 @@ object SetupBackup {
                     if (e.isDirectory || e.name == MANIFEST) continue
                     if (e.name.startsWith("/") || e.name.replace('\\', '/').split('/').any { it == ".." }) throw IOException("The backup contains an unsafe path: ${e.name}")
                     val (id, rest) = e.name.split('/', limit = 2).takeIf { it.size == 2 } ?: continue
-                    files += ArchiveFile(id, rest, e.size)
+                    files += ArchiveFile(id, rest, e.size, e.crc)
                 }
                 return Archive(manifest, files)
             }
@@ -223,6 +224,19 @@ object SetupBackup {
     private fun rootMissing(local: File, internal: File): Boolean {
         val root = if (FileNames.isInside(internal, local)) internal else File("/" + local.absoluteFile.path.trimStart('/').split('/').take(2).joinToString("/"))
         return !root.isDirectory
+    }
+
+    private fun crc32(file: File): Long {
+        val crc = CRC32()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        file.inputStream().use { input ->
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                crc.update(buffer, 0, n)
+            }
+        }
+        return crc.value
     }
 
     /** What a restore would do, per folder. Reads only. */
@@ -240,7 +254,8 @@ object SetupBackup {
                 val have = File(local, f.rel)
                 when {
                     missing || !have.isFile -> new++
-                    have.length() != f.size -> { changed++; if (examples.size < 8) examples += f.rel }
+                    // The CRC is only computed when the size can't tell the files apart.
+                    have.length() != f.size || crc32(have) != f.crc -> { changed++; if (examples.size < 8) examples += f.rel }
                     else -> same++
                 }
             }
