@@ -6,6 +6,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.util.zip.CRC32
+import java.util.zip.CheckedInputStream
 import java.util.zip.ZipFile
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
 
@@ -131,7 +133,10 @@ object Unpacker {
                     for (entry in zip.entries()) {
                         if (entry.isDirectory) continue
                         val parts = safeParts(entry.name) ?: continue
-                        zip.getInputStream(entry).use { writeEntry(parts, it) }
+                        // ZipFile does not check the CRC itself (issue #153).
+                        val crc = CRC32()
+                        CheckedInputStream(zip.getInputStream(entry), crc).use { writeEntry(parts, it) }
+                        if (entry.crc != -1L && crc.value != entry.crc) throw IOException(L10n.s(R.string.un_bad_crc, entry.name))
                     }
                 }
                 ".7z" -> SevenZFile.builder().setFile(archive).get().use { sz ->

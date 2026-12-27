@@ -1009,6 +1009,7 @@
     <string name="un_no_files">%1$s has no files</string>
     <string name="trash_r_cant_create_root">Can\'t create %1$s</string>
     <string name="un_unsafe">Unsafe path: %1$s</string>
+    <string name="un_bad_crc">%1$s is damaged inside the archive (checksum mismatch). Please download the archive again.</string>
     <string name="un_not_supported">Not supported: %1$s</string>
     <string name="un_failed">Could not unpack %1$s</string>
 
