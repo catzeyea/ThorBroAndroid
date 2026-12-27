@@ -696,8 +696,19 @@ private fun SaveTile(
         EmulatorChip(save.emulator.label, Modifier.padding(start = 8.du))
         val last = save.lastBackup
         Text(
-            if (last != null) "✓ ${shortDate(last)}" else L10n.s(R.string.saves_no_backup_yet),
-            style = ThorType.style(13, color = if (last != null) ThorColors.Sage else ThorColors.Mute),
+            when {
+                last == null -> L10n.s(R.string.saves_no_backup_yet)
+                save.changed -> L10n.s(R.string.saves_changed_since, shortDate(last))
+                else -> "✓ ${shortDate(last)}"
+            },
+            style = ThorType.style(
+                13,
+                color = when {
+                    last == null -> ThorColors.Mute
+                    save.changed -> ThorColors.Orange
+                    else -> ThorColors.Sage
+                },
+            ),
             modifier = Modifier.padding(start = 8.du),
         )
     }

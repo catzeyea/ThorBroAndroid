@@ -484,6 +484,7 @@
     <string name="saves_none">Noch keine Spielstände gefunden</string>
     <string name="saves_none_body">Starte einmal ein Spiel im Emulator, damit er einen Spielstand anlegt, und komm dann zurück.</string>
     <string name="saves_no_backup_yet">noch keine Sicherung</string>
+    <string name="saves_changed_since">● geändert · %1$s</string>
     <string name="saves_back_up_n">Sichern (%1$s)</string>
     <string name="saves_gone">Dieser Spielstand ist weg.</string>
     <string name="saves_back_up_now">Jetzt sichern</string>
