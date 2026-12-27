@@ -67,6 +67,16 @@ class BackupSyncTest {
     }
 
     @Test
+    fun `a half-transferred backup is neither listed nor indexed`() {
+        val root = tmp.newFolder("p")
+        backup(root, "Zelda", "2026-12-10_10-00-00", 1000)
+        backup(root, "Zelda", "2026-12-11_10-00-00${SaveBackups.PART_SUFFIX}", 2000)
+        assertEquals(listOf("Zelda/2026-12-10_10-00-00"), BackupSync.list(root).map { it.id })
+        val indexed = SaveBackups(root).backupIndex().values.flatten()
+        assertEquals(listOf(1000L), indexed.map { it.time })
+    }
+
+    @Test
     fun `a backup can be downloaded as a zip and added on another device`() {
         val from = tmp.newFolder("from")
         backup(from)

@@ -26,7 +26,7 @@ object BackupSync {
     fun list(root: File): List<Item> {
         val items = mutableListOf<Item>()
         for (game in root.listFiles().orEmpty().filter { it.isDirectory }) {
-            for (dir in game.listFiles().orEmpty().filter { it.isDirectory }) {
+            for (dir in game.listFiles().orEmpty().filter { it.isDirectory && !it.name.endsWith(SaveBackups.PART_SUFFIX) }) {
                 val meta = runCatching { Json.parseToJsonElement(File(dir, SaveBackups.META).readText()).jsonObject }.getOrNull() ?: continue
                 val time = meta["time"]?.jsonPrimitive?.content?.toLongOrNull() ?: continue
                 if (!File(dir, SaveBackups.SAVE_DIR).isDirectory) continue
@@ -84,7 +84,7 @@ object BackupSync {
         SaveBackups.ensureNoMedia(root)
         val target = File(File(root, game), stamp)
         if (target.exists()) return Import.AlreadyThere
-        val temp = File(File(root, game), "$stamp.thorbro-part")
+        val temp = File(File(root, game), stamp + SaveBackups.PART_SUFFIX)
         temp.deleteRecursively()
         try {
             ZipFile(zipFile).use { zip ->
