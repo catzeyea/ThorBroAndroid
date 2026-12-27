@@ -306,7 +306,13 @@ class SaveBackups(private val backupRoot: File) {
         val old = File(parent, target.name + OLD_SUFFIX)
         if (fresh.exists()) deleteTree(fresh, parent)
         if (old.exists()) throw IOException(L10n.s(R.string.backup_left_over, old.name))
-        if (isFile) copyFileChecked(source, fresh) else copyTreeChecked(source, fresh)
+        try {
+            if (isFile) copyFileChecked(source, fresh) else copyTreeChecked(source, fresh)
+        } catch (e: IOException) {
+            // No half copy stays with the emulator (issue #155); the copy's error is the one reported.
+            runCatching { deleteTree(fresh, parent) }.onFailure { e.addSuppressed(it) }
+            throw e
+        }
         // Locked, so [recover] (a load running next to this restore) never sees a swap half done.
         synchronized(swapLock) {
             // Noted before the swap: if the app ends in between, [recover] finishes the job.

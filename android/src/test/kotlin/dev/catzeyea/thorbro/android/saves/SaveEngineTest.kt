@@ -106,6 +106,26 @@ class SaveEngineTest {
         assertFalse(File(file.parentFile, file.name + ".thorbro-new").exists())
     }
 
+    @Test
+    fun `a restore that fails while copying leaves no half copy and the current save as it was`() {
+        val (saves, fileSave) = fileSave("unused")
+        val dir = tmp.newFolder("emulator", "slot")
+        File(dir, "game.sav").writeText("old")
+        val save = fileSave.copy(path = dir)
+        saves.backUp(save, time = 1_000)
+        File(dir, "game.sav").writeText("current")
+        val backup = saves.backupIndex().values.single().single()
+        // A link to nothing in the backup: copying it fails after the new folder was made.
+        Files.createSymbolicLink(File(backup.saveDir, "broken").toPath(), File(tmp.root, "missing").toPath())
+
+        val result = runCatching { saves.restore(save, backup, time = 2_000) }
+
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertEquals(listOf(dir.name), dir.parentFile!!.list()!!.toList())
+        assertEquals("current", File(dir, "game.sav").readText())
+        assertFalse(pending.exists())
+    }
+
     private val pending get() = File(backups, SaveBackups.PENDING)
 
     /** What a restore that was cut off leaves behind: the note, and the old save under its other name. */
