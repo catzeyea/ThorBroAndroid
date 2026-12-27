@@ -62,14 +62,18 @@ class ReceiveServer(
             return parts.map { it.trim() }
         }
 
-        /** [name] if free in [dir], else `name (2).ext`, `name (3).ext`, ... (same rule as Paste in Files). */
-        fun freeName(dir: File, name: String): String {
-            if (!File(dir, name).exists()) return name
+        /**
+         * [name] if free in [dir], else `name (2).ext`, `name (3).ext`, ... (same rule as Paste in Files).
+         * A name is taken when the file exists or [isReserved] (an upload of it is running).
+         */
+        fun freeName(dir: File, name: String, isReserved: (File) -> Boolean = { false }): String {
+            fun taken(candidate: String) = File(dir, candidate).let { it.exists() || isReserved(it) }
+            if (!taken(name)) return name
             val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
             val stem = name.substring(0, dot)
             val ext = name.substring(dot)
             var n = 2
-            while (File(dir, "$stem ($n)$ext").exists()) n++
+            while (taken("$stem ($n)$ext")) n++
             return "$stem ($n)$ext"
         }
     }
@@ -77,6 +81,8 @@ class ReceiveServer(
     private var socket: ServerSocket? = null
     private val pool = Executors.newCachedThreadPool()
     private val failures = AtomicInteger(0)
+    /** Targets of the running uploads ([reservationKey]); guarded by itself. */
+    private val reserved = mutableSetOf<String>()
 
     @Volatile
     var running = false
@@ -153,7 +159,20 @@ class ReceiveServer(
         if (folder.usableSpace < length) return respond(out, 507, "Not enough space")
 
         // Reserve a free name, write to a part file, rename when complete.
-        val finalName = synchronized(this) { freeName(folder, name).also { File(folder, it + PART_SUFFIX).createNewFile() } }
+        val finalName = synchronized(reserved) {
+            freeName(folder, name) { reservationKey(it) in reserved }.also { reserved.add(reservationKey(File(folder, it))) }
+        }
+        try {
+            save(input, out, folder, finalName, length)
+        } finally {
+            synchronized(reserved) { reserved.remove(reservationKey(File(folder, finalName))) }
+        }
+    }
+
+    /** Shared storage ignores case: `A.txt` and `a.txt` would be the same part file. */
+    private fun reservationKey(file: File) = file.absolutePath.lowercase()
+
+    private fun save(input: InputStream, out: OutputStream, folder: File, finalName: String, length: Long) {
         val part = File(folder, finalName + PART_SUFFIX)
         var written = 0L
         try {
