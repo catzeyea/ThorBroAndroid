@@ -67,6 +67,20 @@ class BackupSyncTest {
     }
 
     @Test
+    fun `a backup json with a wrong type only skips that backup`() {
+        val root = tmp.newFolder("w")
+        backup(root)
+        for (field in listOf("name", "emulator", "titleId", "note", "time")) {
+            backup(root, field, "2026-12-11_10-00-00")
+            val fields = mutableMapOf("name" to "\"n\"", "emulator" to "\"e\"", "titleId" to "\"t\"", "note" to "\"\"", "time" to "\"2000\"")
+            fields[field] = if (field == "note") "[]" else "{}"
+            File(root, "$field/2026-12-11_10-00-00/backup.json").writeText(fields.entries.joinToString(",", "{", "}") { "\"${it.key}\":${it.value}" })
+        }
+        assertEquals(listOf("Zelda/2026-12-10_10-00-00"), BackupSync.list(root).map { it.id })
+        assertEquals(200, call(serve(root), "GET", "/backups").first)
+    }
+
+    @Test
     fun `a half-transferred backup is neither listed nor indexed`() {
         val root = tmp.newFolder("p")
         backup(root, "Zelda", "2026-12-10_10-00-00", 1000)

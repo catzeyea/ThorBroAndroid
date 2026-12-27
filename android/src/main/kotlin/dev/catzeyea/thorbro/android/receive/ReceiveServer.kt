@@ -117,6 +117,9 @@ class ReceiveServer(
                 runCatching { respond(out, 408, "Timeout") }
             } catch (e: IOException) {
                 // the client went away
+            } catch (e: RuntimeException) {
+                // uncaught, it would take the whole app down from the pool thread
+                runCatching { respond(out, 500, "Internal error") }
             }
         }
     }
@@ -240,10 +243,14 @@ class ReceiveServer(
         if (parts.size < 3) return null
         val target = parts[1]
         val path = target.substringBefore('?')
-        val query = target.substringAfter('?', "").split('&').filter { it.isNotEmpty() }.associate {
-            val key = URLDecoder.decode(it.substringBefore('='), "UTF-8")
-            val value = URLDecoder.decode(it.substringAfter('=', ""), "UTF-8")
-            key to value
+        val query = try {
+            target.substringAfter('?', "").split('&').filter { it.isNotEmpty() }.associate {
+                val key = URLDecoder.decode(it.substringBefore('='), "UTF-8")
+                val value = URLDecoder.decode(it.substringAfter('=', ""), "UTF-8")
+                key to value
+            }
+        } catch (e: IllegalArgumentException) {
+            return null // a broken % escape
         }
         val headers = lines.drop(1).filter { ':' in it }.associate { it.substringBefore(':').trim().lowercase() to it.substringAfter(':').trim() }
         return Request(parts[0], path, query, headers)

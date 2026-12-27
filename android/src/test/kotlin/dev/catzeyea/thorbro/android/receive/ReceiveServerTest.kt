@@ -61,6 +61,29 @@ class ReceiveServerTest {
     }
 
     @Test
+    fun `a broken percent escape is a bad request, without a code too`() {
+        assertEquals(400, call("GET", "/ping?a=%zz", code = null).first)
+        assertEquals(400, call("GET", "/ping?%2=a", code = null).first)
+        assertEquals(200, call("GET", "/ping", code = null).first)
+    }
+
+    @Test
+    fun `an unexpected error is answered with 500`() {
+        val failing = ReceiveServer(dest, "123456", "0", onReceived = { _, _ -> error("boom") })
+        val p = failing.start()
+        try {
+            val c = URL("http://127.0.0.1:$p/upload?name=a.txt").openConnection() as HttpURLConnection
+            c.requestMethod = "PUT"
+            c.setRequestProperty("X-ThorBro-Code", "123456")
+            c.doOutput = true
+            c.outputStream.use { it.write("x".toByteArray()) }
+            assertEquals(500, c.responseCode)
+        } finally {
+            failing.stop()
+        }
+    }
+
+    @Test
     fun `a file is saved and the answer names it`() {
         val (status, body) = upload("game.nsp", "hello")
         assertEquals(201, status)
