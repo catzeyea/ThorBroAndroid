@@ -209,7 +209,8 @@ class SavesController(
             .map { it.packageName }.toSet()
         val chosen = Emulators.ALL.mapNotNull { emulator -> settings.saveFolder(emulator.packageName)?.let { emulator.packageName to File(it) } }.toMap()
         val scan = finder.find(androidData, names, SavePlaces(storages, libraries, chosen, installed))
-        val groups = groupSaves(scan)
+        // Reads the saves and their backups, so it happens here, off the main thread (issue #141).
+        val groups = groupSaves(scan.copy(saves = scan.saves.map { it.copy(changed = backups.isChanged(it)) }))
         val covers = scan.saves.mapNotNull { save ->
             val rom = save.rom ?: roms[save.emulator.system to save.emulator.names]?.get(save.titleId)
             index.find(listOf(save.emulator.system), rom, save.titleId)?.let { save.key to CoverRef(it, this.covers.key(it)) }

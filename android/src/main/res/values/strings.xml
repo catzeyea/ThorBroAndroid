@@ -485,6 +485,7 @@
     <string name="saves_none">No saves found yet</string>
     <string name="saves_none_body">Start a game once in the emulator so it creates a save, then come back.</string>
     <string name="saves_no_backup_yet">no backup yet</string>
+    <string name="saves_changed_since">● changed · %1$s</string>
     <string name="saves_back_up_n">Back up (%1$s)</string>
     <string name="saves_gone">This save is gone.</string>
     <string name="saves_back_up_now">Back up now</string>

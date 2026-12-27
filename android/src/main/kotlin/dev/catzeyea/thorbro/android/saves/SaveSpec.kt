@@ -270,7 +270,8 @@ data class Backup(val dir: File, val time: Long, val note: String) {
  * [path] is the card file, [cardStatus] whether it is formatted and [contents] the games on it (in the
  * card's order); for all other saves [cardStatus] is null and [contents] empty. [extdata]: for 3DS
  * saves, where the game's extdata folder is or would be ([IdRule.N3dsTitleId.extdataFolder]); it is
- * backed up and restored with the save. Null for all other saves.
+ * backed up and restored with the save. Null for all other saves. [changed]: there are backups, but
+ * none has the current content ([SaveBackups.isChanged]).
  */
 data class SaveEntry(
     val titleId: String,
@@ -282,6 +283,7 @@ data class SaveEntry(
     val cardStatus: Ps2MemoryCard.Status? = null,
     val contents: List<Ps2MemoryCard.CardSave> = emptyList(),
     val extdata: File? = null,
+    val changed: Boolean = false,
 ) {
     val lastBackup: Long? get() = backups.firstOrNull()?.time
 

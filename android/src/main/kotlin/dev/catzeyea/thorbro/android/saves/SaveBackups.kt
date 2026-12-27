@@ -3,6 +3,7 @@ package dev.catzeyea.thorbro.android.saves
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.files.FileNames
+import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -84,6 +85,57 @@ class SaveBackups(private val backupRoot: File) {
             }
         }
         return result.mapValues { (_, list) -> list.sortedByDescending { it.time } }
+    }
+
+    /**
+     * Whether [save] has backups but its content is in none of them (issue #141): file list and sizes
+     * are compared first, then the bytes. Any backup counts, not only the newest, so a restored old
+     * state is backed up. Extdata, when the save has files there, must be in a backup too (not
+     * necessarily the same one: a restore without extdata leaves the current one). File times and empty
+     * folders don't matter. A save that can't be read counts as changed; one without backups doesn't.
+     */
+    fun isChanged(save: SaveEntry): Boolean {
+        if (save.backups.isEmpty()) return false
+        return runCatching {
+            val isFile = save.path.isFile
+            val live = if (isFile) mapOf(save.path.name to save.path) else filesIn(save.path)
+            val saveBackedUp = save.backups.any { backup ->
+                val copy = if (isFile) {
+                    File(backup.saveDir, save.path.name).takeIf { it.isFile }?.let { mapOf(it.name to it) }.orEmpty()
+                } else {
+                    filesIn(backup.saveDir)
+                }
+                sameFiles(live, copy)
+            }
+            val extdata = save.extdata?.let(::filesIn).orEmpty()
+            val extdataBackedUp = extdata.isEmpty() || save.backups.any { sameFiles(extdata, filesIn(it.extdataDir)) }
+            !(saveBackedUp && extdataBackedUp)
+        }.getOrDefault(true)
+    }
+
+    /** All files below [dir] by their path relative to it; empty when [dir] is missing. */
+    private fun filesIn(dir: File): Map<String, File> =
+        dir.walkTopDown().filter { it.isFile }.associateBy { it.relativeTo(dir).path }
+
+    private fun sameFiles(a: Map<String, File>, b: Map<String, File>): Boolean =
+        a.keys == b.keys &&
+            a.all { (path, file) -> file.length() == b.getValue(path).length() } &&
+            a.all { (path, file) -> sameBytes(file, b.getValue(path)) }
+
+    /** Compares the content of two files of the same size. */
+    private fun sameBytes(a: File, b: File): Boolean = a.inputStream().use { first ->
+        DataInputStream(b.inputStream()).use { second ->
+            val left = ByteArray(64 * 1024)
+            val right = ByteArray(left.size)
+            var same = true
+            while (same) {
+                val count = first.read(left)
+                if (count < 0) break
+                second.readFully(right, 0, count)
+                same = left.copyOf(count).contentEquals(right.copyOf(count))
+            }
+            same
+        }
     }
 
     private fun gameDir(name: String) = File(backupRoot, FileNames.safeName(name))
