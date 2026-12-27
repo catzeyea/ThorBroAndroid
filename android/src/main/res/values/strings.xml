@@ -748,6 +748,7 @@
     <string name="sb_skip_suffix">" · storage not found, skipped"</string>
     <string name="sb_preview_line">%1$s: %2$s new, %3$s changed, %4$s look the same</string>
     <string name="sb_restore_body">Files in the backup replace files with the same name; files only on the Thor stay. First ThorBro saves what is there now, in the same folders, as another backup. Close ES-DE and the emulators first.</string>
+    <string name="sb_usage_access_body">ThorBro can warn you when ES-DE or an emulator is still open if you allow usage access (optional).</string>
     <plurals name="sb_back_up_folders">
         <item quantity="one">Back up %1$s folder</item>
         <item quantity="other">Back up %1$s folders</item>
@@ -1123,6 +1124,7 @@
 
     <!-- EmulatorRunning.kt -->
     <string name="run_open">%1$s looks like it is open right now. Close it completely first, or it may write its old save back.</string>
+    <string name="run_open_setup">%1$s looks like it is open right now. Close it completely first, or it may overwrite what you restore.</string>
     <string name="run_recent">%1$s was open a few minutes ago and may still be running in the background. Swipe it away in recent apps first.</string>
 
     <!-- SaveFinder.kt -->

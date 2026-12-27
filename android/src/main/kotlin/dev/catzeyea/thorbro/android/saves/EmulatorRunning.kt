@@ -37,8 +37,9 @@ object EmulatorRunning {
         }
     }
 
-    fun warning(label: String, status: Status): String? = when (status) {
-        Status.InForeground -> L10n.s(R.string.run_open, label)
+    /** [setup]: a setup restore (settings, gamelists) is about to happen, not a save restore. */
+    fun warning(label: String, status: Status, setup: Boolean = false): String? = when (status) {
+        Status.InForeground -> L10n.s(if (setup) R.string.run_open_setup else R.string.run_open, label)
         Status.RecentlyUsed -> L10n.s(R.string.run_recent, label)
         Status.NotSeen -> null
     }

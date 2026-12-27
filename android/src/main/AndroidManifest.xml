@@ -80,6 +80,8 @@
         <package android:name="org.dolphinemu.dolphinemu" />
         <package android:name="xyz.aethersx2.android" />
         <package android:name="info.cemu.cemu" />
+        <!-- ES-DE: the setup restore warns when it is probably still open. -->
+        <package android:name="org.es_de.frontend" />
     </queries>
 
     <!-- ThorBroApplication only hands the context to L10n (texts outside Compose, issue #56). -->
