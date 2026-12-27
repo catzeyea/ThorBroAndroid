@@ -757,6 +757,10 @@
     <string name="sb_backup_failed">Sichern fehlgeschlagen</string>
     <string name="sb_cant_read">Diese Sicherung lässt sich nicht lesen</string>
     <string name="sb_restore_failed">Wiederherstellen fehlgeschlagen</string>
+    <string name="sb_trash_q">%1$s in den Papierkorb legen?</string>
+    <string name="sb_trash_body">Du kannst die Sicherung im Tab Dateien aus dem Papierkorb wiederherstellen.</string>
+    <string name="sb_trashed">%1$s in den Papierkorb gelegt.</string>
+    <string name="sb_trash_failed">Verschieben in den Papierkorb fehlgeschlagen</string>
     <string name="sb_n_skipped">" %1$s übersprungen."</string>
     <string name="sb_restored">%1$s Dateien wiederhergestellt.%2$s Der vorherige Stand liegt in ThorBro/SetupBackups.</string>
     <plurals name="sb_backed_up">

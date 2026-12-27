@@ -17,8 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -35,6 +37,7 @@ import dev.catzeyea.thorbro.android.ui.components.ButtonKind
 import dev.catzeyea.thorbro.android.ui.components.ListRow
 import dev.catzeyea.thorbro.android.ui.components.ThorButton
 import dev.catzeyea.thorbro.android.ui.components.panel
+import dev.catzeyea.thorbro.android.ui.navigation.ControllerButton
 import dev.catzeyea.thorbro.android.ui.navigation.OnControllerKeys
 import dev.catzeyea.thorbro.android.ui.navigation.SubScreen
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
@@ -116,10 +119,20 @@ fun SetupBackupScreen(setup: SetupBackupController, entry: FocusRequester, actio
     }
 }
 
-/** What restoring a setup backup changes, per folder, and the Restore button (focus starts on Cancel). */
+/**
+ * What restoring a setup backup changes, per folder, and the Restore button (focus starts on Cancel).
+ * "Move to Trash" asks a second time, also for a zip that can't be read; B or Cancel goes back.
+ */
 @Composable
 fun ConfirmSetupRestoreScreen(backupPath: String, setup: SetupBackupController, entry: FocusRequester, actions: AppActions) {
-    OnControllerKeys { false }
+    var confirmTrash by remember(backupPath) { mutableStateOf(false) }
+    OnControllerKeys { button ->
+        val back = confirmTrash && button == ControllerButton.B
+        if (back) confirmTrash = false
+        back
+    }
+    // The focused button goes away when the question changes: focus Cancel again.
+    LaunchedEffect(confirmTrash) { focusSoon(entry) }
     DisposableEffect(Unit) { onDispose { setup.close() } }
     val file = File(backupPath)
     val shown = setup.preview?.takeIf { it.first == file }?.second
@@ -145,6 +158,25 @@ fun ConfirmSetupRestoreScreen(backupPath: String, setup: SetupBackupController, 
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.du),
         ) {
+            if (confirmTrash) {
+                Text(L10n.s(R.string.saves_label_trash), style = ThorType.label())
+                Text(L10n.s(R.string.sb_trash_q, file.name), style = ThorType.cardTitle())
+                Text(L10n.s(R.string.sb_trash_body), style = ThorType.body())
+                Row(horizontalArrangement = Arrangement.spacedBy(16.du), verticalAlignment = Alignment.CenterVertically) {
+                    ThorButton(L10n.s(R.string.hint_cancel), { confirmTrash = false }, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
+                    ThorButton(
+                        L10n.s(R.string.files_move_to_trash),
+                        {
+                            actions.onCloseSubScreen()
+                            setup.trash(file)
+                        },
+                        kind = ButtonKind.Main,
+                        badge = null,
+                        enabled = !setup.busy,
+                    )
+                }
+                return@Column
+            }
             Text(L10n.s(R.string.sb_restore_label), style = ThorType.label())
             Text(L10n.s(R.string.saves_restore_q_file, file.name), style = ThorType.cardTitle())
             when {
@@ -193,6 +225,7 @@ fun ConfirmSetupRestoreScreen(backupPath: String, setup: SetupBackupController, 
                         badge = null,
                     )
                 }
+                ThorButton(L10n.s(R.string.files_move_to_trash), { confirmTrash = true }, kind = ButtonKind.Secondary, enabled = !setup.busy)
             }
         }
     }
