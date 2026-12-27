@@ -348,7 +348,7 @@ private fun hintsFor(tab: AppTab, subScreen: SubScreen?, controllers: Controller
             is ScanState.Done -> listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, L10n.s(R.string.hint_close)))
             else -> listOf(Hint(B, L10n.s(R.string.hint_close)))
         }
-        is SubScreen.ConfirmRestore, is SubScreen.ConfirmSetupRestore -> listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, L10n.s(R.string.hint_cancel)))
+        is SubScreen.ConfirmRestore, is SubScreen.ConfirmTrashBackup, is SubScreen.ConfirmSetupRestore -> listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, L10n.s(R.string.hint_cancel)))
         SubScreen.SetupBackup -> listOf(Hint(A, L10n.s(R.string.hint_select)), Hint(B, L10n.s(R.string.hint_back)))
         is SubScreen.ChoosePickFolder ->
             if (controllers.settings.pickChooserDir == null) {

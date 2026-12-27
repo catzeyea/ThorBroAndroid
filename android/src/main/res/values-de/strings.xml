@@ -493,6 +493,11 @@
     <string name="saves_stored_in">Liegt in ThorBro/SaveBackups/%1$s</string>
     <string name="saves_on_this_card">auf dieser Karte · %1$s</string>
     <string name="saves_label_restore">wiederherstellen</string>
+    <string name="saves_trash_backup">Sicherung in den Papierkorb</string>
+    <string name="saves_label_trash">Papierkorb</string>
+    <string name="saves_trash_q">Sicherung von %1$s in den Papierkorb legen?</string>
+    <string name="saves_trash_body">Sicherung: %1$s. Du kannst sie im Tab Dateien aus dem Papierkorb wiederherstellen.</string>
+    <string name="saves_backup_trashed">Sicherung in den Papierkorb gelegt.</string>
     <string name="saves_backup_gone">Diese Sicherung ist weg.</string>
     <string name="saves_restore_q">%1$s wiederherstellen?</string>
     <string name="saves_close_emulator">Schließ %1$s vor dem Wiederherstellen, sonst überschreibt er den Spielstand vielleicht wieder.</string>
