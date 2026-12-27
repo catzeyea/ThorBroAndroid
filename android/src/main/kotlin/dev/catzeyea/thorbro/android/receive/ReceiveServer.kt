@@ -1,5 +1,6 @@
 package dev.catzeyea.thorbro.android.receive
 
+import dev.catzeyea.thorbro.android.saves.SaveBackups
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.IOException
@@ -36,7 +37,7 @@ class ReceiveServer(
     companion object {
         const val API = 2
         const val MAX_FAILURES = 5
-        const val PART_SUFFIX = ".thorbro-part"
+        const val PART_SUFFIX = SaveBackups.PART_SUFFIX
         private const val MAX_HEADER = 16 * 1024
         private const val TIMEOUT_MS = 30_000
 

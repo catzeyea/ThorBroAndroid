@@ -34,6 +34,8 @@ class SaveBackups(private val backupRoot: File) {
         const val EXTDATA_DIR = "extdata"
         const val NEW_SUFFIX = ".thorbro-new"
         const val OLD_SUFFIX = ".thorbro-old"
+        /** Ending of a file or backup folder that is still being written; such a backup folder is not a backup yet. */
+        const val PART_SUFFIX = ".thorbro-part"
 
         fun folderSize(dir: File): Long = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
@@ -66,6 +68,7 @@ class SaveBackups(private val backupRoot: File) {
         val result = mutableMapOf<String, MutableList<Backup>>()
         for (game in backupRoot.listFiles().orEmpty()) {
             for (dir in game.listFiles().orEmpty()) {
+                if (dir.name.endsWith(PART_SUFFIX)) continue
                 val meta = runCatching { Json.parseToJsonElement(File(dir, META).readText()).jsonObject }.getOrNull() ?: continue
                 val id = meta["titleId"]?.jsonPrimitive?.content ?: continue
                 val pkg = meta["emulator"]?.jsonPrimitive?.content ?: continue
