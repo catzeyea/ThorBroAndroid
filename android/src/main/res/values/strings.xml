@@ -494,6 +494,11 @@
     <string name="saves_stored_in">Stored in ThorBro/SaveBackups/%1$s</string>
     <string name="saves_on_this_card">on this card · %1$s</string>
     <string name="saves_label_restore">restore</string>
+    <string name="saves_trash_backup">Move backup to Trash</string>
+    <string name="saves_label_trash">trash</string>
+    <string name="saves_trash_q">Move this backup of %1$s to the Trash?</string>
+    <string name="saves_trash_body">Backup: %1$s. You can restore it from the Trash in the Files tab.</string>
+    <string name="saves_backup_trashed">Backup moved to Trash.</string>
     <string name="saves_backup_gone">This backup is gone.</string>
     <string name="saves_restore_q">Restore %1$s?</string>
     <string name="saves_close_emulator">Close %1$s before you restore, or it may overwrite the save again.</string>

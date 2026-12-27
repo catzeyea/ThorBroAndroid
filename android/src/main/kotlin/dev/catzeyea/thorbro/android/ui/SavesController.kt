@@ -12,9 +12,11 @@ import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.apps.checkInstalled
 import dev.catzeyea.thorbro.android.art.ArtIndex
 import dev.catzeyea.thorbro.android.art.CoverLoader
+import dev.catzeyea.thorbro.android.device.FileSystems
 import dev.catzeyea.thorbro.android.device.Storages
 import dev.catzeyea.thorbro.android.files.GameLibrary
 import dev.catzeyea.thorbro.android.files.Libraries
+import dev.catzeyea.thorbro.android.files.Trash
 import dev.catzeyea.thorbro.android.saves.Backup
 import dev.catzeyea.thorbro.android.saves.EmulatorSpec
 import dev.catzeyea.thorbro.android.saves.Emulators
@@ -28,6 +30,7 @@ import dev.catzeyea.thorbro.android.saves.SaveImport
 import dev.catzeyea.thorbro.android.saves.SavePlaces
 import dev.catzeyea.thorbro.android.saves.SavesScan
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -322,6 +325,18 @@ class SavesController(
 
     fun restore(entry: SaveEntry, backup: Backup) {
         runBusy(L10n.s(if (entry.emulator.noun == SaveNoun.Card) R.string.saves_restored_card else R.string.saves_restored_save, entry.name)) { backups.restore(entry, backup) }
+    }
+
+    /** Moves the folder of [backup] into the Trash of its storage; it can be restored from there. */
+    fun trashBackup(backup: Backup) {
+        runBusy(L10n.s(R.string.saves_backup_trashed)) {
+            val result = Trash(FileSystems::same).moveIn(backup.dir, Storages.list(context).map { it.root })
+            when (result) {
+                is Trash.Result.Refused -> throw IOException(result.reason)
+                is Trash.Result.Failed -> throw IOException(result.reason)
+                else -> Unit
+            }
+        }
     }
 
     private fun runBusy(success: String, work: () -> Unit) {

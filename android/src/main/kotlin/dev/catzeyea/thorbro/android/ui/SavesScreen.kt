@@ -39,6 +39,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -885,6 +886,13 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
         value = withContext(Dispatchers.IO) { save.backups.associate { it.dir.path to SaveBackups.fileCount(it.saveDir) } }
     }
     val isCard = save.emulator.noun == SaveNoun.Card
+    // The last backup went to the Trash: its row had the focus, so "Back up now" takes it over.
+    LaunchedEffect(save.backups.isEmpty()) {
+        if (save.backups.isEmpty()) {
+            withFrameNanos { }
+            entry.tryFocus()
+        }
+    }
     Row(Modifier.fillMaxSize().padding(bottom = 6.du), horizontalArrangement = Arrangement.spacedBy(24.du)) {
         Column(
             Modifier
@@ -941,6 +949,15 @@ fun SaveGameScreen(key: String, saves: SavesController, entry: FocusRequester, a
                     { save.backups.getOrNull(selected)?.let { actions.onOpenSubScreen(SubScreen.ConfirmRestore(save.key, it.dir.path)) } },
                     kind = ButtonKind.Secondary,
                     badge = "X",
+                )
+            }
+            if (save.backups.isNotEmpty()) {
+                ThorButton(
+                    L10n.s(R.string.saves_trash_backup),
+                    { save.backups.getOrNull(selected)?.let { actions.onOpenSubScreen(SubScreen.ConfirmTrashBackup(save.key, it.dir.path)) } },
+                    kind = ButtonKind.Secondary,
+                    fontSize = 16,
+                    enabled = !saves.busy,
                 )
             }
         }
@@ -1072,6 +1089,46 @@ fun ConfirmRestoreScreen(key: String, backupPath: String, saves: SavesController
                     {
                         actions.onCloseSubScreen()
                         saves.restore(save, backup)
+                    },
+                    kind = ButtonKind.Main,
+                    badge = null,
+                )
+            }
+        }
+    }
+}
+
+/** "Move backup to Trash" asks first. Focus starts on Cancel, so a double press of A removes nothing. */
+@Composable
+fun ConfirmTrashBackupScreen(key: String, backupPath: String, saves: SavesController, entry: FocusRequester, actions: AppActions) {
+    OnControllerKeys { false }
+    val save = saves.byKey(key)
+    val backup: Backup? = save?.backups?.firstOrNull { it.dir.path == backupPath }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .widthIn(max = 820.du)
+                .panel(ThorShapes.StepCardMain, background = ThorColors.PanelSelected, border = ThorColors.Orange, shadow = ThorShapes.MainCardShadow)
+                .padding(horizontal = 32.du, vertical = 26.du)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.du),
+        ) {
+            Text(L10n.s(R.string.saves_label_trash), style = ThorType.label())
+            if (save == null || backup == null) {
+                Text(L10n.s(R.string.saves_backup_gone), style = ThorType.cardTitle())
+                ThorButton(L10n.s(R.string.hint_close), actions.onCloseSubScreen, Modifier.focusRequester(entry))
+                return@Column
+            }
+            Text(L10n.s(R.string.saves_trash_q, save.name), style = ThorType.cardTitle())
+            val label = backupLabel(backup.time) + if (backup.note.isNotEmpty()) " (${noteLabel(backup.note)})" else ""
+            Text(L10n.s(R.string.saves_trash_body, label), style = ThorType.body())
+            Row(horizontalArrangement = Arrangement.spacedBy(16.du), verticalAlignment = Alignment.CenterVertically) {
+                ThorButton(L10n.s(R.string.hint_cancel), actions.onCloseSubScreen, Modifier.focusRequester(entry), kind = ButtonKind.Secondary)
+                ThorButton(
+                    L10n.s(R.string.files_move_to_trash),
+                    {
+                        actions.onCloseSubScreen()
+                        saves.trashBackup(backup)
                     },
                     kind = ButtonKind.Main,
                     badge = null,

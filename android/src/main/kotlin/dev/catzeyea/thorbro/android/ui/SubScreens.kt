@@ -59,6 +59,7 @@ fun SubScreenContent(subScreen: SubScreen, state: AppUiState, entry: FocusReques
         SubScreen.Scan -> ScanScreen(controllers.files, entry, actions)
         is SubScreen.SaveGame -> SaveGameScreen(subScreen.saveKey, controllers.saves, entry, actions)
         is SubScreen.ConfirmRestore -> ConfirmRestoreScreen(subScreen.saveKey, subScreen.backupPath, controllers.saves, entry, actions)
+        is SubScreen.ConfirmTrashBackup -> ConfirmTrashBackupScreen(subScreen.saveKey, subScreen.backupPath, controllers.saves, entry, actions)
         is SubScreen.ImportSave -> ImportSaveScreen(subScreen.saveKey, controllers.saves, entry, actions)
         is SubScreen.ImportSaveFolder -> ImportSaveFolderScreen(subScreen.saveKey, controllers.saves, entry, actions)
         SubScreen.SetupBackup -> SetupBackupScreen(controllers.setupBackup, entry, actions)

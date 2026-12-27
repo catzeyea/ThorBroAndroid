@@ -73,6 +73,9 @@ sealed interface SubScreen {
     /** "Restore selected" asks first. [backupPath]: the backup folder to put back. */
     data class ConfirmRestore(val saveKey: String, val backupPath: String) : SubScreen
 
+    /** Asks before one backup of a save goes to the Trash. */
+    data class ConfirmTrashBackup(val saveKey: String, val backupPath: String) : SubScreen
+
     /** "Import save": pick an archive or folder (Downloads) that holds a save for the game [saveKey]. */
     data class ImportSave(val saveKey: String) : SubScreen
 
