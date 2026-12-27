@@ -1008,6 +1008,7 @@
     <string name="un_no_files">%1$s enthält keine Dateien</string>
     <string name="trash_r_cant_create_root">%1$s lässt sich nicht anlegen</string>
     <string name="un_unsafe">Unsicherer Pfad: %1$s</string>
+    <string name="un_bad_crc">%1$s ist im Archiv beschädigt (Prüfsumme stimmt nicht). Bitte das Archiv neu herunterladen.</string>
     <string name="un_not_supported">Nicht unterstützt: %1$s</string>
     <string name="un_failed">%1$s ließ sich nicht entpacken</string>
 

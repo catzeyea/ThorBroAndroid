@@ -9,6 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -116,6 +117,35 @@ class UnpackerTest {
         var calls = 0
         val result = Unpacker.extract(archive, target, cancelled = { ++calls > 2 }, freeSpace = plenty)
         assertEquals(Unpacker.Result.Cancelled, result)
+        assertEquals(0, target.list()!!.size)
+        assertTrue(archive.exists())
+    }
+
+    @Test
+    fun `a zip entry with a wrong checksum fails and is rolled back`() {
+        // Stored (uncompressed), so changing a byte breaks only the checksum, not the zip structure.
+        val archive = File(tmp.root, "Disc.zip")
+        ZipOutputStream(archive.outputStream()).use { out ->
+            listOf("a.cue" to "cue", "b.bin" to "GAMEDATA").forEach { (path, text) ->
+                val data = text.toByteArray()
+                val entry = ZipEntry(path).apply {
+                    method = ZipEntry.STORED
+                    size = data.size.toLong()
+                    crc = CRC32().apply { update(data) }.value
+                }
+                out.putNextEntry(entry)
+                out.write(data)
+                out.closeEntry()
+            }
+        }
+        val bytes = archive.readBytes()
+        val at = String(bytes, Charsets.ISO_8859_1).indexOf("GAMEDATA")
+        bytes[at] = 'X'.code.toByte()
+        archive.writeBytes(bytes)
+
+        val target = tmp.newFolder("psx")
+        val result = Unpacker.extract(archive, target, freeSpace = plenty)
+        assertTrue(result is Unpacker.Result.Failed)
         assertEquals(0, target.list()!!.size)
         assertTrue(archive.exists())
     }
