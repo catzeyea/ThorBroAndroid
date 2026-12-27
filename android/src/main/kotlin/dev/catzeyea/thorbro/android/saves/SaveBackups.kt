@@ -6,6 +6,7 @@ import dev.catzeyea.thorbro.android.files.FileNames
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,6 +37,11 @@ class SaveBackups(private val backupRoot: File) {
         const val OLD_SUFFIX = ".thorbro-old"
         /** Ending of a file or backup folder that is still being written; such a backup folder is not a backup yet. */
         const val PART_SUFFIX = ".thorbro-part"
+        /** File in the backup folder that lists the targets being swapped right now, one path per line ([recover]). */
+        const val PENDING = ".restore-pending"
+
+        /** Shared by all instances: a swap and [recover] never run at the same time. */
+        private val swapLock = Any()
 
         fun folderSize(dir: File): Long = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
@@ -200,6 +206,47 @@ class SaveBackups(private val backupRoot: File) {
         }
     }
 
+    /**
+     * Repairs swaps of [replace] that were cut off (the app was ended in the middle, issue #137), for
+     * the targets noted in [PENDING]. A missing target gets its `.thorbro-old` back. When both are
+     * there, the new save is in place and the old one is removed (it was backed up as "before
+     * restore"). A `.thorbro-old` without a note is never touched. Never throws; a target that
+     * can't be repaired now (also: not reachable) stays noted for the next call.
+     */
+    fun recover() = synchronized(swapLock) {
+        for (path in pendingSwaps()) {
+            runCatching {
+                val target = File(path)
+                val parent = target.parentFile ?: return@runCatching
+                val old = File(parent, target.name + OLD_SUFFIX)
+                if (old.exists()) {
+                    if (target.exists()) deleteTree(old, parent) else Files.move(old.toPath(), target.toPath())
+                }
+                if (target.exists()) notePending(target, pending = false)
+            }
+        }
+    }
+
+    private fun pendingSwaps(): List<String> {
+        val file = File(backupRoot, PENDING)
+        return if (file.isFile) file.readLines().filter { it.isNotBlank() } else emptyList()
+    }
+
+    /** Adds [target] to [PENDING] or removes it. The file is replaced in one step, so it is never half written. */
+    private fun notePending(target: File, pending: Boolean) {
+        val others = pendingSwaps() - target.absolutePath
+        val paths = if (pending) others + target.absolutePath else others
+        val file = File(backupRoot, PENDING)
+        if (paths.isEmpty()) {
+            Files.deleteIfExists(file.toPath())
+            return
+        }
+        backupRoot.mkdirs()
+        val temp = File(backupRoot, PENDING + PART_SUFFIX)
+        temp.writeText(paths.joinToString("\n"))
+        Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    }
+
     /** Swaps [target] for a checked copy of [source], via `.thorbro-new` and `.thorbro-old` next to it ([restore]). */
     private fun replace(target: File, source: File, isFile: Boolean) {
         val parent = target.parentFile ?: throw IOException(L10n.s(R.string.backup_invalid_folder))
@@ -208,14 +255,20 @@ class SaveBackups(private val backupRoot: File) {
         if (fresh.exists()) deleteTree(fresh, parent)
         if (old.exists()) throw IOException(L10n.s(R.string.backup_left_over, old.name))
         if (isFile) copyFileChecked(source, fresh) else copyTreeChecked(source, fresh)
-        Files.move(target.toPath(), old.toPath())
-        try {
-            Files.move(fresh.toPath(), target.toPath())
-        } catch (e: IOException) {
-            Files.move(old.toPath(), target.toPath())
-            throw e
+        // Locked, so [recover] (a load running next to this restore) never sees a swap half done.
+        synchronized(swapLock) {
+            // Noted before the swap: if the app ends in between, [recover] finishes the job.
+            notePending(target, pending = true)
+            Files.move(target.toPath(), old.toPath())
+            try {
+                Files.move(fresh.toPath(), target.toPath())
+            } catch (e: IOException) {
+                Files.move(old.toPath(), target.toPath())
+                throw e
+            }
+            deleteTree(old, parent)
+            notePending(target, pending = false)
         }
-        deleteTree(old, parent)
     }
 
     /** Copies one file; fails if the target exists or the copy has another size. */

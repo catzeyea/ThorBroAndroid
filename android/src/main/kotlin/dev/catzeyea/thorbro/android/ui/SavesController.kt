@@ -180,6 +180,8 @@ class SavesController(
     )
 
     private fun load(): Loaded {
+        // First, so a save that an interrupted restore left as `.thorbro-old` is found again (issue #137).
+        backups.recover()
         // Existing installs: hide old backup images from the gallery too, and have the folder scanned once.
         if (SaveBackups.ensureNoMedia(backupRoot)) {
             runCatching { MediaScannerConnection.scanFile(context, arrayOf(File(backupRoot, SaveBackups.NOMEDIA).path), null, null) }

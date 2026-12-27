@@ -106,6 +106,51 @@ class SaveEngineTest {
         assertFalse(File(file.parentFile, file.name + ".thorbro-new").exists())
     }
 
+    private val pending get() = File(backups, SaveBackups.PENDING)
+
+    /** What a restore that was cut off leaves behind: the note, and the old save under its other name. */
+    private fun interrupted(file: File): File {
+        val old = File(file.parentFile, file.name + SaveBackups.OLD_SUFFIX)
+        assertTrue(file.renameTo(old))
+        pending.apply { parentFile!!.mkdirs() }.writeText(file.absolutePath)
+        return old
+    }
+
+    @Test
+    fun `a restore cut off between the two moves gets the old save back`() {
+        val (saves, save) = fileSave("current")
+        val old = interrupted(save.path)
+        saves.recover()
+        assertEquals("current", save.path.readText())
+        assertFalse(old.exists())
+        assertFalse(pending.exists())
+    }
+
+    @Test
+    fun `a restore cut off after the swap removes the old save and can be repeated`() {
+        val (saves, save) = fileSave("old")
+        val backup = saves.backUp(save, time = 1_000).let { saves.backupIndex().values.single().single() }
+        val old = interrupted(save.path)
+        save.path.writeText("new")
+        saves.recover()
+        assertEquals("new", save.path.readText())
+        assertFalse(old.exists())
+        assertFalse(pending.exists())
+
+        saves.restore(save, backup, time = 2_000)
+        assertEquals("old", save.path.readText())
+        assertFalse(pending.exists())
+    }
+
+    @Test
+    fun `an old copy without a note is left alone`() {
+        val (saves, save) = fileSave("current")
+        val old = File(save.path.parentFile, save.path.name + SaveBackups.OLD_SUFFIX).apply { writeText("left over") }
+        saves.recover()
+        assertEquals("current", save.path.readText())
+        assertEquals("left over", old.readText())
+    }
+
     @Test
     fun `a Peanuts restore writes the save folder and its work copy, and backs up the current one first`() {
         val id = "0100646009FBE000"
