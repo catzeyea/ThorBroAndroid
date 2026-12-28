@@ -21,12 +21,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.health.Gauge
@@ -34,8 +36,11 @@ import dev.catzeyea.thorbro.android.health.HealthReading
 import dev.catzeyea.thorbro.android.health.MoodKey
 import dev.catzeyea.thorbro.android.health.MoodLimits
 import dev.catzeyea.thorbro.android.health.Moods
+import dev.catzeyea.thorbro.android.ui.components.ButtonKind
+import dev.catzeyea.thorbro.android.ui.components.ThorButton
 import dev.catzeyea.thorbro.android.ui.components.entrance
 import dev.catzeyea.thorbro.android.ui.navigation.OnControllerKeys
+import dev.catzeyea.thorbro.android.ui.navigation.focusEntry
 import dev.catzeyea.thorbro.android.ui.theme.LocalMotion
 import dev.catzeyea.thorbro.android.ui.theme.ThorColors
 import dev.catzeyea.thorbro.android.ui.theme.ThorMotion
@@ -44,9 +49,12 @@ import dev.catzeyea.thorbro.android.ui.theme.du
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** Start tab: ThorBro's mood and the device health, like the PC Start page. Nothing here is focusable. */
+/**
+ * Start tab: ThorBro's mood and the device health, like the PC Start page. The only focusable
+ * element is "Clean up" ([entry]), shown while a storage is full.
+ */
 @Composable
-fun StartScreen(state: AppUiState, health: HealthController, settings: AppSettings) {
+fun StartScreen(state: AppUiState, health: HealthController, settings: AppSettings, entry: FocusRequester, onCleanUp: (sdCard: Boolean) -> Unit) {
     OnControllerKeys { false }
     LaunchedEffect(Unit) { health.pollWhileVisible() }
     val reading = health.reading ?: return
@@ -59,6 +67,16 @@ fun StartScreen(state: AppUiState, health: HealthController, settings: AppSettin
             Column(verticalArrangement = Arrangement.spacedBy(6.du)) {
                 Text(mood.head, style = ThorType.style(46, FontWeight.Bold))
                 Text(mood.line, style = ThorType.style(17, color = ThorColors.Body))
+                if (mood.key == MoodKey.Stuffed) {
+                    ThorButton(
+                        L10n.s(R.string.start_clean_up),
+                        { onCleanUp(mood.full == Gauge.Sd) },
+                        Modifier.padding(top = 8.du).focusEntry(entry),
+                        kind = ButtonKind.Main,
+                        fontSize = 18,
+                        minHeight = 48.dp,
+                    )
+                }
             }
         }
         val columns = Moods.columns(reading, cpuPct).filter { it.name !in settings.hiddenStartCards }

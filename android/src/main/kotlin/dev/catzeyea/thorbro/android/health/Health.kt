@@ -106,7 +106,8 @@ object MoodLimits {
 
 enum class MoodKey { Asleep, Busy, Tired, Stuffed, Fit }
 
-data class Mood(val key: MoodKey, val head: String, val line: String)
+/** [full]: for [MoodKey.Stuffed] the storage [line] is about ([Gauge.Internal] or [Gauge.Sd]), else null. */
+data class Mood(val key: MoodKey, val head: String, val line: String, val full: Gauge? = null)
 
 /** The gauge columns, in screen order. */
 enum class Gauge { Battery, Internal, Sd, Cpu, Ram, Temp }
@@ -126,7 +127,7 @@ object Moods {
      * [pcConnected]: null = can't be read, then "asleep" is never used (decision 6).
      */
     fun moodFor(pcConnected: Boolean?, reading: HealthReading, cpuPct: Int?): Mood {
-        fun mood(key: MoodKey, line: String) = Mood(key, HEADS.getValue(key), line)
+        fun mood(key: MoodKey, line: String, full: Gauge? = null) = Mood(key, HEADS.getValue(key), line, full)
         if (pcConnected == false) return mood(MoodKey.Asleep, L10n.s(R.string.mood_no_pc))
         val temp = reading.cpuTempC
         if (cpuPct != null && cpuPct >= MoodLimits.CPU_BUSY_PCT) return mood(MoodKey.Busy, L10n.s(R.string.mood_cpu, cpuPct))
@@ -150,13 +151,14 @@ object Moods {
                 } else {
                     L10n.s(R.string.mood_full, internal.usedPercent)
                 },
+                Gauge.Internal,
             )
         }
         // Deliberately differs from the PC rule, which only checks internal storage: the games live
         // on the SD card, so a nearly full card counts as stuffed too.
         val card = reading.sd
         if (card != null && card.usedPercent >= MoodLimits.STORAGE_FULL_PCT) {
-            return mood(MoodKey.Stuffed, L10n.s(R.string.mood_full_sd_card, card.usedPercent))
+            return mood(MoodKey.Stuffed, L10n.s(R.string.mood_full_sd_card, card.usedPercent), Gauge.Sd)
         }
         // Fit: only say what is known.
         val parts = mutableListOf<String>()

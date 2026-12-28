@@ -104,6 +104,8 @@ class AppActions(
     val onPinShortcut: (gameName: String) -> Unit,
     /** The Settings switch "Notify about new downloads" (issue #53). */
     val onSetWatchDownloads: (Boolean) -> Unit,
+    /** "Clean up" on the Start tab: Files at the top of the full storage (issue #179). */
+    val onCleanUp: (sdCard: Boolean) -> Unit,
 )
 
 /** The state holders of the tabs. */
@@ -238,7 +240,11 @@ fun ThorBroApp(
                                 when {
                                     covering != null -> SubScreenContent(covering, state, contentEntry, actions, controllers)
                                     else -> when (shownTab) {
-                                        AppTab.Start -> StartScreen(state, controllers.health, controllers.settings)
+                                        AppTab.Start -> StartScreen(state, controllers.health, controllers.settings, contentEntry) { sdCard ->
+                                            actions.onCleanUp(sdCard)
+                                            // Like activating the tab: focus moves into the Files content.
+                                            activateTab(AppTab.Files)
+                                        }
                                         AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, motion)
                                         AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
                                         AppTab.Stream -> StreamScreen(state, contentEntry, actions)

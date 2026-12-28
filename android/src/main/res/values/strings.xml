@@ -26,6 +26,7 @@
     <string name="stream_not_installed">%1$s is not installed on this Thor. Download links: menu (Y) → About.</string>
 
     <!-- StartScreen.kt -->
+    <string name="start_clean_up">Clean up</string>
     <string name="start_battery">battery</string>
     <string name="start_unit_charging">" % · charging"</string>
     <string name="start_sd_card">SD card</string>

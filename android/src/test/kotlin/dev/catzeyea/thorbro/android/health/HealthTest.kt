@@ -76,6 +76,10 @@ class HealthTest {
         assertEquals(MoodKey.Fit, Moods.moodFor(true, fine.copy(sd = Space(100, 11)), 10).key)
         val bothFull = Moods.moodFor(true, fine.copy(internal = Space(100, 5), sd = Space(100, 2)), 10)
         assertTrue(bothFull.line.startsWith("Internal storage"))
+        // The clean-up button opens the storage the line is about.
+        assertEquals(Gauge.Sd, cardFull.full)
+        assertEquals(Gauge.Internal, bothFull.full)
+        assertEquals(null, Moods.moodFor(true, fine, 10).full)
     }
 
     @Test
