@@ -24,6 +24,7 @@ class AppSettings(context: Context) {
         const val KEY_SAVE_FOLDER = "saveFolder/"
         const val KEY_PICK_FOLDER = "pickFolder/"
         const val KEY_FIRST_RUN_DONE = "firstRunDone"
+        const val KEY_LAST_PC_GAME = "lastPcGame"
     }
 
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -95,6 +96,11 @@ class AppSettings(context: Context) {
         watchDownloads = on
         prefs.edit().putBoolean(dev.catzeyea.thorbro.android.watch.DownloadWatchJob.KEY_WATCH, on).apply()
     }
+
+    /** The PC game started last from this app (the Stream tab shows it first), or null. */
+    var lastPcGame: String?
+        get() = prefs.getString(KEY_LAST_PC_GAME, null)
+        set(value) { prefs.edit().putString(KEY_LAST_PC_GAME, value).apply() }
 
     /** The setup assistant was shown once (it opens by itself only the first time). */
     var firstRunDone: Boolean

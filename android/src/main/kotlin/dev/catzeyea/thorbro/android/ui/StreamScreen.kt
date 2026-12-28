@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -172,12 +173,15 @@ private fun ConnectStep(
                 ThorButton(L10n.s(R.string.stream_connect), actions.onConnect, (if (desktop != null) Modifier.shortcutFor(desktop) else Modifier).focusRequester(entry), kind = ButtonKind.Main, fontSize = 21)
             }
         }
-        when (val games = StreamModel.games(state.storedProfile)) {
+        when (val games = StreamModel.games(state.storedProfile, state.lastPcGame)) {
             is GamesContent.Games -> {
                 Text(L10n.s(R.string.stream_or_game), style = ThorType.label())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.du), verticalArrangement = Arrangement.spacedBy(10.du)) {
                     games.games.forEach { game ->
-                        ThorButton(game, { actions.onLaunchGame(game) }, Modifier.shortcutFor(game), kind = ButtonKind.Secondary, fontSize = 17)
+                        // key: when the order changes, focus (and with it X) stays with its game.
+                        key(game) {
+                            ThorButton(game, { actions.onLaunchGame(game) }, Modifier.shortcutFor(game), kind = ButtonKind.Secondary, fontSize = 17)
+                        }
                     }
                 }
             }

@@ -67,9 +67,15 @@ object StreamModel {
         return if (desktop != null) ConnectAction.StartApp(desktop) else ConnectAction.OpenMoonlight
     }
 
-    fun games(stored: StoredProfile?): GamesContent {
+    /**
+     * The profile's games in profile order, except that [lastGame] (the one started last) comes first.
+     * A name that is not in the profile (any more) changes nothing.
+     */
+    fun games(stored: StoredProfile?, lastGame: String? = null): GamesContent {
         val profile = stored?.profile ?: return GamesContent.NoProfile
         val pcName = profile.pc.displayName
-        return if (profile.games.isEmpty()) GamesContent.NoGames(pcName) else GamesContent.Games(pcName, profile.games)
+        if (profile.games.isEmpty()) return GamesContent.NoGames(pcName)
+        // sortedBy is stable: all other games keep their order.
+        return GamesContent.Games(pcName, profile.games.sortedBy { it != lastGame })
     }
 }
