@@ -210,6 +210,14 @@ private fun PreviewScreen(scan: ScanState.Preview, files: FilesController, entry
                         verticalArrangement = Arrangement.spacedBy(12.du),
                     ) {
                         Text(L10n.p(R.plurals.scan_move_q, selected.size, selected.size), style = ThorType.style(28, FontWeight.Bold))
+                        // First below the question, so it is seen without scrolling (issue #159).
+                        scan.warnings.forEach { warning ->
+                            val label = files.storages.firstOrNull { it.root == warning.storage }?.label
+                            Text(
+                                if (label != null) "$label: ${warning.message}" else warning.message,
+                                style = ThorType.style(15, FontWeight.Bold, ThorColors.Orange, lineHeight = 1.4f),
+                            )
+                        }
                         Text(
                             L10n.s(R.string.scan_move_body, FileNames.human(selected.sumOf { it.size })),
                             style = ThorType.body(),
