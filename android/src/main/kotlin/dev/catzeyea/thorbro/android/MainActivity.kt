@@ -229,6 +229,8 @@ class MainActivity : ComponentActivity() {
             moonlight = packageManager.checkInstalled(KnownApps.MOONLIGHT_PACKAGE),
             tailscale = packageManager.checkInstalled(KnownApps.TAILSCALE_PACKAGE),
             allFilesAccess = Environment.isExternalStorageManager(),
+            // A home screen shortcut may have started a game meanwhile (GameShortcutActivity).
+            lastPcGame = controllers.settings.lastPcGame,
         )
         controllers.files.refreshPlaces()
         // Back in the app: a download may have finished while the Files tab was open (issue #106).
