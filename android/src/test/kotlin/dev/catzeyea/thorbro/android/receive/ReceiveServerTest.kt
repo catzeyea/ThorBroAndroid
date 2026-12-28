@@ -14,6 +14,8 @@ import java.net.HttpURLConnection
 import java.net.Socket
 import java.net.URL
 import java.net.URLEncoder
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 
 class ReceiveServerTest {
 
@@ -25,10 +27,12 @@ class ReceiveServerTest {
     private var port = 0
     private val received = mutableListOf<String>()
 
+    private val transfers = LinkedBlockingQueue<Boolean>()
+
     @Before
     fun start() {
         dest = tmp.newFolder("in")
-        server = ReceiveServer(dest, "123456", "0.2.0", onReceived = { n, _ -> received += n })
+        server = ReceiveServer(dest, "123456", "0.2.0", onReceived = { n, _ -> received += n }, onTransfer = { transfers.add(it) })
         port = server.start()
     }
 
@@ -123,6 +127,39 @@ class ReceiveServerTest {
         }
         assertEquals("first-done", File(dest, "a.txt").readText())
         assertEquals("second", File(dest, "a (2).txt").readText())
+    }
+
+    private fun nextTransfer() = transfers.poll(5, TimeUnit.SECONDS)
+
+    /** Sends the head of a 10 byte upload and only the first 5 bytes. */
+    private fun halfUpload(socket: Socket) {
+        socket.getOutputStream().apply {
+            write("PUT /upload?name=a.txt HTTP/1.1\r\nX-ThorBro-Code: 123456\r\nContent-Length: 10\r\n\r\nfirst".toByteArray())
+            flush()
+        }
+    }
+
+    @Test
+    fun `a transfer is active during an upload and inactive afterwards`() {
+        call("GET", "/info")
+        assertTrue(transfers.isEmpty())
+        Socket("127.0.0.1", port).use {
+            it.soTimeout = 10_000
+            halfUpload(it)
+            assertEquals(true, nextTransfer())
+            assertTrue(transfers.isEmpty())
+            it.getOutputStream().write("-done".toByteArray())
+            assertEquals(false, nextTransfer())
+        }
+    }
+
+    @Test
+    fun `an aborted upload ends the transfer`() {
+        Socket("127.0.0.1", port).use {
+            halfUpload(it)
+            assertEquals(true, nextTransfer())
+        }
+        assertEquals(false, nextTransfer())
     }
 
     @Test

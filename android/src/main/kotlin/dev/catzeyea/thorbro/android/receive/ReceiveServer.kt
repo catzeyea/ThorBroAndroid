@@ -33,6 +33,8 @@ class ReceiveServer(
     private val onReceived: (name: String, bytes: Long) -> Unit = { _, _ -> },
     /** Test hook: replaces the "is this client on the LAN" check. */
     private val isLocal: (InetAddress) -> Boolean = ::isLocalAddress,
+    /** True when the first upload or download starts, false when the last one ends; silent after [stop]. Called from pool threads. */
+    private val onTransfer: (active: Boolean) -> Unit = {},
 ) {
     companion object {
         const val API = 2
@@ -83,6 +85,8 @@ class ReceiveServer(
     private val failures = AtomicInteger(0)
     /** Targets of the running uploads ([reservationKey]); guarded by itself. */
     private val reserved = mutableSetOf<String>()
+    /** Running uploads and downloads; also the lock that keeps the [onTransfer] calls in order. */
+    private val transfers = AtomicInteger(0)
 
     @Volatile
     var running = false
@@ -103,7 +107,7 @@ class ReceiveServer(
     }
 
     fun stop() {
-        running = false
+        synchronized(transfers) { running = false }
         runCatching { socket?.close() }
         pool.shutdownNow()
     }
@@ -142,11 +146,21 @@ class ReceiveServer(
         when {
             request.method == "GET" && request.path == "/info" ->
                 respond(out, 200, """{"api":$API,"freeBytes":${destination.usableSpace}}""")
-            request.method == "PUT" && request.path == "/upload" -> upload(request, input, out)
+            request.method == "PUT" && request.path == "/upload" -> transfer { upload(request, input, out) }
             backupRoot != null && request.method == "GET" && request.path == "/backups" -> listBackups(backupRoot, out)
-            backupRoot != null && request.method == "GET" && request.path == "/backups/zip" -> sendBackup(backupRoot, request, out)
-            backupRoot != null && request.method == "PUT" && request.path == "/backups/zip" -> receiveBackup(backupRoot, request, input, out)
+            backupRoot != null && request.method == "GET" && request.path == "/backups/zip" -> transfer { sendBackup(backupRoot, request, out) }
+            backupRoot != null && request.method == "PUT" && request.path == "/backups/zip" -> transfer { receiveBackup(backupRoot, request, input, out) }
             else -> respond(out, 404, "Not found")
+        }
+    }
+
+    /** Runs an upload or download and reports it to [onTransfer], also when it breaks off. */
+    private fun transfer(block: () -> Unit) {
+        synchronized(transfers) { if (transfers.incrementAndGet() == 1 && running) onTransfer(true) }
+        try {
+            block()
+        } finally {
+            synchronized(transfers) { if (transfers.decrementAndGet() == 0 && running) onTransfer(false) }
         }
     }
 
