@@ -246,6 +246,11 @@ class TransferTest {
 
         assertNull(Transfer.preflight(1_000_000, 100_000_000, 10, fat32 = false))
         assertNotNull(Transfer.preflight(50_000_000, 100_000_000, 10, fat32 = false)) // the reserve does not fit
+        // Nothing to write (cut on the same storage): a full card is no reason to refuse.
+        assertNull(Transfer.preflight(0, Transfer.RESERVE - 1, 10, fat32 = false))
+        assertNull(Transfer.preflight(0, 0, 10, fat32 = false))
+        assertNotNull(Transfer.preflight(1, Transfer.RESERVE - 1, 1, fat32 = false))
+        assertNotNull(Transfer.preflight(0, 0, 5_000_000_000, fat32 = true)) // FAT32 is still checked
         val fat = Transfer.preflight(5_000_000_000, 100_000_000_000, 5_000_000_000, fat32 = true)
         assertEquals("A file is larger than 4 GB, which this card (FAT32) can't hold", fat)
         assertNull(Transfer.preflight(5_000_000_000, 100_000_000_000, 5_000_000_000, fat32 = false))

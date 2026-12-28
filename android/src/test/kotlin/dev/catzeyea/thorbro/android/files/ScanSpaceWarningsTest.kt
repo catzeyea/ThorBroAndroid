@@ -56,6 +56,13 @@ class ScanSpaceWarningsTest {
     }
 
     @Test
+    fun `on a full storage only files with content warn`() {
+        val full = mapOf(card to 0L)
+        assertEquals(emptyList<ScanWarning>(), warnings(listOf(item("empty.nsp", 0L)), free = full))
+        assertEquals(listOf(card), warnings(listOf(item("a.nsp", 1L)), free = full).map { it.storage })
+    }
+
+    @Test
     fun `renames and archives to unpack are not checked`() {
         val renamed = item("a.nsp", 50 * gb)
         val archive = item("b.zip", 50 * gb, extract = true)
