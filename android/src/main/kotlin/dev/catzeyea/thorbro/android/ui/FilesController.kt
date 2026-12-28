@@ -30,6 +30,8 @@ import dev.catzeyea.thorbro.android.files.Renames
 import dev.catzeyea.thorbro.android.files.ScanPlanner
 import dev.catzeyea.thorbro.android.files.ScanResult
 import dev.catzeyea.thorbro.android.files.ScanTargets
+import dev.catzeyea.thorbro.android.files.ScanWarning
+import dev.catzeyea.thorbro.android.files.scanSpaceWarnings
 import dev.catzeyea.thorbro.android.files.SortOrder
 import dev.catzeyea.thorbro.android.files.StorageRoot
 import dev.catzeyea.thorbro.android.files.SwitchKind
@@ -109,6 +111,8 @@ sealed interface ScanState {
         val otherStorage: Set<File>,
         /** "Delete archive after extract" ticked: an archive that was unpacked goes to the Trash (off at first). */
         val deleteArchives: Boolean = false,
+        /** Target storages without enough room, or FAT32 with a file that is too big. Does not block. */
+        val warnings: List<ScanWarning> = emptyList(),
     ) : ScanState {
         val selectedItems get() = result.toMove.filter { it.file in selected }
         val copies get() = selected.count { it in otherStorage && result.toMove.none { item -> item.file == it && item.extract } }
@@ -1156,7 +1160,8 @@ class FilesController(
                 val library = Libraries.find(found).firstOrNull()
                 val result = ScanPlanner.plan(folder, library, found.map { it.root }, scanTargets(), FileSystems::same)
                 val otherStorage = result.toMove.filter { !it.extract && !FileSystems.same(it.file, it.target!!) }.map { it.file }.toSet()
-                ScanState.Preview(result, result.defaultSelection, otherStorage)
+                val preview = ScanState.Preview(result, result.defaultSelection, otherStorage)
+                preview.copy(warnings = spaceWarnings(preview, found.map { it.root }))
             }
             if (scan is ScanState.Scanning) scan = preview
         }
@@ -1255,6 +1260,33 @@ class FilesController(
         val preview = scan as? ScanState.Preview ?: return
         if (preview.result.toMove.none { it.file == file }) return
         scan = preview.copy(selected = if (file in preview.selected) preview.selected - file else preview.selected + file)
+        refreshWarnings()
+    }
+
+    /** Reads the file system: call on Dispatchers.IO. */
+    private fun spaceWarnings(preview: ScanState.Preview, roots: List<File>): List<ScanWarning> {
+        val mounts = FileSystems.readMounts()
+        return scanSpaceWarnings(
+            preview.selectedItems,
+            preview.otherStorage,
+            storageOf = { target -> roots.firstOrNull { FileNames.isInside(it, target) } ?: target },
+            freeSpace = { runCatching { StatFs(existingParent(it).path).availableBytes }.getOrDefault(0L) },
+            isFat32 = { FileSystems.isFat32(it, mounts) },
+        )
+    }
+
+    /** Checks the room on the target storages again after the selection or the targets changed. */
+    private fun refreshWarnings() {
+        val preview = scan as? ScanState.Preview ?: return
+        val roots = roots
+        scope.launch {
+            val warnings = withContext(Dispatchers.IO) { spaceWarnings(preview, roots) }
+            val current = scan as? ScanState.Preview ?: return@launch
+            // A later change runs its own check; an older result must not replace it.
+            if (current.result === preview.result && current.selected == preview.selected && current.otherStorage == preview.otherStorage) {
+                scan = current.copy(warnings = warnings)
+            }
+        }
     }
 
     /** Where focus is in the scan preview: a button, a file row (A switches it) or a question. For the hint bar. */
@@ -1277,7 +1309,10 @@ class FilesController(
                 result.toMove.filter { !it.extract && !FileSystems.same(it.file, it.target!!) }.map { it.file }.toSet()
             }
             val current = scan as? ScanState.Preview ?: return@launch
-            if (current.result === result) scan = current.copy(otherStorage = otherStorage)
+            if (current.result === result) {
+                scan = current.copy(otherStorage = otherStorage)
+                refreshWarnings()
+            }
         }
     }
 
