@@ -46,7 +46,9 @@ class ReceiveController(private val context: Context, private val appVersion: ()
             val current = state
             if (current != null) state = current.copy(received = received.takeLast(5))
             notify(L10n.s(R.string.rcv_received, name), false)
-        }, onTransfer = { transferring = it })
+        }, onTransfer = { transferring = it }, onFailed = { name, noSpace ->
+            notify(L10n.s(if (noSpace) R.string.rcv_failed_no_space else R.string.rcv_failed_aborted, name), true)
+        })
         val port = try {
             s.start()
         } catch (e: Exception) {

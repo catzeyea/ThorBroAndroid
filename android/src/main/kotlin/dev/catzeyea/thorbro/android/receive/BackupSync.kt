@@ -109,6 +109,7 @@ object BackupSync {
             if (!temp.renameTo(target)) return Import.Rejected("Can't save the backup")
             return Import.Added("$game/$stamp")
         } catch (e: IOException) {
+            if (ReceiveServer.isNoSpace(e)) throw e // not the zip's fault, the server reports it
             return Import.Rejected("Not a readable zip")
         } finally {
             temp.deleteRecursively()

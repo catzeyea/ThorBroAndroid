@@ -1052,6 +1052,8 @@
 
     <!-- ReceiveController.kt -->
     <string name="rcv_received">%1$s empfangen.</string>
+    <string name="rcv_failed_no_space">%1$s wurde nicht empfangen: Der Speicher ist voll.</string>
+    <string name="rcv_failed_aborted">%1$s wurde nicht empfangen: Die Übertragung ist abgebrochen.</string>
     <string name="rcv_cant_start">Empfangen lässt sich nicht starten: %1$s</string>
     <string name="rcv_not_announced">Nicht im Netzwerk angekündigt (Code %1$s). Gib die Adresse am PC ein.</string>
 
