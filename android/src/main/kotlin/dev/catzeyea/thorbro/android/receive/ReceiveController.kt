@@ -29,6 +29,10 @@ class ReceiveController(private val context: Context, private val appVersion: ()
     var state by mutableStateOf<ReceiveState?>(null)
         private set
 
+    /** An upload or download is running (keeps the screen on); waiting for the PC does not count. */
+    var transferring by mutableStateOf(false)
+        private set
+
     private var server: ReceiveServer? = null
     private var nsd: NsdManager.RegistrationListener? = null
 
@@ -42,7 +46,7 @@ class ReceiveController(private val context: Context, private val appVersion: ()
             val current = state
             if (current != null) state = current.copy(received = received.takeLast(5))
             notify(L10n.s(R.string.rcv_received, name), false)
-        })
+        }, onTransfer = { transferring = it })
         val port = try {
             s.start()
         } catch (e: Exception) {
@@ -57,6 +61,7 @@ class ReceiveController(private val context: Context, private val appVersion: ()
     fun stop() {
         server?.stop()
         server = null
+        transferring = false
         nsd?.let { listener -> runCatching { context.getSystemService(NsdManager::class.java).unregisterService(listener) } }
         nsd = null
         state = null

@@ -149,7 +149,8 @@ fun ThorBroApp(
     val longRunning by remember(controllers) {
         derivedStateOf {
             val paste = controllers.files.paste
-            paste is PasteState.Working || paste is PasteState.Undoing || controllers.saves.busy
+            paste is PasteState.Working || paste is PasteState.Undoing || controllers.saves.busy ||
+                controllers.thorbro.receive.transferring
         }
     }
     KeepScreenOn(longRunning)
