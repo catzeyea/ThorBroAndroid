@@ -1194,6 +1194,9 @@ class FilesController(
                                 log.moved(MoveLog.Entry(item.file, unpacked.created, unpacked.bytes, copied = false, kind = MoveLog.Kind.Extract))
                                 if (preview.deleteArchives) {
                                     val gone = trash.moveIn(item.file, roots)
+                                    if (gone is Trash.Result.Trashed) {
+                                        log.moved(MoveLog.Entry(item.file, gone.item.file, gone.item.file.length(), copied = false, kind = MoveLog.Kind.TrashedArchive))
+                                    }
                                     trashProblem(gone)?.let { problems += L10n.s(R.string.scan_unpacked_archive_stuck, item.file.name, it) }
                                 }
                             }
