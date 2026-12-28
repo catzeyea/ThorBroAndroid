@@ -14,7 +14,7 @@ ThorBros Stimmung (Maskottchen) und der Zustand des Thor: Akku, Speicher, CPU-La
 Dateimanager für internen Speicher und SD-Karte, als Liste oder Raster mit Vorschaubildern. Antippen öffnet Ordner und Bilder, Langdruck markiert. Papierkorb, Pins, Suche. „Scan this folder“ sortiert Downloads in die Bibliothek (erst Vorschau, danach Undo). .zip und .7z lassen sich entpacken.
 
 ### Saves
-Spielstände sichern und wiederherstellen, nach Konsole sortiert, jede Kachel mit ihrem Emulator. Antippen öffnet die Sicherungen eines Spiels, Wiederherstellen fragt vorher und sichert den aktuellen Stand. Import aus Archiv oder Ordner.
+Spielstände sichern und wiederherstellen, nach Konsole sortiert, jede Kachel mit ihrem Emulator. Antippen öffnet die Sicherungen eines Spiels, Wiederherstellen fragt vorher und sichert den aktuellen Stand. Import aus Archiv, Ordner oder loser Speicherdatei bzw. Memory Card.
 
 ### Stream
 Startet den PC oder ein einzelnes PC-Spiel in Moonlight, mit dem Profil, das ThorBro vom PC schickt. Ein Spiel lässt sich auf den Startbildschirm legen.

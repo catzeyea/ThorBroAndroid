@@ -8,15 +8,16 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Brings a save from outside (an archive or a folder, e.g. from Downloads) into the backups of one
- * game (issue #70). The user chooses the game (the [SaveEntry]) first, so the match to emulator and
+ * Brings a save from outside (an archive, a folder or a loose save file, e.g. from Downloads) into the
+ * backups of one game (issue #70). The user chooses the game (the [SaveEntry]) first, so the match to emulator and
  * game is the user's choice; this only checks that the content fits that save:
  *
  * - A save folder ([SaveEntry.path] is a folder): the content must hold at least one file. A wrapper
  *   folder named like the title ID, the game, or `save` (a ThorBro backup's `save/`) is stripped, so
  *   `Game/0100…/files…` and `files…` give the same backup.
  * - A save file or memory card ([SaveEntry.path] is a file): the content must hold exactly one file
- *   with the same extension (any name: it is stored under the save file's name).
+ *   with the same extension (any name: it is stored under the save file's name). A loose file with
+ *   that extension is such content itself (issue #187).
  *
  * It only adds a backup ([SaveBackups.addImported]); the live save is not touched. To use it, restore
  * it with the normal restore dialog, which backs up the current save first. Archives are unpacked
@@ -33,16 +34,21 @@ object SaveImport {
     const val MAX_CANDIDATES = 40
 
     /**
-     * What to offer as a source: the archives (`.zip`, `.7z`) and folders directly in [folder] (e.g.
-     * Downloads), newest first. Hidden entries are left out. Only reads.
+     * What to offer as a source for [save]: the archives (`.zip`, `.7z`) and folders directly in
+     * [folder] (e.g. Downloads), and for a save file or memory card also the files with its extension,
+     * newest first. Hidden entries are left out. Only reads.
      */
-    fun candidates(folder: File): List<File> =
+    fun candidates(folder: File, save: SaveEntry): List<File> =
         folder.listFiles().orEmpty()
-            .filter { !it.name.startsWith(".") && (it.isDirectory || isArchive(it)) }
+            .filter { !it.name.startsWith(".") && (it.isDirectory || isArchive(it) || isLooseSave(it, save)) }
             .sortedByDescending { it.lastModified() }
             .take(MAX_CANDIDATES)
 
     fun isArchive(file: File): Boolean = file.isFile && Unpacker.supports(FileNames.extOf(file.name))
+
+    /** A file that can be taken as it is: [save] is a file too, with the same extension. */
+    private fun isLooseSave(file: File, save: SaveEntry): Boolean =
+        file.isFile && save.path.isFile && FileNames.extOf(file.name).equals(FileNames.extOf(save.path.name), ignoreCase = true)
 
     fun import(
         source: File,
@@ -67,6 +73,7 @@ object SaveImport {
                         Unpacker.Result.Cancelled -> return Result.Rejected(L10n.s(R.string.imp_stopped))
                     }
                 }
+                isLooseSave(source, save) -> source
                 else -> return Result.Rejected(L10n.s(R.string.imp_not_archive, label))
             }
             val root = stripWrappers(content, save)
