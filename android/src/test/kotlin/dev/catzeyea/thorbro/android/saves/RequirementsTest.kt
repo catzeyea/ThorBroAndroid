@@ -45,6 +45,17 @@ class RequirementsTest {
     }
 
     @Test
+    fun `an installed yuzu fork without any saves is checked too`() {
+        val androidData = tmp.newFolder("data")
+        File(androidData, "${eden.packageName}/files").mkdirs()
+        val scan = SaveFinder(SaveBackups(tmp.newFolder("backups"))).find(androidData, emptyMap())
+        assertTrue(scan.saves.isEmpty())
+        assertTrue(eden in scan.installed)
+        val missing = Requirements.checkAll(scan.installed, androidData)
+        assertEquals(listOf(eden to "keys (prod.keys)", eden to "firmware"), missing.map { it.emulator to it.what })
+    }
+
+    @Test
     fun `other emulators are not checked`() {
         val dolphin = Emulators.ALL.single { it.packageName == Emulators.DOLPHIN_PACKAGE }
         file("${dolphin.packageName}/files/x")
