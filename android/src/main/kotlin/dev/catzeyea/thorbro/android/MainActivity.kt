@@ -176,6 +176,7 @@ class MainActivity : ComponentActivity() {
             onOpenDeveloperOptions = ::openDeveloperOptions,
             onPinShortcut = ::pinShortcut,
             onSetWatchDownloads = ::setWatchDownloads,
+            onCleanUp = { sdCard -> controllers.files.openForCleanUp(sdCard) },
         )
         setContent {
             ThorBroApp(

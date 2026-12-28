@@ -283,8 +283,29 @@ class FilesController(
             val loaded = withContext(Dispatchers.IO) { prefsStore.load() }
             prefs = loaded
             refreshPlaces()
-            open(File(loaded.defaultScan).takeIf { it.isDirectory } ?: download)
+            // Not if a folder was asked for meanwhile ([openForCleanUp]).
+            if (dir == null) open(File(loaded.defaultScan).takeIf { it.isDirectory } ?: download)
         }
+    }
+
+    /**
+     * "Clean up" on the Start tab: the top of the full storage ([sdCard]: the first SD card, as the
+     * Start gauge reads it, else internal storage), largest files first. The sort order is not
+     * saved: after a restart the user's own one is back.
+     */
+    fun openForCleanUp(sdCard: Boolean) {
+        val found = Storages.list(context)
+        val root = found.firstOrNull { it.removable == sdCard }?.root ?: return
+        // The Files tab may not have been opened yet: the storages are needed for the path and B.
+        storages = found
+        sortOrder = SortOrder(SortKey.Size, descending = true)
+        clearSearch()
+        // From the top, not the row that had focus here last time.
+        focusMemory.remove(root.path)
+        if (dir == root) focusIndex = 0
+        open(root)
+        // After open(): [start] then keeps this folder.
+        start()
     }
 
     fun refreshPlaces() {
