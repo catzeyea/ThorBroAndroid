@@ -107,7 +107,11 @@ The Thor's side of ThorBro on the PC:
 - **Last moves:** the last four scans and pastes from `ThorBro/logs`. **Undo newest** puts back the files of the newest scan or cut that is not undone yet, after asking (**B** cancels the question). Nothing is overwritten; a file whose old place is taken stays. Copies are only undone in Files right after pasting.
 - **Save backups:** how many games have backups, how many there are, and the newest.
 - **Setup backup:** **Back up or restore setup** opens a list of the ES-DE folders (gamelists and favorites, collections, settings, custom systems; ticked) and the settings folders of installed emulators (not ticked) that exist on this Thor. **Back up** writes one zip to `ThorBro/SetupBackups` in the same format as the PC app, so each app can restore the other's backups. Restoring a zip shows first, per folder, how many files are new, changed or look the same; it then saves the current state of exactly those folders as another zip and merges: files from the zip replace files with the same name, files only on the Thor stay, nothing is deleted. Saves, covers and videos are not part of it.
-- **Updates:** the installed version. The app does not check for updates itself; ThorBro on the PC tells you when a new version is out, and **Latest release** opens the release page.
+- **Updates:** the installed version (also under **About** in the menu). The app checks only when you press a button, never in the background.
+  - **Release** (default) or **Nightly** picks the channel; the chosen one has a ✓. **Nightly** is the newest build before it is released and can have bugs.
+  - **Check for update** asks GitHub. If there is a newer version, **Update now** downloads the APK from ThorBro's own GitHub releases and opens Android's installer, which asks you to confirm. Settings, profile and save backups stay.
+  - The first time, allow ThorBro to install unknown apps in the settings page that opens, then come back and press **Update now** again.
+  - **Latest release** opens the release page in the browser. ThorBro on the PC also tells you when a new version is out.
 
 ## Picking files for other apps
 
