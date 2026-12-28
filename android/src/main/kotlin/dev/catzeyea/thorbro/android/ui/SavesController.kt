@@ -215,7 +215,7 @@ class SavesController(
             val rom = save.rom ?: roms[save.emulator.system to save.emulator.names]?.get(save.titleId)
             index.find(listOf(save.emulator.system), rom, save.titleId)?.let { save.key to CoverRef(it, this.covers.key(it)) }
         }.toMap()
-        val missing = groups.flatMap { Requirements.check(it.emulator, androidData) }
+        val missing = Requirements.checkAll(scan.installed, androidData)
         return Loaded(groups, null, scan.notes, covers, scan.installed, missing)
     }
 

@@ -20,6 +20,12 @@ object Requirements {
         val text: String get() = L10n.s(R.string.req_text, emulator.label, what, hint)
     }
 
+    /**
+     * [check] for every installed emulator ([SavesScan.installed]), with or without saves: right after
+     * a new install there are no saves yet, and that is when keys or firmware are most likely missing.
+     */
+    fun checkAll(installed: List<EmulatorSpec>, androidData: File): List<Missing> = installed.flatMap { check(it, androidData) }
+
     fun check(emulator: EmulatorSpec, androidData: File): List<Missing> {
         val appData = File(androidData, emulator.packageName)
         if (!appData.isDirectory) return emptyList()
