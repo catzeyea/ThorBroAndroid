@@ -162,7 +162,8 @@ object Unpacker {
         } catch (e: Stopped) {
             rollBack(created)
             return Result.Cancelled
-        } catch (e: IOException) {
+        } catch (e: Exception) {
+            // Not only IOException: the archive libraries also throw RuntimeExceptions on damaged data.
             rollBack(created)
             return Result.Failed(e.message ?: L10n.s(R.string.un_failed, archive.name))
         }

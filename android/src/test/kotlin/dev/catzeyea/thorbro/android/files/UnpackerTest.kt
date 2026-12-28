@@ -143,6 +143,18 @@ class UnpackerTest {
     }
 
     @Test
+    fun `a RuntimeException while unpacking fails and is rolled back`() {
+        val archive = zip("Disc.zip", "a.bin" to "x", "sub/b.bin" to "y")
+        val target = tmp.newFolder("psx")
+        var calls = 0
+        // Throws on the second file, so a finished file and a half one have to go.
+        val result = Unpacker.extract(archive, target, freeSpace = plenty, progress = { if (++calls == 2) throw IllegalStateException("broken") })
+        assertEquals(Unpacker.Result.Failed("broken"), result)
+        assertEquals(0, target.list()!!.size)
+        assertTrue(archive.exists())
+    }
+
+    @Test
     fun `a zip entry with a wrong checksum fails and is rolled back`() {
         // Stored (uncompressed), so changing a byte breaks only the checksum, not the zip structure.
         val archive = File(tmp.root, "Disc.zip")
