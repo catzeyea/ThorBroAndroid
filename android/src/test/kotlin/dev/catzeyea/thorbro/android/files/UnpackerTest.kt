@@ -1,5 +1,7 @@
 package dev.catzeyea.thorbro.android.files
 
+import dev.catzeyea.thorbro.android.L10n
+import dev.catzeyea.thorbro.android.R
 import org.apache.commons.compress.archivers.sevenz.SevenZOutputFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -107,6 +109,25 @@ class UnpackerTest {
         val target = tmp.newFolder("gba")
         val result = Unpacker.extract(archive, target, freeSpace = { 1000L })
         assertTrue(result is Unpacker.Result.NoSpace)
+        assertEquals(0, target.list()!!.size)
+    }
+
+    @Test
+    fun `a file too big for FAT32 stops before anything is written`() {
+        val archive = File(tmp.root, "Big.zip")
+        ZipOutputStream(archive.outputStream()).use { out ->
+            val entry = ZipEntry("Big.iso")
+            out.putNextEntry(entry)
+            out.write(1)
+            out.closeEntry()
+            // Only the size in the central directory (written on close) is faked, no 4 GB needed.
+            entry.size = Transfer.FAT32_LIMIT + 1
+        }
+        assertEquals(Transfer.FAT32_LIMIT + 1, Unpacker.list(archive)!!.single().size)
+
+        val target = tmp.newFolder("ps2")
+        val result = Unpacker.extract(archive, target, freeSpace = plenty, fat32 = { true })
+        assertEquals(Unpacker.Result.Failed(L10n.s(R.string.tr_fat32)), result)
         assertEquals(0, target.list()!!.size)
     }
 

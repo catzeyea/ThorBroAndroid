@@ -2,6 +2,7 @@ package dev.catzeyea.thorbro.android.files
 
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
+import dev.catzeyea.thorbro.android.device.FileSystems
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -74,7 +75,8 @@ object Unpacker {
 
     /**
      * Unpacks [archive] into [targetDir] (see the object doc). [freeSpace] gives the free bytes of a
-     * folder (injectable for tests). [progress] gets the bytes unpacked so far.
+     * folder, [fat32] whether it is on a FAT32 card (both injectable for tests). [progress] gets the
+     * bytes unpacked so far.
      */
     fun extract(
         archive: File,
@@ -82,11 +84,14 @@ object Unpacker {
         cancelled: () -> Boolean = { false },
         freeSpace: (File) -> Long = { dir -> generateSequence(dir) { it.parentFile }.firstOrNull { it.exists() }?.usableSpace ?: 0L },
         progress: (Long) -> Unit = {},
+        fat32: (File) -> Boolean = { FileSystems.isFat32(it, FileSystems.readMounts()) },
     ): Result {
         val entries = list(archive) ?: return Result.Failed(L10n.s(R.string.un_cant_read, archive.name))
         val usable = entries.mapNotNull { e -> safeParts(e.path)?.let { e to it } }
         val files = usable.filter { !it.first.isDir }
         if (files.isEmpty()) return Result.Failed(L10n.s(R.string.un_no_files, archive.name))
+        // Before the space check, like Transfer.preflight: freeing space would not help here.
+        if (files.maxOf { it.first.size } > Transfer.FAT32_LIMIT && fat32(targetDir)) return Result.Failed(L10n.s(R.string.tr_fat32))
         val total = files.sumOf { it.first.size }
         val free = freeSpace(targetDir)
         if (total + SPACE_MARGIN > free) return Result.NoSpace(total + SPACE_MARGIN, free)
