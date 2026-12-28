@@ -46,6 +46,7 @@ import dev.catzeyea.thorbro.android.ui.HealthController
 import dev.catzeyea.thorbro.android.ui.ImportMessage
 import dev.catzeyea.thorbro.android.ui.SavesController
 import dev.catzeyea.thorbro.android.ui.ThorBroController
+import dev.catzeyea.thorbro.android.ui.UpdateController
 import dev.catzeyea.thorbro.android.ui.ScanState
 import dev.catzeyea.thorbro.android.ui.StreamModel
 import dev.catzeyea.thorbro.android.ui.StreamOverview
@@ -146,6 +147,7 @@ class MainActivity : ComponentActivity() {
             gameFolders = GameFoldersController(applicationContext, lifecycleScope, ::showNotice),
             settings = settings,
             setupBackup = SetupBackupController(applicationContext, lifecycleScope, ::showNotice) { readAppVersion() },
+            update = UpdateController.get(applicationContext),
         )
 
         // First start: the setup assistant opens once (issue #49).

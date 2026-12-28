@@ -119,6 +119,7 @@ class Controllers(
     val gameFolders: GameFoldersController,
     val settings: AppSettings,
     val setupBackup: SetupBackupController,
+    val update: UpdateController,
 )
 
 private const val NOTICE_MILLIS = 4_000L
@@ -150,7 +151,7 @@ fun ThorBroApp(
         derivedStateOf {
             val paste = controllers.files.paste
             paste is PasteState.Working || paste is PasteState.Undoing || controllers.saves.busy ||
-                controllers.thorbro.receive.transferring
+                controllers.thorbro.receive.transferring || controllers.update.downloading
         }
     }
     KeepScreenOn(longRunning)
@@ -260,7 +261,7 @@ fun ThorBroApp(
                                         AppTab.Files -> FilesScreen(state, controllers.files, contentEntry, actions, motion)
                                         AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
                                         AppTab.Stream -> StreamScreen(state, contentEntry, actions)
-                                        AppTab.ThorBro -> ThorBroScreen(state, controllers.thorbro, contentEntry, actions)
+                                        AppTab.ThorBro -> ThorBroScreen(state, controllers.thorbro, controllers.update, contentEntry, actions)
                                         AppTab.Settings -> SettingsScreen(controllers.settings, controllers.files, contentEntry, actions)
                                     }
                                 }

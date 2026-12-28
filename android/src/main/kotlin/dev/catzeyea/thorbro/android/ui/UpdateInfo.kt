@@ -5,19 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import dev.catzeyea.thorbro.android.update.AppUpdateInfo
-import dev.catzeyea.thorbro.android.update.UpdateCheck
 import dev.catzeyea.thorbro.android.update.UpdateChannel
-import dev.catzeyea.thorbro.android.update.UpdateInstaller
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.font.FontWeight
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
@@ -35,74 +23,36 @@ import dev.catzeyea.thorbro.android.ui.theme.du
  * installed app (same signing key). "Latest release" still opens the release page.
  */
 @Composable
-fun UpdateInfo(appVersion: String, onOpenUrl: (String) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var channel by remember { mutableStateOf(UpdateInstaller.channel(context)) }
-    var found by remember { mutableStateOf<AppUpdateInfo?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-
-    fun pick(next: UpdateChannel) {
-        channel = next
-        UpdateInstaller.setChannel(context, next)
-        found = null
-        message = null
-    }
-
+fun UpdateInfo(appVersion: String, controller: UpdateController, onOpenUrl: (String) -> Unit) {
+    val channel = controller.channel
     Column(verticalArrangement = Arrangement.spacedBy(10.du)) {
         Text(L10n.s(R.string.upd_installed, appVersion.ifBlank { L10n.s(R.string.upd_unknown) }), style = ThorType.style(16, FontWeight.SemiBold))
         Text(UPDATE_TEXT, style = ThorType.body())
         Row(horizontalArrangement = Arrangement.spacedBy(8.du)) {
-            ThorButton(L10n.s(if (channel == UpdateChannel.RELEASE) R.string.upd_channel_release_on else R.string.upd_channel_release), { pick(UpdateChannel.RELEASE) }, kind = ButtonKind.Small, fontSize = 14)
-            ThorButton(L10n.s(if (channel == UpdateChannel.NIGHTLY) R.string.upd_channel_nightly_on else R.string.upd_channel_nightly), { pick(UpdateChannel.NIGHTLY) }, kind = ButtonKind.Small, fontSize = 14)
+            ThorButton(L10n.s(if (channel == UpdateChannel.RELEASE) R.string.upd_channel_release_on else R.string.upd_channel_release), { controller.pick(UpdateChannel.RELEASE) }, kind = ButtonKind.Small, fontSize = 14, enabled = !controller.downloading)
+            ThorButton(L10n.s(if (channel == UpdateChannel.NIGHTLY) R.string.upd_channel_nightly_on else R.string.upd_channel_nightly), { controller.pick(UpdateChannel.NIGHTLY) }, kind = ButtonKind.Small, fontSize = 14, enabled = !controller.downloading)
         }
         if (channel == UpdateChannel.NIGHTLY) Text(L10n.s(R.string.upd_nightly_hint), style = ThorType.body())
-        val update = found
+        val update = controller.found
         if (update == null) {
             ThorButton(
-                L10n.s(if (busy) R.string.upd_checking else R.string.upd_check),
-                {
-                    busy = true
-                    message = null
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) { UpdateInstaller.check(appVersion, channel) }
-                        busy = false
-                        when (result) {
-                            is UpdateCheck.Available -> found = result.update
-                            UpdateCheck.UpToDate -> message = L10n.s(R.string.upd_up_to_date)
-                            is UpdateCheck.Failed -> message = L10n.s(R.string.upd_failed, result.reason)
-                        }
-                    }
-                },
+                L10n.s(if (controller.checking) R.string.upd_checking else R.string.upd_check),
+                { controller.check(appVersion) },
                 kind = ButtonKind.Small,
                 fontSize = 14,
-                enabled = !busy,
+                enabled = !controller.checking,
             )
         } else {
             Text(L10n.s(R.string.upd_available, update.latest), style = ThorType.style(16, FontWeight.SemiBold))
             ThorButton(
-                L10n.s(if (busy) R.string.upd_downloading else R.string.upd_now),
-                {
-                    busy = true
-                    message = null
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) { runCatching { UpdateInstaller.download(context, update) } }
-                        busy = false
-                        val apk = result.getOrNull()
-                        message = when {
-                            apk == null -> L10n.s(R.string.upd_failed, result.exceptionOrNull()?.message ?: "?")
-                            UpdateInstaller.install(context, apk) -> L10n.s(R.string.upd_confirm)
-                            else -> L10n.s(R.string.upd_allow)
-                        }
-                    }
-                },
+                L10n.s(if (controller.downloading) R.string.upd_downloading else R.string.upd_now),
+                controller::download,
                 kind = ButtonKind.Small,
                 fontSize = 14,
-                enabled = !busy,
+                enabled = !controller.downloading,
             )
         }
-        message?.let { Text(it, style = ThorType.body()) }
+        controller.message?.let { Text(it, style = ThorType.body()) }
         ThorButton(L10n.s(R.string.upd_latest), { onOpenUrl(KnownApps.THORBRO_RELEASES) }, kind = ButtonKind.Small, fontSize = 14)
     }
 }

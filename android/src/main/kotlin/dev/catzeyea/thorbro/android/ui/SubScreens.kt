@@ -54,7 +54,7 @@ fun SubScreenContent(subScreen: SubScreen, state: AppUiState, entry: FocusReques
         }
         SubScreen.About -> {
             OnControllerKeys { false }
-            AboutScreen(state, entry, actions)
+            AboutScreen(state, controllers.update, entry, actions)
         }
         SubScreen.Scan -> ScanScreen(controllers.files, entry, actions)
         is SubScreen.SaveGame -> SaveGameScreen(subScreen.saveKey, controllers.saves, entry, actions)

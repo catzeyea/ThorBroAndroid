@@ -41,7 +41,7 @@ import java.util.Date
  * Text-only cards are focusable so the D-pad can scroll through the whole tab.
  */
 @Composable
-fun AboutScreen(state: AppUiState, entry: FocusRequester, actions: AppActions) {
+fun AboutScreen(state: AppUiState, update: UpdateController, entry: FocusRequester, actions: AppActions) {
     Row(
         Modifier
             .fillMaxSize()
@@ -57,7 +57,7 @@ fun AboutScreen(state: AppUiState, entry: FocusRequester, actions: AppActions) {
                 )
             }
             AboutCard(L10n.s(R.string.about_updates), ThorShapes.SetupCards[2]) {
-                UpdateInfo(state.appVersion, actions.onOpenUrl)
+                UpdateInfo(state.appVersion, update, actions.onOpenUrl)
             }
             AboutCard(L10n.s(R.string.about_apps), ThorShapes.SetupCards[1]) {
                 AppStatus(

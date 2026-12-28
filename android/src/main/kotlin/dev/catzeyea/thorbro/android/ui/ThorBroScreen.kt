@@ -53,7 +53,7 @@ import java.util.Date
 private const val GUIDE_URL = "https://github.com/catzeyea/ThorBroAndroid/blob/main/docs/GUIDE.md"
 
 @Composable
-fun ThorBroScreen(state: AppUiState, controller: ThorBroController, entry: FocusRequester, actions: AppActions) {
+fun ThorBroScreen(state: AppUiState, controller: ThorBroController, update: UpdateController, entry: FocusRequester, actions: AppActions) {
     LaunchedEffect(Unit) { controller.refresh() }
     OnControllerKeys { button ->
         if (button == ControllerButton.B && controller.confirmUndo) {
@@ -97,7 +97,7 @@ fun ThorBroScreen(state: AppUiState, controller: ThorBroController, entry: Focus
                 ThorButton(L10n.s(R.string.tb_setup_backup_button), { actions.onOpenSubScreen(dev.catzeyea.thorbro.android.ui.navigation.SubScreen.SetupBackup) }, kind = ButtonKind.Small, fontSize = 14)
             }
             Card(L10n.s(R.string.tb_updates), ThorShapes.SetupCards[0], modifier = Modifier.entrance(3)) {
-                UpdateInfo(state.appVersion, actions.onOpenUrl)
+                UpdateInfo(state.appVersion, update, actions.onOpenUrl)
             }
             Card(L10n.s(R.string.tb_receive), ThorShapes.SetupCards[2], modifier = Modifier.entrance(4)) {
                 ReceiveCard(controller.receive)
