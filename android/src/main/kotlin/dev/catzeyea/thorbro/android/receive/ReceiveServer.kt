@@ -35,6 +35,8 @@ class ReceiveServer(
     private val isLocal: (InetAddress) -> Boolean = ::isLocalAddress,
     /** True when the first upload or download starts, false when the last one ends; silent after [stop]. Called from pool threads. */
     private val onTransfer: (active: Boolean) -> Unit = {},
+    /** An upload broke off or could not be written; nothing was saved. Silent after [stop]. Called from pool threads. */
+    private val onFailed: (name: String, noSpace: Boolean) -> Unit = { _, _ -> },
 ) {
     companion object {
         const val API = 2
@@ -47,6 +49,10 @@ class ReceiveServer(
             address.isLoopbackAddress || address.isSiteLocalAddress || address.isLinkLocalAddress ||
                 // IPv6 unique local addresses (fc00::/7)
                 (address.address.size == 16 && (address.address[0].toInt() and 0xFE) == 0xFC)
+
+        /** Whether writing failed because the storage is full. */
+        fun isNoSpace(e: IOException): Boolean =
+            e.message.orEmpty().let { "ENOSPC" in it || "No space left" in it }
 
         /** A file name without folders or tricks; null when nothing usable is left. */
         fun cleanName(raw: String): String? {
@@ -189,19 +195,21 @@ class ReceiveServer(
     private fun save(input: InputStream, out: OutputStream, folder: File, finalName: String, length: Long) {
         val part = File(folder, finalName + PART_SUFFIX)
         var written = 0L
+        var read = 0L
         try {
             BufferedOutputStream(part.outputStream()).use { file ->
                 val buffer = ByteArray(64 * 1024)
                 while (written < length) {
                     val n = input.read(buffer, 0, minOf(buffer.size.toLong(), length - written).toInt())
                     if (n < 0) throw IOException("The connection ended after $written of $length bytes")
+                    read += n
                     file.write(buffer, 0, n)
                     written += n
                 }
             }
         } catch (e: IOException) {
             part.delete()
-            throw e
+            return broken(e, finalName, input, out, length - read)
         }
         val target = File(folder, finalName)
         if (target.exists() || !part.renameTo(target)) {
@@ -210,6 +218,27 @@ class ReceiveServer(
         }
         onReceived(finalName, written)
         respond(out, 201, """{"saved":${json(finalName)},"bytes":$written}""")
+    }
+
+    /**
+     * Reports a failed upload of [name]. On full storage the PC is told with 507; any other [e] is
+     * thrown on to [handle]. [unread] is what is left of the request body.
+     */
+    private fun broken(e: IOException, name: String, input: InputStream, out: OutputStream, unread: Long) {
+        val noSpace = isNoSpace(e)
+        synchronized(transfers) { if (running) onFailed(name, noSpace) }
+        if (!noSpace) throw e
+        runCatching {
+            respond(out, 507, "Not enough space")
+            // closing with unread data resets the connection, and the PC would never see the answer
+            val buffer = ByteArray(64 * 1024)
+            var left = unread
+            while (left > 0 && running) {
+                val n = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                if (n < 0) break
+                left -= n
+            }
+        }
     }
 
     private fun listBackups(root: File, out: OutputStream) {
@@ -237,28 +266,33 @@ class ReceiveServer(
         val length = request.headers["content-length"]?.toLongOrNull()?.takeIf { it >= 0 } ?: return respond(out, 411, "Content-Length required")
         root.mkdirs()
         if (root.usableSpace < length * 2) return respond(out, 507, "Not enough space")
-        val temp = File.createTempFile("thorbro-import", ".zip", root)
-        try {
-            var left = length
-            temp.outputStream().buffered().use { file ->
+        var left = length
+        var temp: File? = null
+        val result = try {
+            val zip = File.createTempFile("thorbro-import", ".zip", root).also { temp = it }
+            zip.outputStream().buffered().use { file ->
                 val buffer = ByteArray(64 * 1024)
                 while (left > 0) {
                     val n = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
                     if (n < 0) throw IOException("The connection ended early")
-                    file.write(buffer, 0, n)
                     left -= n
+                    file.write(buffer, 0, n)
                 }
             }
-            when (val result = BackupSync.import(root, request.query["id"], temp)) {
-                is BackupSync.Import.Added -> {
-                    onReceived("backup ${result.id}", length)
-                    respond(out, 201, """{"saved":${json(result.id)},"bytes":$length}""")
-                }
-                BackupSync.Import.AlreadyThere -> respond(out, 409, "This backup is already on the Thor")
-                is BackupSync.Import.Rejected -> respond(out, 400, result.why)
-            }
+            BackupSync.import(root, request.query["id"], zip)
+        } catch (e: IOException) {
+            temp?.delete() // frees the space before the rest of the body is read
+            return broken(e, "backup ${request.query["id"]}", input, out, left)
         } finally {
-            temp.delete()
+            temp?.delete()
+        }
+        when (result) {
+            is BackupSync.Import.Added -> {
+                onReceived("backup ${result.id}", length)
+                respond(out, 201, """{"saved":${json(result.id)},"bytes":$length}""")
+            }
+            BackupSync.Import.AlreadyThere -> respond(out, 409, "This backup is already on the Thor")
+            is BackupSync.Import.Rejected -> respond(out, 400, result.why)
         }
     }
 

@@ -10,6 +10,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.Socket
 import java.net.URL
@@ -29,10 +30,12 @@ class ReceiveServerTest {
 
     private val transfers = LinkedBlockingQueue<Boolean>()
 
+    private val failed = LinkedBlockingQueue<Pair<String, Boolean>>()
+
     @Before
     fun start() {
         dest = tmp.newFolder("in")
-        server = ReceiveServer(dest, "123456", "0.2.0", onReceived = { n, _ -> received += n }, onTransfer = { transfers.add(it) })
+        server = ReceiveServer(dest, "123456", "0.2.0", onReceived = { n, _ -> received += n }, onTransfer = { transfers.add(it) }, onFailed = { n, full -> failed.add(n to full) })
         port = server.start()
     }
 
@@ -160,6 +163,25 @@ class ReceiveServerTest {
             assertEquals(true, nextTransfer())
         }
         assertEquals(false, nextTransfer())
+    }
+
+    @Test
+    fun `an upload that ends early is reported as failed and leaves nothing`() {
+        Socket("127.0.0.1", port).use {
+            halfUpload(it)
+            assertEquals(true, nextTransfer())
+        }
+        assertEquals("a.txt" to false, failed.poll(5, TimeUnit.SECONDS))
+        assertEquals(false, nextTransfer())
+        assertTrue(dest.listFiles().orEmpty().isEmpty())
+        assertTrue(received.isEmpty())
+    }
+
+    @Test
+    fun `a full storage is told apart from other write errors`() {
+        assertTrue(ReceiveServer.isNoSpace(IOException("write failed: ENOSPC (No space left on device)")))
+        assertTrue(ReceiveServer.isNoSpace(IOException("No space left on device")))
+        assertFalse(ReceiveServer.isNoSpace(IOException("Connection reset")))
     }
 
     @Test
