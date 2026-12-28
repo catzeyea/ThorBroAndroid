@@ -785,6 +785,7 @@
     <string name="mood_battery">Der Akku ist bei %1$s %%. Steck mich bald ein.</string>
     <string name="mood_full_sd">Der interne Speicher ist zu %1$s %% voll. Ein paar Spiele auf die SD-Karte schieben?</string>
     <string name="mood_full">Der interne Speicher ist zu %1$s %% voll. Ein paar Spiele ausmisten?</string>
+    <string name="mood_full_sd_card">Die SD-Karte ist zu %1$s %% voll. Ein paar Spiele ausmisten?</string>
     <string name="mood_charging">lade gerade</string>
     <string name="mood_plenty_battery">genug Akku</string>
     <string name="mood_plenty_room">viel Platz</string>

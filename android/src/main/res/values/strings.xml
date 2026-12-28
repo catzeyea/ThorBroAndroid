@@ -786,6 +786,7 @@
     <string name="mood_battery">Battery is at %1$s %%. Plug me in soon.</string>
     <string name="mood_full_sd">Internal storage is %1$s %% full. Move some games to the SD card?</string>
     <string name="mood_full">Internal storage is %1$s %% full. Clean out some games?</string>
+    <string name="mood_full_sd_card">The SD card is %1$s %% full. Clean out some games?</string>
     <string name="mood_charging">charging up</string>
     <string name="mood_plenty_battery">plenty of battery</string>
     <string name="mood_plenty_room">plenty of room</string>
