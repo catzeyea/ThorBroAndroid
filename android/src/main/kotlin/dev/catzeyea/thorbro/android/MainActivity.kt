@@ -1,6 +1,7 @@
 package dev.catzeyea.thorbro.android
 
 import android.annotation.SuppressLint
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Intent
@@ -198,6 +199,8 @@ class MainActivity : ComponentActivity() {
         super.onWindowFocusChanged(hasFocus)
         // Focus, not just "resumed": with a game on the other screen, ThorBro stays resumed.
         ControllerRemapService.thorBroFocused = hasFocus
+        // Android's settings on the other screen leave ThorBro resumed: only the focus comes back.
+        if (hasFocus) refreshNotificationsEnabled()
         // The key-up of a held D-pad can get lost when another window takes focus.
         if (!hasFocus) dpadRepeat.stop()
     }
@@ -239,6 +242,7 @@ class MainActivity : ComponentActivity() {
             // A home screen shortcut may have started a game meanwhile (GameShortcutActivity).
             lastPcGame = controllers.settings.lastPcGame,
         )
+        refreshNotificationsEnabled()
         controllers.files.refreshPlaces()
         // Back in the app: a download may have finished while the Files tab was open (issue #106).
         if (selectedTab == AppTab.Files) controllers.files.refreshIfChanged()
@@ -302,6 +306,22 @@ class MainActivity : ComponentActivity() {
         if (!Environment.isExternalStorageManager()) {
             showNotice(L10n.s(R.string.main_check_needs_access), true)
         }
+    }
+
+    /** The answer to the notification permission dialog; a refusal is explained, or nothing would ever show up. */
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_NOTIFICATIONS) return
+        refreshNotificationsEnabled()
+        // Empty = the request was interrupted, not refused.
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_DENIED) {
+            showNotice(L10n.s(R.string.main_notifications_denied), isError = true)
+        }
+    }
+
+    private fun refreshNotificationsEnabled() {
+        val enabled = getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+        uiState = uiState.copy(notificationsEnabled = enabled)
     }
 
     /** Closes the top sub-screen. While files are being moved, the scan screen stays (B stops instead). */

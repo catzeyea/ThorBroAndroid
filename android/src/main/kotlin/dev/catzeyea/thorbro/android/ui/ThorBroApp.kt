@@ -79,6 +79,8 @@ data class AppUiState(
     val pcConnected: Boolean? = null,
     /** "All files access" granted (Settings). */
     val allFilesAccess: Boolean = false,
+    /** Android lets ThorBro show notifications. */
+    val notificationsEnabled: Boolean = true,
 ) {
     val subScreen: SubScreen? get() = subScreens.lastOrNull()
 }
@@ -261,7 +263,7 @@ fun ThorBroApp(
                                         AppTab.Saves -> SavesScreen(state, controllers.saves, contentEntry, actions)
                                         AppTab.Stream -> StreamScreen(state, contentEntry, actions)
                                         AppTab.ThorBro -> ThorBroScreen(state, controllers.thorbro, contentEntry, actions)
-                                        AppTab.Settings -> SettingsScreen(controllers.settings, controllers.files, contentEntry, actions)
+                                        AppTab.Settings -> SettingsScreen(controllers.settings, controllers.files, contentEntry, actions, state.notificationsEnabled)
                                     }
                                 }
                             }

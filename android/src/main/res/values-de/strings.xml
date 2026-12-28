@@ -82,6 +82,7 @@
     <string name="settings_active">aktiv</string>
     <string name="settings_on">an</string>
     <string name="settings_off">aus</string>
+    <string name="settings_blocked">blockiert</string>
     <string name="settings_picker_intro">Wenn eine andere App ThorBro nach einer Spieldatei fragt, öffnet ThorBro im hier eingestellten Ordner, je Konsole und Dateiart. Eden und Eden Duo nutzen stattdessen Androids eigene Auswahl: Wähl dort ThorBro · Spielebibliothek.</string>
     <string name="settings_notify_body">Einmal pro Stunde schaut ThorBro auf die Dateinamen in deinem Standard-Scanordner (Download, wenn du nichts geändert hast). Sind neue Spiele da, zeigt es eine Benachrichtigung, die die Scan-Vorschau öffnet. Von selbst wird nichts verschoben. Braucht den Zugriff auf alle Dateien und die Erlaubnis für Benachrichtigungen.</string>
     <string name="settings_start_card">Start-Karte: %1$s</string>
@@ -832,6 +833,7 @@
     <string name="set_off">Aus</string>
 
     <!-- MainActivity.kt -->
+    <string name="main_notifications_denied">Benachrichtigungen sind blockiert. Erlaube sie in den Android-Einstellungen → Apps → ThorBro → Benachrichtigungen.</string>
     <string name="main_check_needs_access">Die Prüfung braucht „Zugriff auf alle Dateien“ (Menü → Zugriff auf alle Dateien erlauben), bevor sie nachsehen kann.</string>
     <string name="main_profile_rejected">Profil abgelehnt: %1$s Das vorherige Profil bleibt.</string>
     <string name="main_profile_received">Profil empfangen: %1$s Spiele von %2$s.</string>
