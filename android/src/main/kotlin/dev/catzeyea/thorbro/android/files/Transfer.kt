@@ -178,10 +178,13 @@ class Transfer(
         const val RESERVE = 64L * 1000 * 1000
         const val FAT32_LIMIT = 4L * 1024 * 1024 * 1024 - 1
 
-        /** Why the batch can't start (not enough room, file too big for FAT32), or null. */
+        /**
+         * Why the batch can't start (not enough room, file too big for FAT32), or null. A batch that
+         * writes nothing ([bytes] = 0, e.g. a cut on the same storage) needs no room, even on a full card.
+         */
         fun preflight(bytes: Long, free: Long, largest: Long, fat32: Boolean): String? = when {
             fat32 && largest > FAT32_LIMIT -> L10n.s(R.string.tr_fat32)
-            bytes + RESERVE > free -> L10n.s(R.string.tr_needs_space, FileNames.human(bytes), FileNames.human((free - RESERVE).coerceAtLeast(0)))
+            bytes > 0 && bytes + RESERVE > free -> L10n.s(R.string.tr_needs_space, FileNames.human(bytes), FileNames.human((free - RESERVE).coerceAtLeast(0)))
             else -> null
         }
 
