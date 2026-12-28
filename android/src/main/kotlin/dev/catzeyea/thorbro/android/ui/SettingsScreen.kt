@@ -49,7 +49,7 @@ import dev.catzeyea.thorbro.android.ui.theme.hex
  * the picker asks first (it never blocks anything).
  */
 @Composable
-fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRequester, actions: AppActions) {
+fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRequester, actions: AppActions, notificationsEnabled: Boolean) {
     val folders = settings.pickFolders
     val context = LocalContext.current
     // Which emulators are installed: read when the tab is shown, not polled.
@@ -179,7 +179,11 @@ fun SettingsScreen(settings: AppSettings, files: FilesController, entry: FocusRe
             ListRow(
                 L10n.s(R.string.settings_notify_downloads),
                 onActivate = { actions.onSetWatchDownloads(!settings.watchDownloads) },
-                trailing = if (settings.watchDownloads) L10n.s(R.string.settings_on) else L10n.s(R.string.settings_off),
+                trailing = when {
+                    !settings.watchDownloads -> L10n.s(R.string.settings_off)
+                    !notificationsEnabled -> L10n.s(R.string.settings_blocked)
+                    else -> L10n.s(R.string.settings_on)
+                },
                 selected = settings.watchDownloads,
                 titleSize = 18,
             )
