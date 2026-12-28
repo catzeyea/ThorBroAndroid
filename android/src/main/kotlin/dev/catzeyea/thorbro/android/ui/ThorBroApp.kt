@@ -67,6 +67,8 @@ data class AppUiState(
     val storedProfile: StoredProfile?,
     val importMessage: ImportMessage?,
     val appVersion: String,
+    /** The PC game started last (see AppSettings.lastPcGame). */
+    val lastPcGame: String? = null,
     /** Screens on top of the tabs, last = shown. */
     val subScreens: List<SubScreen> = emptyList(),
     /** Short message in the hint bar; disappears after a few seconds. */

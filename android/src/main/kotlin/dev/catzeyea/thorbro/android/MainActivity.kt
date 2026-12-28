@@ -133,6 +133,7 @@ class MainActivity : ComponentActivity() {
         selectedTab = AppTab.fromName(savedInstanceState?.getString(STATE_TAB))
 
         val settings = AppSettings(applicationContext)
+        uiState = uiState.copy(lastPcGame = settings.lastPcGame)
         controllers = Controllers(
             health = HealthController(applicationContext),
             files = FilesController(applicationContext, lifecycleScope, ::showNotice) {
@@ -363,7 +364,11 @@ class MainActivity : ComponentActivity() {
     private fun launchGame(gameName: String) {
         val pc = uiState.storedProfile?.profile?.pc ?: return
         when (val outcome = MoonlightLauncher.launch(this, pc, gameName)) {
-            LaunchOutcome.Started -> Unit // Moonlight takes over the screen from here.
+            // Moonlight takes over the screen from here; back in the app, this game is listed first.
+            LaunchOutcome.Started -> {
+                controllers.settings.lastPcGame = gameName
+                uiState = uiState.copy(lastPcGame = gameName)
+            }
             is LaunchOutcome.Failed -> openSubScreen(SubScreen.LaunchError(outcome.message))
         }
     }

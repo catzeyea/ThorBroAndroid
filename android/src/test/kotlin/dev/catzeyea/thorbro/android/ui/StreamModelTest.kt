@@ -50,6 +50,21 @@ class StreamModelTest {
     }
 
     @Test
+    fun `the game started last comes first, the others keep their order`() {
+        val games = listOf("Hollow Knight", "Desktop", "Celeste", "Hades")
+        assertEquals(
+            GamesContent.Games("Gaming PC", listOf("Celeste", "Hollow Knight", "Desktop", "Hades")),
+            StreamModel.games(stored(games), lastGame = "Celeste"),
+        )
+    }
+
+    @Test
+    fun `a last game that is no longer in the profile changes nothing`() {
+        val games = listOf("Hollow Knight", "Desktop", "Celeste")
+        assertEquals(GamesContent.Games("Gaming PC", games), StreamModel.games(stored(games), lastGame = "Hades"))
+    }
+
+    @Test
     fun `stream overview shows PC name, addresses and game count`() {
         val overview = StreamModel.overview(stored(listOf("Desktop", "Celeste"))) as StreamOverview.Ready
         assertEquals("Gaming PC", overview.pcName)
