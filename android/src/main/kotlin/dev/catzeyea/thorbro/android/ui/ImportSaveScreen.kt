@@ -37,8 +37,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * "Import save from archive or folder" (issue #70): lists the archives (.zip, .7z) and folders in
- * Downloads, newest first. A takes one and adds it as a backup of this game ([SaveImport]); the live
+ * "Import save from file, archive or folder" (issue #70): lists the archives (.zip, .7z) and folders in
+ * Downloads, for a save file or memory card also the files of its type, newest first. A takes one and adds it as a backup of this game ([SaveImport]); the live
  * save stays as it is, and the normal Restore puts the backup in (after backing up the current save).
  * "Other folder" opens a folder browser. Only reads until A is pressed.
  */
@@ -54,7 +54,8 @@ fun ImportSaveScreen(saveKey: String, saves: SavesController, entry: FocusReques
         return
     }
     val download = remember { File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS) }
-    val candidates by produceState<List<File>?>(null) { value = withContext(Dispatchers.IO) { SaveImport.candidates(download) } }
+    val candidates by produceState<List<File>?>(null) { value = withContext(Dispatchers.IO) { SaveImport.candidates(download, save) } }
+    val isFile = remember(save.path) { save.path.isFile }
     val isCard = save.emulator.noun == SaveNoun.Card
     Column(Modifier.fillMaxSize().padding(bottom = 6.du), verticalArrangement = Arrangement.spacedBy(18.du)) {
         Column(
@@ -85,7 +86,7 @@ fun ImportSaveScreen(saveKey: String, saves: SavesController, entry: FocusReques
                 val list = candidates
                 when {
                     list == null -> Text(L10n.s(R.string.sb_reading), style = ThorType.body(), modifier = Modifier.padding(10.du))
-                    list.isEmpty() -> Text(L10n.s(R.string.imp_nothing), style = ThorType.body(), modifier = Modifier.padding(10.du))
+                    list.isEmpty() -> Text(L10n.s(if (isFile) R.string.imp_nothing_file else R.string.imp_nothing),style = ThorType.body(), modifier = Modifier.padding(10.du))
                 }
                 list.orEmpty().forEachIndexed { index, file ->
                     ListRow(

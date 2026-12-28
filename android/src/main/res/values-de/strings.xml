@@ -493,7 +493,7 @@
     <string name="saves_back_up_n">Sichern (%1$s)</string>
     <string name="saves_gone">Dieser Spielstand ist weg.</string>
     <string name="saves_back_up_now">Jetzt sichern</string>
-    <string name="saves_import">Aus Archiv oder Ordner importieren</string>
+    <string name="saves_import">Aus Datei, Archiv oder Ordner importieren</string>
     <string name="saves_no_backup_press_a">Noch keine Sicherung. Drück A für die erste.</string>
     <string name="saves_no_backup">Noch keine Sicherung.</string>
     <string name="saves_stored_in">Liegt in ThorBro/SaveBackups/%1$s</string>
@@ -852,6 +852,7 @@
     <string name="imp_other_folder">Anderer Ordner …</string>
     <string name="imp_in_downloads">in Downloads · neueste zuerst</string>
     <string name="imp_nothing">Keine .zip, .7z und kein Ordner in Downloads. Nimm „Anderer Ordner“.</string>
+    <string name="imp_nothing_file">Keine passende Speicherdatei, keine .zip, .7z und kein Ordner in Downloads. Nimm „Anderer Ordner“.</string>
     <string name="imp_folder">Ordner</string>
     <string name="imp_open_folder_for">Öffne den Ordner mit dem Spielstand für %1$s</string>
     <string name="imp_open_hint">Öffne den Ordner mit den Spielstand-Dateien und drück X.</string>
@@ -890,7 +891,7 @@
     <!-- SaveImport.kt -->
     <string name="imp_no_space">Nicht genug Platz, um %1$s zu entpacken</string>
     <string name="imp_stopped">Gestoppt</string>
-    <string name="imp_not_archive">%1$s ist keine .zip, .7z und kein Ordner</string>
+    <string name="imp_not_archive">%1$s ist keine passende Speicherdatei, keine .zip, .7z und kein Ordner</string>
     <string name="imp_no_files">%1$s enthält keine Dateien</string>
     <string name="imp_failed">%1$s ließ sich nicht importieren</string>
     <string name="imp_wrong_files">%1$s ist eine %2$s-Datei, aber %3$s hat %4$s (%5$s davon passen)</string>

@@ -89,6 +89,26 @@ class SaveImportTest {
     }
 
     @Test
+    fun `a loose file of the same type is taken as it is and stays`() {
+        val save = fileSave()
+        val loose = File(tmp.newFolder("Download"), "My Game.SAV").apply { writeText("loose") }
+        val result = SaveImport.import(loose, save, backups, work, time = 5_000) as SaveImport.Result.Added
+        assertEquals("loose", File(result.backup, "save/Game (Europe).sav").readText())
+        assertEquals("loose", loose.readText())
+        assertEquals("live", save.path.readText())
+    }
+
+    @Test
+    fun `a loose file of another type or for a save folder is rejected`() {
+        val dl = tmp.newFolder("Download")
+        val other = File(dl, "card.ps2").apply { writeText("x") }
+        val loose = File(dl, "slot0.dat").apply { writeText("x") }
+        assertTrue(SaveImport.import(other, fileSave(), backups, work, time = 5_000) is SaveImport.Result.Rejected)
+        assertTrue(SaveImport.import(loose, folderSave(), backups, work, time = 5_000) is SaveImport.Result.Rejected)
+        assertTrue(backups.backupIndex().isEmpty())
+    }
+
+    @Test
     fun `wrong content is rejected and nothing is added`() {
         val save = fileSave()
         val two = zip("two.zip", "a.sav" to "1", "b.sav" to "2")
@@ -118,6 +138,28 @@ class SaveImportCandidatesTest {
         File(dl, "notes.txt").writeText("x")
         File(dl, "game.rar").writeText("x")
         File(dl, ".hidden.zip").writeText("x")
-        assertEquals(listOf(seven, folder, old), SaveImport.candidates(dl))
+        assertEquals(listOf(seven, folder, old), SaveImport.candidates(dl, save(folderSave = true)))
+    }
+
+    @Test
+    fun `a save file also offers loose files with its extension in any case`() {
+        val dl = tmp.newFolder("Download")
+        val lower = File(dl, "a.sav").apply { writeText("x"); setLastModified(1_000_000) }
+        val upper = File(dl, "B.SAV").apply { writeText("x"); setLastModified(3_000_000) }
+        File(dl, "card.ps2").writeText("x")
+        File(dl, "a.sav.txt").writeText("x")
+        File(dl, "sav").writeText("x")
+        File(dl, ".hidden.sav").writeText("x")
+        assertEquals(listOf(upper, lower), SaveImport.candidates(dl, save(folderSave = false)))
+    }
+
+    /** A save that is a folder, or one `.sav` file, outside of Download. */
+    private fun save(folderSave: Boolean): SaveEntry {
+        val path = if (folderSave) tmp.newFolder("live") else tmp.newFile("Game.sav")
+        val emulator = EmulatorSpec(
+            "test.import.emulator", "Import emulator", "switch",
+            RootRule.AppData("files"), UnitRule.FolderPerId(IdRule.SwitchTitleId), NameRule.SwitchTitleIdInRomName,
+        )
+        return SaveEntry("Game", "Game", emulator, path, emptyList())
     }
 }

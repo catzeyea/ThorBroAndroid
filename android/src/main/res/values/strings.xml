@@ -494,7 +494,7 @@
     <string name="saves_back_up_n">Back up (%1$s)</string>
     <string name="saves_gone">This save is gone.</string>
     <string name="saves_back_up_now">Back up now</string>
-    <string name="saves_import">Import save from archive or folder</string>
+    <string name="saves_import">Import save from file, archive or folder</string>
     <string name="saves_no_backup_press_a">No backup yet. Press A to make the first one.</string>
     <string name="saves_no_backup">No backup yet.</string>
     <string name="saves_stored_in">Stored in ThorBro/SaveBackups/%1$s</string>
@@ -853,6 +853,7 @@
     <string name="imp_other_folder">Other folder …</string>
     <string name="imp_in_downloads">in Downloads · newest first</string>
     <string name="imp_nothing">No .zip, .7z or folder in Downloads. Use \"Other folder\".</string>
+    <string name="imp_nothing_file">No matching save file, .zip, .7z or folder in Downloads. Use \"Other folder\".</string>
     <string name="imp_folder">folder</string>
     <string name="imp_open_folder_for">Open the folder with the save for %1$s</string>
     <string name="imp_open_hint">Open the folder that holds the save files and press X.</string>
@@ -891,7 +892,7 @@
     <!-- SaveImport.kt -->
     <string name="imp_no_space">Not enough space to unpack %1$s</string>
     <string name="imp_stopped">Stopped</string>
-    <string name="imp_not_archive">%1$s is not a .zip, .7z or folder</string>
+    <string name="imp_not_archive">%1$s is not a .zip, .7z, folder or matching save file</string>
     <string name="imp_no_files">%1$s has no files</string>
     <string name="imp_failed">Could not import %1$s</string>
     <string name="imp_wrong_files">%1$s is one %2$s file, but %3$s has %4$s (%5$s of that type)</string>
