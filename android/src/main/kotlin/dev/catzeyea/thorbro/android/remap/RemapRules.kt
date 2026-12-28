@@ -69,6 +69,26 @@ object RemapRules {
         return (matching.firstOrNull { it.device == device } ?: matching.firstOrNull { it.device == RemapBinding.ALL })?.action
     }
 
+    /**
+     * Like [resolve], but while ThorBro has the focus ([thorBroFocused]) the buttons needed to get
+     * around in it are never remapped. Otherwise a mapping on A or the D-pad could not be removed
+     * with the controller any more.
+     */
+    fun resolvePress(bindings: List<RemapBinding>, device: String, source: RemapSource, thorBroFocused: Boolean): RemapAction? =
+        if (thorBroFocused && source.keyCode in navigationKeys) null else resolve(bindings, device, source)
+
+    /** D-pad (with its center, which confirms like A), A, B and Y (menu). */
+    private val navigationKeys = setOf(
+        KeyEvent.KEYCODE_DPAD_UP,
+        KeyEvent.KEYCODE_DPAD_DOWN,
+        KeyEvent.KEYCODE_DPAD_LEFT,
+        KeyEvent.KEYCODE_DPAD_RIGHT,
+        KeyEvent.KEYCODE_DPAD_CENTER,
+        KeyEvent.KEYCODE_BUTTON_A,
+        KeyEvent.KEYCODE_BUTTON_B,
+        KeyEvent.KEYCODE_BUTTON_Y,
+    )
+
     /** Sets (or replaces) the binding of [source] on [device]. */
     fun with(bindings: List<RemapBinding>, binding: RemapBinding): List<RemapBinding> =
         bindings.filterNot { it.device == binding.device && it.source == binding.source } + binding

@@ -1176,7 +1176,7 @@
     <string name="remap_for">Belegung für</string>
     <string name="remap_all_controllers">Alle Controller</string>
     <string name="remap_none_connected">Gerade kein Controller gefunden. Belegungen für alle Controller wirken trotzdem.</string>
-    <string name="remap_limits">Eine Taste kann eine Systemaktion starten (Zurück, Home, Letzte Apps, Benachrichtigungen, Schnelleinstellungen, Screenshot, Ausschaltmenü, Sperrbildschirm) oder nichts tun. Sie in anderen Apps oder Spielen in eine andere Taste umzuwandeln geht ohne Root oder Shizuku nicht. Ob eine Taste überhaupt ankommt, hängt vom Controller ab: mit „Belegung hinzufügen“ drücken und nachsehen.</string>
+    <string name="remap_limits">Eine Taste kann eine Systemaktion starten (Zurück, Home, Letzte Apps, Benachrichtigungen, Schnelleinstellungen, Screenshot, Ausschaltmenü, Sperrbildschirm) oder nichts tun. Sie in anderen Apps oder Spielen in eine andere Taste umzuwandeln geht ohne Root oder Shizuku nicht. Ob eine Taste überhaupt ankommt, hängt vom Controller ab: mit „Belegung hinzufügen“ drücken und nachsehen. Solange ThorBro selbst den Fokus hat, behalten D-Pad, A, B und Y ihre normale Funktion, damit sich jede Belegung per Controller wieder entfernen lässt.</string>
     <string name="remap_mappings">Belegungen</string>
     <string name="remap_add">Belegung hinzufügen: Taste drücken</string>
     <string name="remap_press_now">Drück jetzt die Controller-Taste.</string>
