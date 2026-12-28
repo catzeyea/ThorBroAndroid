@@ -53,7 +53,13 @@ adb shell cmd package compile -m speed-profile -f dev.catzeyea.thorbro
 
 Without it, tab switches can stutter until Android compiles the app by itself.
 
-**Updates:** the app does not check for updates itself. ThorBro on the PC tells you when a new version is out; **About → Updates** and the **ThorBro** tab show the installed version and opens the release page. Install an update the same way.
+**Updates:** **About → Updates** (menu, **Y**) and the **ThorBro** tab show the installed version. The app checks only when you press **Check for update**, never in the background.
+
+- **Channel:** **Release** (default) follows the published releases. **Nightly** is the newest build of `main`, before it is released, and can have bugs.
+- **Install:** if there is a newer version, **Update now** downloads the APK, only from this repository's [GitHub releases](https://github.com/catzeyea/ThorBroAndroid/releases), and opens Android's installer, which asks you to confirm.
+- **Permission:** the first time, Android needs you to let ThorBro "install unknown apps". The app opens that settings page; allow it, come back and press **Update now** again.
+
+**Latest release** opens the release page, so you can also install an update by hand as above. ThorBro on the PC tells you about new versions too.
 
 If Android rejects an update because of its signature, uninstall the old app first. This deletes the stored stream profile, so send it again from ThorBro. Save backups in `ThorBro/SaveBackups` stay.
 
@@ -81,7 +87,14 @@ Touch works too: tap to open, long-press to mark a file, and use **Up** and **Ac
 
 ## Safety and privacy
 
-- The `INTERNET` permission is only for **Receive from PC** (ThorBro tab): an opt-in server on your own Wi-Fi, off until you start it, protected by a pairing code ([protocol](docs/RECEIVE-PROTOCOL.md)). The app makes no connections to the internet. Its one special permission is "All files access".
+- The `INTERNET` permission is used for two things:
+  - **Receive from PC** (ThorBro tab): an opt-in server on your own Wi-Fi, off until you start it, protected by a pairing code ([protocol](docs/RECEIVE-PROTOCOL.md)).
+  - **Updates** (see [Install](#install)): only when you press **Check for update** or **Update now**, the app connects to GitHub to ask for the newest release or to download it. Nothing is checked or downloaded in the background.
+- Special permissions, each granted by you in Android's settings:
+  - **All files access**, for Files and Saves.
+  - **Install unknown apps**, only for **Update now**. Android still asks before every install.
+  - **Usage access** (optional): warns before a restore if the emulator or ES-DE is probably still open.
+  - **Accessibility service** (optional): only for remapping controller buttons. It sees button presses, never the screen.
 - Scan, Paste and Rename never overwrite a file. Restoring a save replaces it, after backing up the current one.
 - **Move to Trash** asks first. **Empty trash** deletes for good.
 - The stream profile, pins and settings stay in the app's private storage. Logs, save backups and the Trash are in `ThorBro` folders on your storage.
