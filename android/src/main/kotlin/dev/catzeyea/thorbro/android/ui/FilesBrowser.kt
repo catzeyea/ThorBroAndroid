@@ -103,6 +103,8 @@ import dev.catzeyea.thorbro.android.files.FileEntry
 import dev.catzeyea.thorbro.android.files.FileKind
 import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.files.FolderListing
+import dev.catzeyea.thorbro.android.files.SortKey
+import dev.catzeyea.thorbro.android.files.SortOrder
 import dev.catzeyea.thorbro.android.files.Marks
 import dev.catzeyea.thorbro.android.files.Protection
 import dev.catzeyea.thorbro.android.files.Renames
@@ -657,8 +659,17 @@ private fun FolderHeader(files: FilesController, entry: FocusRequester) {
     }
 }
 
+/** The text of the sort button: the order the list has now. */
+private fun sortLabel(order: SortOrder): String = L10n.s(
+    when (order.key) {
+        SortKey.Name -> if (order.descending) R.string.files_sort_desc else R.string.files_sort_asc
+        SortKey.Date -> if (order.descending) R.string.files_sort_newest else R.string.files_sort_oldest
+        SortKey.Size -> if (order.descending) R.string.files_sort_largest else R.string.files_sort_smallest
+    },
+)
+
 /**
- * The options bar on the right (board: Files tab, options bar): Up, Name, List, Grid, Search and
+ * The options bar on the right (board: Files tab, options bar): Up, Sort, List, Grid, Search and
  * Actions as a column; in the Trash only Empty trash. The active view (List or Grid) and an active
  * filter (Search) are orange. Up/Down move between the buttons and stop at the ends, A presses one,
  * Left goes back to the list ([onLeft]), Right stays. B is handled by [FilesScreen] (back to the list).
@@ -679,7 +690,7 @@ private fun OptionsBar(
     } else {
         listOf(
             OptionItem(L10n.s(R.string.hint_up), active = false, onClick = { touch.up() }),
-            OptionItem(if (files.sortOrder.descending) L10n.s(R.string.files_sort_desc) else L10n.s(R.string.files_sort_asc), active = false, onClick = files::toggleSortDirection),
+            OptionItem(sortLabel(files.sortOrder), active = false, onClick = files::cycleSort),
             OptionItem(L10n.s(R.string.hint_list), active = !files.grid, onClick = { files.showGrid(false) }),
             OptionItem(L10n.s(R.string.hint_grid), active = files.grid, onClick = { files.showGrid(true) }),
             OptionItem(L10n.s(R.string.files_search), active = files.query.isNotEmpty(), onClick = files::openSearch),

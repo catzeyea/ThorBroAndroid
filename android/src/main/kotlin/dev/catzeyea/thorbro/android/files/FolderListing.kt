@@ -22,10 +22,26 @@ data class FileEntry(
     val name: String get() = file.name
 }
 
-/** What the list is sorted by. Only the name for now; size and date come later. */
-enum class SortKey { Name }
+/** What the list is sorted by. */
+enum class SortKey { Name, Date, Size }
 
-data class SortOrder(val key: SortKey = SortKey.Name, val descending: Boolean = false)
+/** [descending]: Z to A, newest first or largest first. */
+data class SortOrder(val key: SortKey = SortKey.Name, val descending: Boolean = false) {
+
+    /** The order after this one, as the sort button steps through them. */
+    fun next(): SortOrder = CYCLE[(CYCLE.indexOf(this) + 1) % CYCLE.size]
+
+    private companion object {
+        val CYCLE = listOf(
+            SortOrder(SortKey.Name, descending = false),
+            SortOrder(SortKey.Name, descending = true),
+            SortOrder(SortKey.Date, descending = true),
+            SortOrder(SortKey.Date, descending = false),
+            SortOrder(SortKey.Size, descending = true),
+            SortOrder(SortKey.Size, descending = false),
+        )
+    }
+}
 
 /** The kind of file a type chip shows (colour in the UI). */
 enum class FileKind { Game, Archive, App, Save, Text, Image, Video, Audio, Other }
@@ -48,11 +64,19 @@ object FolderListing {
     /** Visible entries of [dir] (names only, no stat per child). Null if it can't be read. */
     fun countChildren(dir: File): Int? = dir.list()?.count { !it.startsWith(".") }
 
-    /** Folders first, then files; each group by name ([naturalNames]), in the order's direction. */
+    /**
+     * Folders first, then files; each group by the order's key and direction. Equal dates or sizes
+     * go by name ([naturalNames], A to Z). Folders have no size, so by size they are in name order.
+     */
     fun sort(entries: List<FileEntry>, order: SortOrder): List<FileEntry> {
         val byName = Comparator<FileEntry> { a, b -> naturalNames.compare(a.name, b.name) }
-        val within = if (order.descending) byName.reversed() else byName
-        return entries.sortedWith(compareBy<FileEntry> { !it.isDir }.then(within))
+        val byKey = when (order.key) {
+            SortKey.Name -> byName
+            SortKey.Date -> compareBy<FileEntry> { it.modified }
+            SortKey.Size -> compareBy<FileEntry> { if (it.isDir) 0L else it.size }
+        }
+        val directed = if (order.descending) byKey.reversed() else byKey
+        return entries.sortedWith(compareBy<FileEntry> { !it.isDir }.then(directed).then(byName))
     }
 
     /** Entries whose name contains [query] (case-insensitive). A blank query keeps everything. */

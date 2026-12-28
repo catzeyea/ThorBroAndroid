@@ -32,6 +32,51 @@ class FolderListingTest {
     }
 
     @Test
+    fun `by date keeps folders first and breaks ties by name`() {
+        val entries = listOf(
+            file("old.txt").copy(modified = 1),
+            file("b10.txt").copy(modified = 5),
+            dir("older").copy(modified = 2),
+            file("b2.txt").copy(modified = 5),
+            dir("newer").copy(modified = 3),
+        )
+        fun names(descending: Boolean) = FolderListing.sort(entries, SortOrder(SortKey.Date, descending)).map { it.name }
+        assertEquals(listOf("newer", "older", "b2.txt", "b10.txt", "old.txt"), names(descending = true))
+        assertEquals(listOf("older", "newer", "old.txt", "b2.txt", "b10.txt"), names(descending = false))
+    }
+
+    @Test
+    fun `by size keeps folders in name order and breaks ties by name`() {
+        val entries = listOf(
+            file("small").copy(size = 1),
+            file("big10").copy(size = 3_000_000_000),
+            dir("y"),
+            file("big2").copy(size = 3_000_000_000),
+            dir("x"),
+        )
+        fun names(descending: Boolean) = FolderListing.sort(entries, SortOrder(SortKey.Size, descending)).map { it.name }
+        assertEquals(listOf("x", "y", "big2", "big10", "small"), names(descending = true))
+        assertEquals(listOf("x", "y", "small", "big2", "big10"), names(descending = false))
+    }
+
+    @Test
+    fun `the sort button steps through all orders and starts over`() {
+        val steps = generateSequence(SortOrder()) { it.next() }.take(7).toList()
+        assertEquals(
+            listOf(
+                SortOrder(SortKey.Name, descending = false),
+                SortOrder(SortKey.Name, descending = true),
+                SortOrder(SortKey.Date, descending = true),
+                SortOrder(SortKey.Date, descending = false),
+                SortOrder(SortKey.Size, descending = true),
+                SortOrder(SortKey.Size, descending = false),
+                SortOrder(SortKey.Name, descending = false),
+            ),
+            steps,
+        )
+    }
+
+    @Test
     fun `natural order compares numbers by value and is total`() {
         val c = FolderListing.naturalNames
         assertTrue(c.compare("file2", "file10") < 0)

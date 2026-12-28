@@ -32,6 +32,7 @@ import dev.catzeyea.thorbro.android.files.ScanResult
 import dev.catzeyea.thorbro.android.files.ScanTargets
 import dev.catzeyea.thorbro.android.files.ScanWarning
 import dev.catzeyea.thorbro.android.files.scanSpaceWarnings
+import dev.catzeyea.thorbro.android.files.SortKey
 import dev.catzeyea.thorbro.android.files.SortOrder
 import dev.catzeyea.thorbro.android.files.StorageRoot
 import dev.catzeyea.thorbro.android.files.SwitchKind
@@ -193,6 +194,7 @@ class FilesController(
     private companion object {
         const val PROGRESS_STEP = 8L shl 20
         const val KEY_SCAN_INFO_HIDDEN = "scan_info_hidden"
+        const val KEY_SORT_KEY = "sort_key"
         const val KEY_SORT_DESCENDING = "sort_descending"
         const val KEY_GRID = "view_grid"
         const val KEY_TILE_SIZE = "tile_size"
@@ -210,7 +212,11 @@ class FilesController(
     val thumbnails = ThumbnailLoader(context.cacheDir)
 
     init {
-        sortOrder = SortOrder(descending = settings.getBoolean(KEY_SORT_DESCENDING, false))
+        val savedKey = settings.getString(KEY_SORT_KEY, null)
+        sortOrder = SortOrder(
+            key = SortKey.entries.firstOrNull { it.name == savedKey } ?: SortKey.Name,
+            descending = settings.getBoolean(KEY_SORT_DESCENDING, false),
+        )
         grid = settings.getBoolean(KEY_GRID, false)
     }
 
@@ -356,10 +362,13 @@ class FilesController(
         }
     }
 
-    /** Name order, A to Z or Z to A (folders stay first). Remembered. */
-    fun toggleSortDirection() {
-        sortOrder = sortOrder.copy(descending = !sortOrder.descending)
-        settings.edit().putBoolean(KEY_SORT_DESCENDING, sortOrder.descending).apply()
+    /** The next sort order: by name, date or size (folders stay first). Remembered. */
+    fun cycleSort() {
+        sortOrder = sortOrder.next()
+        settings.edit()
+            .putString(KEY_SORT_KEY, sortOrder.key.name)
+            .putBoolean(KEY_SORT_DESCENDING, sortOrder.descending)
+            .apply()
         focusIndex = 0
     }
 
