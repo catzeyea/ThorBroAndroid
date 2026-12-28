@@ -15,7 +15,7 @@ A companion app for the AYN Thor that works together with [ThorBro](https://gith
 | **Start** | ThorBro's mood and the Thor's health: battery, storage, CPU load and temperature. |
 | **Files** | File manager for internal storage and SD card: Trash, pins, search, list or grid with thumbnails, picture preview. **Scan this folder** sorts downloads into your ES-DE library (preview first, Undo afterwards). Unpack `.zip` and `.7z` from the actions menu. |
 | **Saves** | Back up and restore saves, sorted by console, each tile with its emulator. Import a save from an archive or folder. Details in [Usage](docs/USAGE.md#saves). |
-| **Stream** | Start your PC or one of its games in Moonlight, using the profile ThorBro sends from the PC. Press **X** to put a game on the home screen. |
+| **Stream** | Start your PC or one of its games in Moonlight, using the profile ThorBro sends from the PC. Press **X** or long-press a game to put it on the home screen. |
 | **ThorBro** | Link to the PC app: connection, last moves with Undo, save backups, setup backup and restore, **Receive from PC** over Wi-Fi, version. |
 
 **Saves:** Switch (Eden, Eden Duo, Citron, Sudachi, yuzu), PS Vita (Vita3K), DS (melonDS), 3DS (Azahar), Wii (Dolphin), PS2 memory cards (AetherSX2 / NetherSX2, always the whole card) and Wii U (Cemu). Peanuts saves can only be backed up.

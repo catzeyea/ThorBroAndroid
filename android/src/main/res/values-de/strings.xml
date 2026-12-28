@@ -19,7 +19,7 @@
     <string name="stream_connect_body">Startet Moonlight und bringt dich direkt auf deinen PC.</string>
     <string name="stream_needs_profile">Braucht zuerst ein PC-Profil, siehe Einrichtung.</string>
     <string name="stream_connect">Mit PC verbinden</string>
-    <string name="stream_or_game">oder starte direkt ein Spiel · X legt es auf den Startbildschirm</string>
+    <string name="stream_or_game">oder starte direkt ein Spiel · X oder lange drücken legt es auf den Startbildschirm</string>
     <string name="stream_no_games">Keine Spiele von %1$s. Füg sie auf dem PC in Sunshine hinzu und drück dann in ThorBro noch mal „Send to Thor app“.</string>
     <string name="stream_open_moonlight_only">Nur Moonlight öffnen</string>
     <string name="stream_not_installed">%1$s ist auf diesem Thor nicht installiert. Download-Links: Menü (Y) → About.</string>
