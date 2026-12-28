@@ -28,11 +28,13 @@ import kotlinx.serialization.json.longOrNull
  * - mkdir: the batch created folder `to` (as the copy of folder `from`).
  * - rmdir: the batch removed the emptied source folder `from` after moving its contents to `to`.
  * - extract: the archive `from` was unpacked; `to` is the folder (or the single file) it created.
- *   Undo moves `to` to the Trash; the archive was never touched.
+ *   Undo moves `to` to the Trash; unpacking never touches the archive.
+ * - trashed-archive: after unpacking, the archive `from` went into the Trash as `to` ("delete
+ *   archive"). Undo moves it back, unless the Trash was emptied since.
  */
 class MoveLog(val file: File) {
 
-    enum class Kind(val type: String) { Move("move"), Copy("copy"), Mkdir("mkdir"), Rmdir("rmdir"), Extract("extract") }
+    enum class Kind(val type: String) { Move("move"), Copy("copy"), Mkdir("mkdir"), Rmdir("rmdir"), Extract("extract"), TrashedArchive("trashed-archive") }
 
     data class Entry(val from: File, val to: File, val size: Long, val copied: Boolean, val kind: Kind = Kind.Move)
 
@@ -168,6 +170,18 @@ object Undo {
                         .onFailure { problems += L10n.s(R.string.ml_folder_kept, entry.to.name) }
                 }
                 MoveLog.Kind.Copy -> Unit
+                // Not counted as restored: together with its unpacking it is one file of the batch.
+                // The size check keeps a later item that got the same name in an emptied Trash where it is.
+                MoveLog.Kind.TrashedArchive -> if (!entry.to.isFile || entry.to.length() != entry.size) {
+                    problems += "${entry.from.name}: ${L10n.s(R.string.trash_r_not_in_trash_now)}"
+                } else {
+                    when (val outcome = mover.moveTo(entry.to, entry.from)) {
+                        is MoveOutcome.Moved, is MoveOutcome.Copied -> Unit
+                        is MoveOutcome.Skipped -> problems += "${entry.from.name}: ${outcome.reason}"
+                        is MoveOutcome.Failed -> problems += "${entry.from.name}: ${outcome.reason}"
+                        is MoveOutcome.Cancelled -> problems += L10n.s(R.string.ml_stopped, entry.from.name)
+                    }
+                }
                 MoveLog.Kind.Extract -> if (entry.to.exists()) {
                     if (trashExtracted(entry.to)) restored++ else problems += L10n.s(R.string.ml_unpacked_kept, entry.to.name)
                 }

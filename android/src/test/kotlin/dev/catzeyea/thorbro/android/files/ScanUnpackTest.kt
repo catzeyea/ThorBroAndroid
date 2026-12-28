@@ -78,6 +78,49 @@ class ExtractUndoTest {
         assertTrue(log.isUndone)
     }
 
+    /** Unpacks a 7z, moves it to the Trash and logs both steps, like a scan with "delete archive". */
+    private fun unpackAndTrash(): Triple<MoveLog, File, File> {
+        val root = tmp.newFolder("storage")
+        val dl = File(root, "Download").also { it.mkdirs() }
+        val archive = File(dl, "Game.7z")
+        val src = tmp.newFile("Game.gba").also { it.writeText("data") }
+        SevenZOutputFile(archive).use { out ->
+            out.putArchiveEntry(out.createArchiveEntry(src, "Game.gba"))
+            out.write("data".toByteArray())
+            out.closeArchiveEntry()
+        }
+        val unpacked = Unpacker.extract(archive, File(root, "ROMs/gba"), cancelled = { false }) as Unpacker.Result.Done
+        val log = MoveLog(File(tmp.root, "logs/moves-test.jsonl"))
+        log.begin(dl, 1L)
+        log.moved(MoveLog.Entry(archive, unpacked.created, unpacked.bytes, copied = false, kind = MoveLog.Kind.Extract))
+        val trashed = Trash({ _, _ -> true }).moveIn(archive, listOf(root)) as Trash.Result.Trashed
+        log.moved(MoveLog.Entry(archive, trashed.item.file, trashed.item.file.length(), copied = false, kind = MoveLog.Kind.TrashedArchive))
+        return Triple(log, archive, trashed.item.file)
+    }
+
+    @Test
+    fun `undo brings a trashed archive back to its old place`() {
+        val (log, archive, inTrash) = unpackAndTrash()
+        assertFalse(archive.exists())
+        assertEquals(1, MoveHistory.batch(log)?.count)
+
+        val result = Undo.run(log, FileMover(sameStorage = { _, _ -> true }), trashExtracted = { it.deleteRecursively() })
+        assertTrue(archive.isFile)
+        assertFalse(inTrash.exists())
+        assertEquals(1, result.restored)
+        assertTrue(result.problems.isEmpty())
+    }
+
+    @Test
+    fun `undo reports an archive that is no longer in the trash`() {
+        val (log, archive, inTrash) = unpackAndTrash()
+        assertTrue(inTrash.delete())
+
+        val result = Undo.run(log, FileMover(sameStorage = { _, _ -> true }), trashExtracted = { it.deleteRecursively() })
+        assertFalse(archive.exists())
+        assertEquals(1, result.problems.size)
+    }
+
     @Test
     fun `without a trash the unpacked files are kept and reported`() {
         val created = tmp.newFolder("Game")
