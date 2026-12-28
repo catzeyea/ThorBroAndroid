@@ -29,7 +29,8 @@ class ControllerRemapService : AccessibilityService() {
         if (RemapLearn.capture(event)) return true
         if (!RemapLearn.isController(event)) return false
         val device = event.device?.descriptor ?: return false
-        val action = RemapRules.resolve(store.bindings, device, RemapSource.of(event.keyCode, event.scanCode)) ?: return false
+        val source = RemapSource.of(event.keyCode, event.scanCode)
+        val action = RemapRules.resolvePress(store.bindings, device, source, thorBroFocused) ?: return false
         // Once per press; the key-up and auto-repeats of a remapped button are swallowed too.
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) run(action)
         return true
@@ -56,6 +57,10 @@ class ControllerRemapService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     companion object {
+        /** Whether ThorBro's screen has the focus; set by MainActivity, which runs in the same process. */
+        @Volatile
+        var thorBroFocused = false
+
         /** Whether the user switched the service on in Android's Accessibility settings. */
         fun isEnabled(context: Context): Boolean {
             val me = ComponentName(context, ControllerRemapService::class.java).flattenToString()

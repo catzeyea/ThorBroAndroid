@@ -32,6 +32,25 @@ class RemapRulesTest {
     }
 
     @Test
+    fun `navigation buttons are not remapped while ThorBro has the focus`() {
+        // D-pad up, down, left, right, center, then A, B, Y.
+        for (keyCode in listOf(19, 20, 21, 22, 23, buttonA, 97, 100)) {
+            val source = RemapSource.of(keyCode, 0)
+            val list = listOf(RemapBinding(RemapBinding.ALL, source, RemapAction.Nothing))
+            assertNull(RemapRules.resolvePress(list, "pro", source, thorBroFocused = true))
+            assertEquals(RemapAction.Nothing, RemapRules.resolvePress(list, "pro", source, thorBroFocused = false))
+        }
+    }
+
+    @Test
+    fun `other buttons stay remapped in ThorBro`() {
+        for (source in listOf(capture, unnamed)) {
+            val list = listOf(RemapBinding("pro", source, RemapAction.Back))
+            assertEquals(RemapAction.Back, RemapRules.resolvePress(list, "pro", source, thorBroFocused = true))
+        }
+    }
+
+    @Test
     fun `setting a button again replaces its binding`() {
         val first = RemapRules.with(emptyList(), RemapBinding("pro", capture, RemapAction.Back))
         val second = RemapRules.with(first, RemapBinding("pro", capture, RemapAction.Screenshot))

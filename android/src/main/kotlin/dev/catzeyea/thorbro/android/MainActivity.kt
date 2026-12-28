@@ -34,6 +34,7 @@ import dev.catzeyea.thorbro.android.launch.LaunchOutcome
 import dev.catzeyea.thorbro.android.launch.MoonlightLauncher
 import dev.catzeyea.thorbro.android.profile.ParseResult
 import dev.catzeyea.thorbro.android.profile.ProfileStore
+import dev.catzeyea.thorbro.android.remap.ControllerRemapService
 import dev.catzeyea.thorbro.android.ui.AppActions
 import dev.catzeyea.thorbro.android.ui.AppSettings
 import dev.catzeyea.thorbro.android.ui.AppUiState
@@ -195,12 +196,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        // Focus, not just "resumed": with a game on the other screen, ThorBro stays resumed.
+        ControllerRemapService.thorBroFocused = hasFocus
         // The key-up of a held D-pad can get lost when another window takes focus.
         if (!hasFocus) dpadRepeat.stop()
     }
 
     override fun onPause() {
         dpadRepeat.stop()
+        ControllerRemapService.thorBroFocused = false
         super.onPause()
     }
 
@@ -226,6 +230,8 @@ class MainActivity : ComponentActivity() {
     /** Called every time the app comes to the front: apps may have been installed, access granted, an SD card inserted. */
     override fun onResume() {
         super.onResume()
+        // The window can still have the focus from before the pause; then no focus change follows.
+        ControllerRemapService.thorBroFocused = hasWindowFocus()
         uiState = uiState.copy(
             moonlight = packageManager.checkInstalled(KnownApps.MOONLIGHT_PACKAGE),
             tailscale = packageManager.checkInstalled(KnownApps.TAILSCALE_PACKAGE),

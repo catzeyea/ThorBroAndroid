@@ -1177,7 +1177,7 @@
     <string name="remap_for">Mappings for</string>
     <string name="remap_all_controllers">Every controller</string>
     <string name="remap_none_connected">No controller found right now. Mappings for every controller still work.</string>
-    <string name="remap_limits">A button can start a system action (Back, Home, Recents, notifications, quick settings, screenshot, power menu, lock screen) or do nothing. Turning it into another button inside other apps or games is not possible without root or Shizuku. Whether a button arrives at all depends on the controller: use Add mapping and press it to find out.</string>
+    <string name="remap_limits">A button can start a system action (Back, Home, Recents, notifications, quick settings, screenshot, power menu, lock screen) or do nothing. Turning it into another button inside other apps or games is not possible without root or Shizuku. Whether a button arrives at all depends on the controller: use Add mapping and press it to find out. While ThorBro itself has the focus, the D-pad, A, B and Y keep their normal function, so every mapping can be removed with the controller.</string>
     <string name="remap_mappings">Mappings</string>
     <string name="remap_add">Add mapping: press a button</string>
     <string name="remap_press_now">Press the controller button now.</string>
