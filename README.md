@@ -27,6 +27,7 @@ A companion app for the AYN Thor that works together with [ThorBro](https://gith
 - **Settings:** theme (Forest, Cherry, High contrast, Custom colors and more), layout (density, tabs, Start cards, tile size), emulator overview and new-download notifications.
 - **Deutsch** and English, following the system language.
 - **Wi-Fi with the PC:** receive files, and send or fetch save backups, without adb.
+- **Controller buttons:** give a controller button a system action such as Back, Home or screenshot, in every app ([how to](docs/USAGE.md#controller-buttons-menu)).
 - **Setup backup:** ES-DE data and emulator settings in one zip, restorable with the PC app too.
 - **Warnings** for missing BIOS, firmware or keys, and for an emulator that is probably still running.
 - Resizable, so it works on both Thor screens.

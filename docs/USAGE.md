@@ -1,6 +1,6 @@
 # Usage
 
-Installing, first steps and controller buttons are in the [README](../README.md).
+Installing, first steps and ThorBro's own controls are in the [README](../README.md).
 
 ThorBro does not stream anything itself. Sunshine on the PC captures the game, Moonlight on the Thor plays it, and Tailscale (optional) connects the two across networks. This app stores the stream profile from the PC and starts Moonlight with the right PC and game.
 
@@ -98,6 +98,44 @@ For games folders that ES-DE did not make, and for a Thor without ES-DE. Same ru
 
 - **ES-DE info:** lists the folders of your games folder. Consoles ThorBro knows that have no `systeminfo.txt` get one with **Write info files** (same layout as ES-DE writes). Existing files, unknown folders and your games stay as they are.
 - **Create game folders:** ticks the common consoles; **A** ticks or unticks one. **Create** makes a folder with its `systeminfo.txt` for each ticked console that has none yet, in your games folder, or in `ROMs` on the storage you pick when there is no games folder. Scan then sorts into it.
+
+## Controller buttons (menu)
+
+Gives a button of a game controller (the Thor's own controls or a connected one) another job in every app, for example the Switch controller's capture button as **Back**. Open it with **Y → Controller buttons**.
+
+### Switch it on
+
+Android only lets an accessibility service catch buttons in other apps, so you switch that on once:
+
+1. Press **Open Accessibility settings**.
+2. Turn on **ThorBro controller buttons** and confirm Android's question.
+3. Go back to ThorBro. If the screen still says "Remapping is off.", press **Check again**.
+
+If Android says the setting is restricted (it can do that for apps installed from an APK file), open ThorBro's app info in Android's settings, choose **Allow restricted settings** in its ⋮ menu, and try again.
+
+The service only sees button presses, never what is on the screen. Without it you can already set up mappings, but they do nothing.
+
+### Add or change a mapping
+
+1. Under **Mappings for**, choose **Every controller** or one of the connected controllers. **Check again** also reloads this list.
+2. Press **Add mapping: press a button**, then the controller button. The next press counts, whatever the button.
+3. Choose what it does.
+
+The mapping belongs to what you chose in step 1, even if you press the button on another controller. It is saved at once. If a button is mapped both for every controller and for one, the mapping for that one controller wins. The list shows only the mappings of the current choice. To change one, press **A** on it and choose another action.
+
+### Actions
+
+**Nothing (button is switched off)**, **Back**, **Home**, **Recent apps**, **Notifications**, **Quick settings**, **Take screenshot**, **Power menu** and **Lock screen**.
+
+### Limits
+
+- A button can't be turned into another button (e.g. A into B) in other apps or games. That needs root, adb or Shizuku, which ThorBro does not use.
+- Only game controllers are remapped, not keyboards. Whether a button can be mapped depends on the controller: if **Add mapping** doesn't react to it, it can't.
+- While ThorBro has the focus, the D-pad (and its center), **A**, **B** and **Y** keep their normal function, so you can always remove a mapping with the controller. In other apps their mappings apply, also while ThorBro is visible on the other screen without the focus.
+
+### Remove a mapping
+
+Choose its **Mappings for** entry and press the **Remove …** button below the mapping. A mapping for one controller is only listed while that controller is connected (press **Check again** after connecting it). To stop all remapping at once, turn **ThorBro controller buttons** off in Android's Accessibility settings; your mappings stay saved.
 
 ## ThorBro
 
