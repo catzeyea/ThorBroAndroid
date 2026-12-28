@@ -251,6 +251,7 @@ enum class ButtonKind {
  * [minHeight] overrides the default minimum height (64 dp for main buttons, 48 dp for the others).
  * A button that isn't [enabled] is greyed out (an outline in the faint ink, muted text, no orange) and
  * does nothing, but still takes focus, so the D-pad can reach it and the text below it can be read.
+ * [onLongPress] (optional) runs when a finger rests on the button, instead of [onClick].
  */
 @Composable
 fun ThorButton(
@@ -262,6 +263,7 @@ fun ThorButton(
     fontSize: Int? = null,
     minHeight: Dp? = null,
     enabled: Boolean = true,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val corners = when (kind) {
@@ -305,7 +307,11 @@ fun ThorButton(
         modifier
             .focusRing(shape, press = enabled, glow = enabled && kind == ButtonKind.Main)
             .then(surface)
-            .controllerClickable(interaction, { if (enabled) onClick() })
+            .controllerClickable(
+                interaction,
+                { if (enabled) onClick() },
+                onLongPress = onLongPress?.let { longPress -> { if (enabled) longPress() } },
+            )
             .heightIn(min = height)
             .padding(horizontal = padH, vertical = padV),
         verticalAlignment = Alignment.CenterVertically,

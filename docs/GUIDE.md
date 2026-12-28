@@ -21,7 +21,7 @@ The setup assistant shows a tick for every step that is done:
 ## 3. Set up the library and the stream
 
 - **Library:** ThorBro uses an ES-DE `ROMs` folder (top of internal storage or the SD card). **Menu → Game folders** shows what it found and can add console folders.
-- **Stream:** pair Moonlight with Sunshine on the PC, then send the profile from ThorBro on the PC (Stream → Send to Thor app). Your games appear in the **Stream** tab. X on a game puts a shortcut on the home screen. Until the profile has arrived, the tab says so and only offers to open Tailscale and Moonlight:
+- **Stream:** pair Moonlight with Sunshine on the PC, then send the profile from ThorBro on the PC (Stream → Send to Thor app). Your games appear in the **Stream** tab. X or a long press on a game puts a shortcut on the home screen. Until the profile has arrived, the tab says so and only offers to open Tailscale and Moonlight:
 
 ![Stream tab before a PC profile was sent: "No PC profile yet", Turn on Tailscale, Connect to your PC](images/guide/stream.png)
 

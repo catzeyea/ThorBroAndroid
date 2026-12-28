@@ -47,8 +47,8 @@ import dev.catzeyea.thorbro.android.ui.theme.du
  * (Connect to PC) with the PC's games, so a game can be started directly. Without a profile the PC
  * card points to Setup.
  *
- * X on a game (or on Connect to PC, which starts the Desktop entry) asks the launcher for a
- * home-screen shortcut to it (issue #32, launch/GameShortcuts.kt).
+ * X or a long press on a game (or on Connect to PC, which starts the Desktop entry) asks the
+ * launcher for a home-screen shortcut to it (issue #32, launch/GameShortcuts.kt).
  */
 @Composable
 fun StreamScreen(state: AppUiState, entry: FocusRequester, actions: AppActions) {
@@ -170,7 +170,14 @@ private fun ConnectStep(
             }
             if (overview is StreamOverview.Ready) {
                 val desktop = (overview.connect as? ConnectAction.StartApp)?.appName
-                ThorButton(L10n.s(R.string.stream_connect), actions.onConnect, (if (desktop != null) Modifier.shortcutFor(desktop) else Modifier).focusRequester(entry), kind = ButtonKind.Main, fontSize = 21)
+                ThorButton(
+                    L10n.s(R.string.stream_connect),
+                    actions.onConnect,
+                    (if (desktop != null) Modifier.shortcutFor(desktop) else Modifier).focusRequester(entry),
+                    kind = ButtonKind.Main,
+                    fontSize = 21,
+                    onLongPress = desktop?.let { { actions.onPinShortcut(it) } },
+                )
             }
         }
         when (val games = StreamModel.games(state.storedProfile, state.lastPcGame)) {
@@ -180,7 +187,14 @@ private fun ConnectStep(
                     games.games.forEach { game ->
                         // key: when the order changes, focus (and with it X) stays with its game.
                         key(game) {
-                            ThorButton(game, { actions.onLaunchGame(game) }, Modifier.shortcutFor(game), kind = ButtonKind.Secondary, fontSize = 17)
+                            ThorButton(
+                                game,
+                                { actions.onLaunchGame(game) },
+                                Modifier.shortcutFor(game),
+                                kind = ButtonKind.Secondary,
+                                fontSize = 17,
+                                onLongPress = { actions.onPinShortcut(game) },
+                            )
                         }
                     }
                 }
