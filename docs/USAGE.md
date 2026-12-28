@@ -12,9 +12,9 @@ The header shows **PC connected** while the Thor has a USB data connection to a 
 
 ## Files
 
-On the left: storages, pinned folders and the Trash. On the right: the open folder, folders first, then files, each sorted by name. Hidden files (names starting with a dot) are not shown. The tab opens in the default scan folder, which is Download until you set another one.
+On the left: storages, pinned folders and the Trash. On the right: the open folder, folders first, then files, each sorted by name, date or size. Hidden files (names starting with a dot) are not shown. The tab opens in the default scan folder, which is Download until you set another one.
 
-- The options bar on the right has **Up**, the name order (A to Z or Z to A), **List / Grid**, **Search** (filters the open folder by name) and **Actions**. D-pad Right in the list (in the grid: from the last column) goes there, Up and Down move between its buttons, A presses one, and Left or B goes back to the row you were on. In the Trash it holds **Empty trash**.
+- The options bar on the right has **Up**, the sort button (each press goes on: **Name A–Z**, **Name Z–A**, **Newest**, **Oldest**, **Largest**, **Smallest**; it shows the current order, which is remembered; equal dates or sizes go by name, and by size the folders stay in name order), **List / Grid**, **Search** (filters the open folder by name) and **Actions**. D-pad Right in the list (in the grid: from the last column) goes there, Up and Down move between its buttons, A presses one, and Left or B goes back to the row you were on. In the Trash it holds **Empty trash**.
 - Pictures (PNG, JPG, WebP, GIF, BMP) get thumbnails. There are no video thumbnails.
 - **A** opens a folder, or a file in the app Android picks for it. The app does not install APK files.
 

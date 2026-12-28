@@ -348,6 +348,10 @@
     <string name="storage_internal_short">Internal</string>
     <string name="files_sort_desc">Name Z–A</string>
     <string name="files_sort_asc">Name A–Z</string>
+    <string name="files_sort_newest">Newest</string>
+    <string name="files_sort_oldest">Oldest</string>
+    <string name="files_sort_largest">Largest</string>
+    <string name="files_sort_smallest">Smallest</string>
     <string name="files_footer_matching">" matching “%1$s”"</string>
     <string name="paste_copying_n">Copying %1$s of %2$s</string>
     <string name="paste_moving_n">Moving %1$s of %2$s</string>

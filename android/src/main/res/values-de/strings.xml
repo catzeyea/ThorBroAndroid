@@ -347,6 +347,10 @@
     <string name="storage_internal_short">Intern</string>
     <string name="files_sort_desc">Name Z–A</string>
     <string name="files_sort_asc">Name A–Z</string>
+    <string name="files_sort_newest">Neueste</string>
+    <string name="files_sort_oldest">Älteste</string>
+    <string name="files_sort_largest">Größte</string>
+    <string name="files_sort_smallest">Kleinste</string>
     <string name="files_footer_matching">" passend zu „%1$s“"</string>
     <string name="paste_copying_n">Kopiere %1$s von %2$s</string>
     <string name="paste_moving_n">Verschiebe %1$s von %2$s</string>
