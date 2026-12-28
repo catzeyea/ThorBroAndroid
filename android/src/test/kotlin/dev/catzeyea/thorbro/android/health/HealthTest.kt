@@ -69,6 +69,16 @@ class HealthTest {
     }
 
     @Test
+    fun `a full SD card is stuffed too, internal storage comes first`() {
+        val cardFull = Moods.moodFor(true, fine.copy(sd = Space(100, 10)), 10) // exactly at the limit
+        assertEquals(MoodKey.Stuffed, cardFull.key)
+        assertEquals("The SD card is 90 % full. Clean out some games?", cardFull.line)
+        assertEquals(MoodKey.Fit, Moods.moodFor(true, fine.copy(sd = Space(100, 11)), 10).key)
+        val bothFull = Moods.moodFor(true, fine.copy(internal = Space(100, 5), sd = Space(100, 2)), 10)
+        assertTrue(bothFull.line.startsWith("Internal storage"))
+    }
+
+    @Test
     fun `RAM replaces the SD column without an SD card, unreadable values are dropped`() {
         assertEquals(listOf(Gauge.Battery, Gauge.Internal, Gauge.Sd, Gauge.Cpu, Gauge.Temp), Moods.columns(fine, 10))
         assertEquals(listOf(Gauge.Battery, Gauge.Internal, Gauge.Cpu, Gauge.Ram, Gauge.Temp), Moods.columns(fine.copy(sd = null), 10))

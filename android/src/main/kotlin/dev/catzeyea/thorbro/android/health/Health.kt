@@ -5,8 +5,9 @@ import dev.catzeyea.thorbro.android.R
 import kotlin.math.roundToInt
 
 // Thor health for the Start tab, read on the device itself. Same values, rules and mood as the PC
-// Start page (ThorBro src/status.rs + ui/js/status.js). Rule: a value that can't be read or makes
-// no sense is null and is not shown; there are no placeholder numbers.
+// Start page (ThorBro src/status.rs + ui/js/status.js), except that a full SD card also counts as
+// stuffed (see moodFor). Rule: a value that can't be read or makes no sense is null and is not
+// shown; there are no placeholder numbers.
 
 data class Battery(val percent: Int, val status: Int?) {
     /** BatteryManager.BATTERY_STATUS_CHARGING. Only status 2 counts (PC rule); "plugged in" is not enough. */
@@ -150,6 +151,12 @@ object Moods {
                     L10n.s(R.string.mood_full, internal.usedPercent)
                 },
             )
+        }
+        // Deliberately differs from the PC rule, which only checks internal storage: the games live
+        // on the SD card, so a nearly full card counts as stuffed too.
+        val card = reading.sd
+        if (card != null && card.usedPercent >= MoodLimits.STORAGE_FULL_PCT) {
+            return mood(MoodKey.Stuffed, L10n.s(R.string.mood_full_sd_card, card.usedPercent))
         }
         // Fit: only say what is known.
         val parts = mutableListOf<String>()
