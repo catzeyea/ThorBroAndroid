@@ -320,7 +320,8 @@ class MainActivity : ComponentActivity() {
             if (folder.isDirectory) {
                 selectedTab = AppTab.Files
                 controllers.files.startScan(folder)
-                openSubScreen(SubScreen.Scan)
+                // Already open (e.g. a running move): a second one would stay behind, empty, after closing.
+                if (uiState.subScreen != SubScreen.Scan) openSubScreen(SubScreen.Scan)
             }
         }
         val encoded = intent?.getStringExtra(EXTRA_PROFILE_B64) ?: return

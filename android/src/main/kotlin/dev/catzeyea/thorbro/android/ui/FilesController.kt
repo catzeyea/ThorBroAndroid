@@ -127,6 +127,12 @@ sealed interface ScanState {
 }
 
 /**
+ * A new scan may replace [state] (issue #175). Not while files are being moved or put back: that run
+ * would go on unseen, write its progress over the new preview and allow a second run next to it.
+ */
+internal fun mayStartScan(state: ScanState): Boolean = state !is ScanState.Moving && state != ScanState.Undoing
+
+/**
  * State of the Files tab: places, the open folder, pins and "Scan this folder" (preview, move,
  * undo). All file system work runs on Dispatchers.IO.
  */
@@ -1158,8 +1164,12 @@ class FilesController(
 
     // --- Scan ----------------------------------------------------------------------------------------
 
-    /** Scans [folder] (the folder the actions menu was opened for). */
+    /**
+     * Scans [folder] (the folder the actions menu was opened for, or the one of the "new downloads"
+     * notification). Does nothing while a move or undo runs, so the scan screen keeps showing it.
+     */
     fun startScan(folder: File) {
+        if (!mayStartScan(scan)) return
         scan = ScanState.Scanning(folder)
         // A new preview starts on its first button; the hint bar must not keep the last scan's focus.
         previewFocus = PreviewFocus.Button
