@@ -1,6 +1,8 @@
 package dev.catzeyea.thorbro.android.ui
 
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -80,6 +82,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.art.CoverLoader
@@ -1049,9 +1053,22 @@ fun ConfirmRestoreScreen(key: String, backupPath: String, saves: SavesController
         }
     }
     // Is the emulator probably still running? Needs usage access; without it there is a hint to grant it.
+    // Both are read again on every return to the app: access may be granted now, the emulator closed.
     val context = LocalContext.current
-    val usageGranted = remember { UsageAccess.granted(context) }
-    val running by produceState(EmulatorRunning.Status.NotSeen, save?.emulator?.packageName) {
+    val activity = LocalActivity.current as? ComponentActivity
+    var resumes by remember { mutableIntStateOf(0) }
+    DisposableEffect(activity) {
+        // A new observer on a resumed activity gets ON_RESUME at once, so opening the dialog counts as 1.
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) resumes++ }
+        activity?.lifecycle?.addObserver(observer)
+        onDispose { activity?.lifecycle?.removeObserver(observer) }
+    }
+    // Back in the app the focus is on Cancel again; the usage access button that had it may be gone.
+    LaunchedEffect(resumes) {
+        if (resumes > 1) runCatching { entry.requestFocus() }
+    }
+    val usageGranted = remember(resumes) { UsageAccess.granted(context) }
+    val running by produceState(EmulatorRunning.Status.NotSeen, save?.emulator?.packageName, resumes) {
         val pkg = save?.emulator?.packageName ?: return@produceState
         value = withContext(Dispatchers.IO) { EmulatorRunning.status(UsageAccess.events(context, pkg), System.currentTimeMillis()) }
     }
