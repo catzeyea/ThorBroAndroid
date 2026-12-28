@@ -244,6 +244,8 @@ class MainActivity : ComponentActivity() {
         if (selectedTab == AppTab.Files) controllers.files.refreshIfChanged()
         // Back from Developer options: USB debugging may have changed.
         if (selectedTab == AppTab.ThorBro) controllers.thorbro.refresh()
+        // Back from a game: it may have written new or changed saves while the Saves tab was open (issue #205).
+        if (selectedTab == AppTab.Saves) controllers.saves.refreshIfStale()
     }
 
     /**

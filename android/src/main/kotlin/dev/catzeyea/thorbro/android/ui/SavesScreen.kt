@@ -528,6 +528,16 @@ private fun GamesGrid(console: ConsoleSaves, saves: SavesController, entry: Focu
     val gap = 20.du
     val bleed = ThorDimens.ScrollBleed
 
+    // A reload (issue #205) can move the focused cover to another row, where it is composed anew and
+    // loses focus: give it back. Read while composing, before the old cover is gone.
+    val gridFocus = remember { BooleanArray(1) }
+    val hadFocus = remember(console) { gridFocus[0] }
+    LaunchedEffect(console) {
+        if (!hadFocus) return@LaunchedEffect
+        withFrameNanos { }
+        requesters.getOrNull(focusIndex)?.tryFocus()
+    }
+
     fun focusCell(target: Int) {
         hold.release()
         saves.browse = saves.browse.focusGame(all[target].key)
@@ -549,6 +559,7 @@ private fun GamesGrid(console: ConsoleSaves, saves: SavesController, entry: Focu
         Column(
             Modifier
                 .fillMaxSize()
+                .onFocusChanged { gridFocus[0] = it.hasFocus }
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val direction = event.key.gridDirection() ?: return@onPreviewKeyEvent false
