@@ -49,15 +49,19 @@ class DownloadWatchJob : JobService() {
         const val PREFS = "settings"
         const val KEY_WATCH = "watchDownloads"
         const val KEY_SINCE = "watchSince"
+        /** From when the last shown notification counts. */
+        private const val KEY_OPEN_SINCE = "watchOpenSince"
 
         /** Turns the hourly check on (after the user switched it on) or off. */
         fun schedule(context: Context, on: Boolean) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             if (!on) {
                 scheduler.cancel(JOB_ID)
+                // Switching on again starts afresh: what arrived in the meantime is not new.
+                prefs.edit().remove(KEY_SINCE).remove(KEY_OPEN_SINCE).apply()
                 return
             }
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             // Only files that arrive from now on count: the first run must not announce the whole folder.
             if (prefs.getLong(KEY_SINCE, 0L) == 0L) prefs.edit().putLong(KEY_SINCE, System.currentTimeMillis()).apply()
             val job = JobInfo.Builder(JOB_ID, ComponentName(context, DownloadWatchJob::class.java))
@@ -74,13 +78,18 @@ class DownloadWatchJob : JobService() {
             val download = File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS)
             val folder = File(FolderPrefsStore(File(context.filesDir, "folders.json"), download).load().defaultScan).takeIf { it.isDirectory } ?: download
             val now = System.currentTimeMillis()
-            val since = prefs.getLong(KEY_SINCE, now)
+            val lastRun = prefs.getLong(KEY_SINCE, now)
             val library = Libraries.find(Storages.list(context)).firstOrNull()
-            val found = DownloadWatch.newGames(folder, library, since, now)
+            // Gone from the list once the user tapped or swiped it away.
+            val shown = context.getSystemService(NotificationManager::class.java)
+                .activeNotifications.any { it.id == NOTIFICATION_ID }
+            val openSince = if (shown && prefs.contains(KEY_OPEN_SINCE)) prefs.getLong(KEY_OPEN_SINCE, lastRun) else null
+            val report = DownloadWatch.report(folder, library, lastRun, openSince, now)
             // Files younger than the settle time are looked at again next time.
             prefs.edit().putLong(KEY_SINCE, now - DownloadWatch.SETTLE_MILLIS).apply()
-            if (found.isEmpty()) return
-            notify(context, folder, found.size)
+            if (report == null) return
+            prefs.edit().putLong(KEY_OPEN_SINCE, report.since).apply()
+            notify(context, folder, report.games.size)
         }
 
         private fun notify(context: Context, folder: File, count: Int) {

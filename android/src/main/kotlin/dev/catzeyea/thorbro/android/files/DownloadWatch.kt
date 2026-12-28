@@ -31,7 +31,24 @@ object DownloadWatch {
         }.sortedBy { it.name.lowercase() }
     }
 
-    /** The notification text: "3 new games in Download. Sort them now?" */
+    /**
+     * From when a new notification counts: from the last run, or, while the earlier notification is
+     * still shown, from where that one started ([openSince], null when none is shown), because the
+     * new one replaces it.
+     */
+    fun countSince(lastRun: Long, openSince: Long?): Long = if (openSince == null) lastRun else minOf(openSince, lastRun)
+
+    /** What to announce: all the waiting [games], counted from [since] on. */
+    data class Report(val games: List<File>, val since: Long)
+
+    /** Null when nothing arrived since [lastRun]: games that were already announced are not announced again. */
+    fun report(folder: File, library: GameLibrary?, lastRun: Long, openSince: Long?, now: Long): Report? {
+        val since = countSince(lastRun, openSince)
+        val games = newGames(folder, library, since, now)
+        return if (games.any { it.lastModified() > lastRun }) Report(games, since) else null
+    }
+
+    /** The notification text:"3 new games in Download. Sort them now?" */
     fun message(count: Int, folderName: String): String =
         L10n.p(R.plurals.watch_message, count, count, folderName)
 }
