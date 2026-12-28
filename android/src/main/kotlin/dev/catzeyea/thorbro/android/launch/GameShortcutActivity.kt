@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.widget.Toast
 import dev.catzeyea.thorbro.android.MainActivity
 import dev.catzeyea.thorbro.android.profile.ProfileStore
+import dev.catzeyea.thorbro.android.ui.AppSettings
 
 /**
  * Target of a pinned game shortcut ([GameShortcuts]): starts the game in Moonlight and closes at
@@ -22,7 +23,11 @@ class GameShortcutActivity : Activity() {
             startActivity(Intent(this, MainActivity::class.java))
         } else {
             val outcome = MoonlightLauncher.launch(this, pc, game)
-            if (outcome is LaunchOutcome.Failed) Toast.makeText(this, outcome.message, Toast.LENGTH_LONG).show()
+            when (outcome) {
+                // Counts as "started last", like a start from the Stream tab (MainActivity reads it in onResume).
+                LaunchOutcome.Started -> AppSettings(applicationContext).lastPcGame = game
+                is LaunchOutcome.Failed -> Toast.makeText(this, outcome.message, Toast.LENGTH_LONG).show()
+            }
         }
         finish()
     }
