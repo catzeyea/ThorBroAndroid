@@ -35,6 +35,30 @@ class DownloadWatchTest {
     }
 
     @Test
+    fun `the count starts at the last run, or where the still shown notification started`() {
+        assertEquals(5_000L, DownloadWatch.countSince(lastRun = 5_000, openSince = null))
+        assertEquals(2_000L, DownloadWatch.countSince(lastRun = 5_000, openSince = 2_000))
+        // A clock set back must not skip files that arrived since the last run.
+        assertEquals(5_000L, DownloadWatch.countSince(lastRun = 5_000, openSince = 8_000))
+    }
+
+    @Test
+    fun `a new arrival is announced together with the waiting games, and nothing without one`() {
+        val lib = TestFiles.library(tmp.newFolder("sd"))
+        val dl = tmp.newFolder("Download")
+        val first = file(dl, "a.nsp", 3_000_000)
+        val second = file(dl, "b.nsp", 5_000_000)
+
+        val together = DownloadWatch.report(dl, lib, lastRun = 4_000_000, openSince = 2_000_000, now = now)
+        assertEquals(DownloadWatch.Report(listOf(first, second), 2_000_000), together)
+
+        val dismissed = DownloadWatch.report(dl, lib, lastRun = 4_000_000, openSince = null, now = now)
+        assertEquals(DownloadWatch.Report(listOf(second), 4_000_000), dismissed)
+
+        assertEquals(null, DownloadWatch.report(dl, lib, lastRun = 6_000_000, openSince = 2_000_000, now = now))
+    }
+
+    @Test
     fun `without a library nothing is announced, and the text is singular or plural`() {
         val dl = tmp.newFolder("Download")
         file(dl, "a.nsp", 5_000_000)
