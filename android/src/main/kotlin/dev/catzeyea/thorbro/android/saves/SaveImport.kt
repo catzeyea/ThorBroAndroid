@@ -6,6 +6,7 @@ import dev.catzeyea.thorbro.android.files.FileNames
 import dev.catzeyea.thorbro.android.files.Unpacker
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 /**
  * Brings a save from outside (an archive or a folder, e.g. from Downloads) into the backups of one
@@ -18,9 +19,13 @@ import java.io.IOException
  * - A save file or memory card ([SaveEntry.path] is a file): the content must hold exactly one file
  *   with the same extension (any name: it is stored under the save file's name).
  *
+ * Leftovers of macOS and Windows (`__MACOSX`, `._*`, `.DS_Store`, `Thumbs.db`, `desktop.ini`) are
+ * ignored: they don't count and don't get into the backup.
+ *
  * It only adds a backup ([SaveBackups.addImported]); the live save is not touched. To use it, restore
  * it with the normal restore dialog, which backs up the current save first. Archives are unpacked
- * into [work] first (`.zip`, `.7z`), and [work] is emptied again afterwards.
+ * into [work] first (`.zip`, `.7z`), as is the filtered copy of a folder with leftovers, and [work]
+ * is emptied again afterwards.
  */
 object SaveImport {
 
@@ -56,12 +61,13 @@ object SaveImport {
         val staging = File(work, "import-${time}")
         try {
             val content: File = when {
-                source.isDirectory -> source
+                // The source is never changed: with leftovers in it, a filtered copy is imported instead.
+                source.isDirectory -> if (source.walkTopDown().drop(1).any { isJunk(it.name) }) copyWithoutJunk(source, staging) else source
                 isArchive(source) -> {
                     staging.mkdirs()
                     val unpacked = if (freeSpace != null) Unpacker.extract(source, staging, freeSpace = freeSpace) else Unpacker.extract(source, staging)
                     when (unpacked) {
-                        is Unpacker.Result.Done -> if (unpacked.created.isDirectory) unpacked.created else staging
+                        is Unpacker.Result.Done -> (if (unpacked.created.isDirectory) unpacked.created else staging).also(::removeJunk)
                         is Unpacker.Result.NoSpace -> return Result.Rejected(L10n.s(R.string.imp_no_space, label))
                         is Unpacker.Result.Failed -> return Result.Rejected(unpacked.reason)
                         Unpacker.Result.Cancelled -> return Result.Rejected(L10n.s(R.string.imp_stopped))
@@ -89,6 +95,34 @@ object SaveImport {
             // Only the folder this import made (inside the app's work folder).
             if (staging.exists()) staging.walkBottomUp().forEach { it.delete() }
         }
+    }
+
+    /** Files and folders that macOS or Windows add on their own; never part of a save (issue #189). */
+    private fun isJunk(name: String): Boolean =
+        name.startsWith("._") || JUNK_NAMES.any { it.equals(name, ignoreCase = true) }
+
+    private val JUNK_NAMES = listOf("__MACOSX", ".DS_Store", "Thumbs.db", "desktop.ini")
+
+    /** Deletes the leftovers inside [dir]. Only for the folder an archive was unpacked into. */
+    private fun removeJunk(dir: File) {
+        dir.walkTopDown().drop(1).filter { isJunk(it.name) }.toList()
+            .forEach { junk -> junk.walkBottomUp().forEach { it.delete() } }
+    }
+
+    /** Copies the folder [source] to [target] without the leftovers and returns [target]. */
+    private fun copyWithoutJunk(source: File, target: File): File {
+        Files.createDirectories(target.toPath())
+        for (file in source.walkTopDown().onEnter { it == source || !isJunk(it.name) }) {
+            if (file == source || isJunk(file.name)) continue
+            val copy = File(target, file.relativeTo(source).path)
+            if (file.isDirectory) {
+                Files.createDirectories(copy.toPath())
+            } else {
+                Files.copy(file.toPath(), copy.toPath())
+                if (copy.length() != file.length()) throw IOException(L10n.s(R.string.backup_incomplete_file, file.name))
+            }
+        }
+        return target
     }
 
     /** Steps into a single wrapper folder named like the title ID, the game or `save` (up to 3 levels). */

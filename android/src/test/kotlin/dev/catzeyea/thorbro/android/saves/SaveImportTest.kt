@@ -89,6 +89,39 @@ class SaveImportTest {
     }
 
     @Test
+    fun `macOS and Windows leftovers don't get into a save folder backup`() {
+        val save = folderSave()
+        val archive = zip(
+            "mac.zip",
+            "0100ABCD12345000/slot0.dat" to "zipped", "0100ABCD12345000/.DS_Store" to "x",
+            "__MACOSX/0100ABCD12345000/._slot0.dat" to "x", "Thumbs.db" to "x",
+        )
+        val folder = tmp.newFolder("Download", "mac")
+        File(folder, "0100ABCD12345000").mkdirs()
+        File(folder, "0100ABCD12345000/slot0.dat").writeText("copied")
+        File(folder, "__MACOSX").mkdirs()
+        File(folder, "__MACOSX/._slot0.dat").writeText("x")
+        File(folder, "desktop.ini").writeText("x")
+        listOf(archive to "zipped", folder to "copied").forEach { (source, text) ->
+            val result = SaveImport.import(source, save, backups, work, time = 5_000, freeSpace = plenty) as SaveImport.Result.Added
+            val saveDir = File(result.backup, "save")
+            assertEquals(listOf("slot0.dat"), saveDir.walkTopDown().drop(1).map { it.name }.toList())
+            assertEquals(text, File(saveDir, "slot0.dat").readText())
+        }
+        assertTrue(File(folder, "__MACOSX/._slot0.dat").exists())
+        assertTrue(File(folder, "desktop.ini").exists())
+        assertTrue(!work.exists() || work.list()!!.isEmpty())
+    }
+
+    @Test
+    fun `leftovers don't count as a second save file`() {
+        val save = fileSave()
+        val archive = zip("mac.zip", "spiel.sav" to "imported", "._spiel.sav" to "x", "__MACOSX/._spiel.sav" to "x")
+        val result = SaveImport.import(archive, save, backups, work, time = 5_000, freeSpace = plenty) as SaveImport.Result.Added
+        assertEquals("imported", File(result.backup, "save/Game (Europe).sav").readText())
+    }
+
+    @Test
     fun `wrong content is rejected and nothing is added`() {
         val save = fileSave()
         val two = zip("two.zip", "a.sav" to "1", "b.sav" to "2")
