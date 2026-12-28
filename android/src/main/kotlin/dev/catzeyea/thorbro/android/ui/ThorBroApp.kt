@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import dev.catzeyea.thorbro.android.ui.components.FocusScroll
 import dev.catzeyea.thorbro.android.ui.components.FocusTracker
 import dev.catzeyea.thorbro.android.ui.components.Hint
 import dev.catzeyea.thorbro.android.ui.components.HintBar
+import dev.catzeyea.thorbro.android.ui.components.KeepScreenOn
 import dev.catzeyea.thorbro.android.ui.components.LocalFocusTracker
 import dev.catzeyea.thorbro.android.ui.components.LocalScreenTransition
 import dev.catzeyea.thorbro.android.ui.components.Notice
@@ -142,6 +144,15 @@ fun ThorBroApp(
     // Setup → Animations, and Android's "Remove animations". Read again whenever the root recomposes
     // (e.g. a tab switch), so a changed system setting applies without restarting the app.
     val motion = controllers.settings.animations && ThorMotion.systemAnimationsOn()
+    // Here at the root, so it also holds after a tab switch. derivedStateOf: the copy progress changes
+    // all the time, the root only needs to know when the work starts and ends.
+    val longRunning by remember(controllers) {
+        derivedStateOf {
+            val paste = controllers.files.paste
+            paste is PasteState.Working || paste is PasteState.Undoing || controllers.saves.busy
+        }
+    }
+    KeepScreenOn(longRunning)
     CompositionLocalProvider(LocalKeyRouter provides keyRouter) {
         ThorBroTheme(motion = motion, density = controllers.settings.density.factor) {
             // A hidden tab (Settings, Appearance) is not shown; Files takes its place.
