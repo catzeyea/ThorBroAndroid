@@ -193,6 +193,7 @@
     <string name="tb_put_back_done">Put back %1$s.</string>
     <string name="tb_put_back_partly">Put back %1$s, %2$s could not be put back.</string>
     <string name="tb_undo_failed">Undo failed: %1$s</string>
+    <string name="undo_insert_sd">Insert the SD card first.</string>
     <string name="tb_debug_copied_saved">Debug info copied and saved to ThorBro/debug-info.txt.</string>
     <string name="tb_debug_copied">Debug info copied.</string>
 

@@ -2,6 +2,7 @@ package dev.catzeyea.thorbro.android.files
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -59,6 +60,18 @@ class CopyUndoTest {
         assertTrue(systems.exists())
         assertFalse(File(roms, "snes (2)").exists())
         assertEquals(setOf("snes (2)", "systems (2).txt"), File(root, "ThorBro/trash/files").list()!!.toSet())
+    }
+
+    @Test
+    fun `undo of a copy without the SD card does nothing and stays possible`() {
+        val log = MoveLog.create(File(tmp.root, "logs"), 1_700_000_000_000)
+        log.begin(File("/storage/emulated/0/Download"), 1, "copy", File("/storage/ABCD-1234"))
+        log.moved(MoveLog.Entry(File("/storage/emulated/0/Download/a"), File("/storage/ABCD-1234/a"), 1, copied = true, kind = MoveLog.Kind.Copy))
+        val trashed = mutableListOf<File>()
+
+        assertNull(CopyUndo.run(log, listOf(File("/storage/emulated/0"))) { trashed.add(it) })
+        assertTrue(trashed.isEmpty())
+        assertTrue(log.isCopyUndoable)
     }
 
     @Test
