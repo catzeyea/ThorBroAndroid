@@ -206,6 +206,29 @@ class ReceiveServerTest {
     }
 
     @Test
+    fun `the lock is reported once, at the fifth wrong code`() {
+        val locked = LinkedBlockingQueue<Unit>()
+        val locking = ReceiveServer(dest, "123456", "0", onLocked = { locked.add(Unit) })
+        val p = locking.start()
+        fun info(code: String): Int {
+            val c = URL("http://127.0.0.1:$p/info").openConnection() as HttpURLConnection
+            c.setRequestProperty("X-ThorBro-Code", code)
+            return c.responseCode
+        }
+        try {
+            repeat(ReceiveServer.MAX_FAILURES - 1) { assertEquals(401, info("bad")) }
+            assertNull(locked.poll(200, TimeUnit.MILLISECONDS))
+            assertEquals(401, info("bad"))
+            assertEquals(Unit, locked.poll(5, TimeUnit.SECONDS))
+            assertEquals(429, info("bad"))
+            assertEquals(429, info("123456"))
+            assertNull(locked.poll(200, TimeUnit.MILLISECONDS))
+        } finally {
+            locking.stop()
+        }
+    }
+
+    @Test
     fun `names cannot leave the destination`() {
         assertEquals("evil.txt", upload("../../evil.txt", "x").second.substringAfter("\"saved\":\"").substringBefore("\""))
         assertTrue(File(dest, "evil.txt").exists())

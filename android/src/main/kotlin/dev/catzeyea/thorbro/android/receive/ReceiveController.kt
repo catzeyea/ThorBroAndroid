@@ -5,6 +5,8 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -41,13 +43,22 @@ class ReceiveController(private val context: Context, private val appVersion: ()
         val folder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         val code = "%06d".format(SecureRandom().nextInt(1_000_000))
         val received = mutableListOf<String>()
-        val s = ReceiveServer(folder, code, appVersion(), backupRoot = File(Environment.getExternalStorageDirectory(), "ThorBro/SaveBackups"), onReceived = { name, _ ->
+        lateinit var s: ReceiveServer
+        s = ReceiveServer(folder,code, appVersion(), backupRoot = File(Environment.getExternalStorageDirectory(), "ThorBro/SaveBackups"), onReceived = { name, _ ->
             received += name
             val current = state
             if (current != null) state = current.copy(received = received.takeLast(5))
             notify(L10n.s(R.string.rcv_received, name), false)
         }, onTransfer = { transferring = it }, onFailed = { name, noSpace ->
             notify(L10n.s(if (noSpace) R.string.rcv_failed_no_space else R.string.rcv_failed_aborted, name), true)
+        }, onLocked = {
+            // on the main thread like the Start and Stop buttons; a newer server is left alone
+            Handler(Looper.getMainLooper()).post {
+                if (server === s) {
+                    stop()
+                    notify(L10n.s(R.string.rcv_locked), true)
+                }
+            }
         })
         val port = try {
             s.start()
