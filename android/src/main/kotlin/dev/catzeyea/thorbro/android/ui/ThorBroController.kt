@@ -105,11 +105,15 @@ class ThorBroController(
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val roots = Storages.list(context).map { it.root }
-                    Undo.run(batch.log, FileMover(sameStorage = FileSystems::same), trashExtracted = { Trash(FileSystems::same).moveIn(it, roots, createdByBatch = true) is Trash.Result.Trashed })
+                    Undo.run(batch.log, FileMover(sameStorage = FileSystems::same), roots = roots, trashExtracted = { Trash(FileSystems::same).moveIn(it, roots, createdByBatch = true) is Trash.Result.Trashed })
                 }
             }
             undoing = false
             result.onSuccess { r ->
+                if (r.storageMissing) {
+                    notify(L10n.s(R.string.undo_insert_sd), true)
+                    return@onSuccess
+                }
                 val files = L10n.p(R.plurals.files_count, r.restored, r.restored)
                 if (r.problems.isEmpty()) notify(L10n.s(R.string.tb_put_back_done, files), false) else notify(L10n.s(R.string.tb_put_back_partly, files, r.problems.size), true)
             }.onFailure { notify(L10n.s(R.string.tb_undo_failed, it.message), true) }

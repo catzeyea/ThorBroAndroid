@@ -65,6 +65,33 @@ class MoveHistoryTest {
     }
 
     @Test
+    fun `paths under storage need their storage, others don't`() {
+        val internal = File("/storage/emulated/0")
+        val card = File("/storage/ABCD-1234")
+        fun entry(from: String, to: String) = MoveLog.Entry(File(from), File(to), 1, copied = false)
+        val toCard = listOf(entry("/storage/emulated/0/Download/a", "/storage/ABCD-1234/ROMs/a"))
+        val fromCard = listOf(entry("/storage/ABCD-1234/a", "/storage/emulated/0/a"))
+
+        assertTrue(MoveLog.storagesPresent(toCard, listOf(internal, card)))
+        assertFalse(MoveLog.storagesPresent(toCard, listOf(internal)))
+        assertFalse(MoveLog.storagesPresent(fromCard, listOf(internal)))
+        assertTrue(MoveLog.storagesPresent(listOf(entry("/tmp/a", "/tmp/b")), emptyList()))
+    }
+
+    @Test
+    fun `undo without the SD card does nothing and stays possible`() {
+        val log = log(1_700_000_000_000, "move", "/storage/emulated/0/Download", "/storage/ABCD-1234/ROMs", 2)
+        val before = log.file.readText()
+
+        val result = Undo.run(log, FileMover(sameStorage = { _, _ -> true }), roots = listOf(File("/storage/emulated/0")))
+
+        assertTrue(result.storageMissing)
+        assertEquals(0, result.restored)
+        assertEquals(before, log.file.readText())
+        assertTrue(log.isUndoable)
+    }
+
+    @Test
     fun `no log folder means no history`() {
         assertTrue(MoveHistory.recent(File(tmp.root, "missing")).isEmpty())
     }

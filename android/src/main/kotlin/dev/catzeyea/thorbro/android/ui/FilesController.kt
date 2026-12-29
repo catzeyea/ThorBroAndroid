@@ -644,9 +644,16 @@ class FilesController(
         pasteStop.set(false)
         scope.launch {
             val (result, back) = withContext(Dispatchers.IO) {
-                val result = Undo.run(log, FileMover(cancelled = pasteStop::get, sameStorage = FileSystems::same))
+                // Listed now: the card may have been taken out or put back since the last listing.
+                val roots = Storages.list(context).map { it.root }
+                val result = Undo.run(log, FileMover(cancelled = pasteStop::get, sameStorage = FileSystems::same), roots = roots)
                 // Pins go back only for items that really are at their old place again.
                 result to done.moved.filter { (from, to) -> from.exists() && !to.exists() }.map { (from, to) -> to to from }
+            }
+            if (result.storageMissing) {
+                paste = done
+                notify(L10n.s(R.string.undo_insert_sd), true)
+                return@launch
             }
             movePins(back)
             paste = PasteState.Undone(result.restored, result.problems)
@@ -658,15 +665,17 @@ class FilesController(
     private fun undoCopy(done: PasteState.Done) {
         val log = done.log?.takeIf { it.isCopyUndoable } ?: return
         paste = PasteState.Undoing
-        val roots = roots
         scope.launch {
-            val (restored, problems) = withContext(Dispatchers.IO) {
-                val results = CopyUndo.created(log).filter { java.nio.file.Files.exists(it.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) }
-                    .map { trash.moveIn(it, roots, createdByBatch = true) }
-                log.undone(System.currentTimeMillis())
-                results.count { it is Trash.Result.Trashed } to results.mapNotNull { trashProblem(it) }
+            val results = withContext(Dispatchers.IO) {
+                val roots = Storages.list(context).map { it.root }
+                CopyUndo.run(log, roots) { trash.moveIn(it, roots, createdByBatch = true) }
             }
-            paste = PasteState.Undone(restored, problems, toTrash = true)
+            if (results == null) {
+                paste = done
+                notify(L10n.s(R.string.undo_insert_sd), true)
+                return@launch
+            }
+            paste = PasteState.Undone(results.count { it is Trash.Result.Trashed }, results.mapNotNull { trashProblem(it) }, toTrash = true)
             refresh()
             refreshPlaces()
         }
@@ -1396,7 +1405,13 @@ class FilesController(
         scan = ScanState.Undoing
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                Undo.run(log, FileMover(sameStorage = FileSystems::same), trashExtracted = { trash.moveIn(it, roots, createdByBatch = true) is Trash.Result.Trashed })
+                val roots = Storages.list(context).map { it.root }
+                Undo.run(log, FileMover(sameStorage = FileSystems::same), roots = roots, trashExtracted = { trash.moveIn(it, roots, createdByBatch = true) is Trash.Result.Trashed })
+            }
+            if (result.storageMissing) {
+                scan = done
+                notify(L10n.s(R.string.undo_insert_sd), true)
+                return@launch
             }
             scan = ScanState.Undone(result.restored, result.problems)
             refresh()

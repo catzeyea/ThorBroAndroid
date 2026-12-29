@@ -192,6 +192,7 @@
     <string name="tb_put_back_done">%1$s zurückgelegt.</string>
     <string name="tb_put_back_partly">%1$s zurückgelegt, %2$s ließen sich nicht zurücklegen.</string>
     <string name="tb_undo_failed">Rückgängig fehlgeschlagen: %1$s</string>
+    <string name="undo_insert_sd">Bitte zuerst die SD-Karte einlegen.</string>
     <string name="tb_debug_copied_saved">Debug-Info kopiert und in ThorBro/debug-info.txt gespeichert.</string>
     <string name="tb_debug_copied">Debug-Info kopiert.</string>
 

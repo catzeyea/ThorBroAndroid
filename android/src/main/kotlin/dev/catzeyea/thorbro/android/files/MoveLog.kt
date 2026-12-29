@@ -4,6 +4,7 @@ import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -120,6 +121,15 @@ class MoveLog(val file: File) {
                 ?.map(::MoveLog)
                 .orEmpty()
 
+        /**
+         * True if every `from` and `to` of [entries] is on a storage that is there: a path under
+         * `/storage/` has to be inside one of [roots] (an SD card that was taken out is not).
+         */
+        fun storagesPresent(entries: List<Entry>, roots: List<File>): Boolean =
+            entries.asSequence().flatMap { sequenceOf(it.from, it.to) }.all { path ->
+                !path.absoluteFile.normalize().path.startsWith("/storage/") || roots.any { FileNames.isInside(it, path) }
+            }
+
         /** The newest batch that moved something and was not undone yet. */
         fun lastUndoable(logDir: File): MoveLog? = all(logDir).firstOrNull { it.isUndoable }
     }
@@ -137,6 +147,17 @@ object CopyUndo {
             .filter { path -> folders.none { it != path && FileNames.isInside(it, path) } }
             .distinct()
     }
+
+    /**
+     * Puts what [log] created and still exists into the Trash with [moveToTrash] and marks the batch
+     * undone. Null, with nothing done, if a storage of the batch is not in [roots].
+     */
+    fun <T> run(log: MoveLog, roots: List<File>, time: Long = System.currentTimeMillis(), moveToTrash: (File) -> T): List<T>? {
+        if (!MoveLog.storagesPresent(log.entries(), roots)) return null
+        val results = created(log).filter { Files.exists(it.toPath(), LinkOption.NOFOLLOW_LINKS) }.map(moveToTrash)
+        log.undone(time)
+        return results
+    }
 }
 
 /**
@@ -145,16 +166,20 @@ object CopyUndo {
  * are removed only if they are empty by then. Copies stay (removing them would be a delete).
  */
 object Undo {
-    data class Result(val restored: Int, val problems: List<String>)
+    /** [storageMissing]: a storage of the batch is not there, so nothing was done. */
+    data class Result(val restored: Int, val problems: List<String>, val storageMissing: Boolean = false)
 
     /**
+     * Does nothing and leaves the batch undoable if a path of it is on a storage not in [roots].
      * [trashExtracted] puts what an unpacking created into the Trash (true = done); the default keeps
      * it and says so, so nothing is ever deleted here.
      */
-    fun run(log: MoveLog, mover: FileMover, time: Long = System.currentTimeMillis(), trashExtracted: (File) -> Boolean = { false }): Result {
+    fun run(log: MoveLog, mover: FileMover, time: Long = System.currentTimeMillis(), roots: List<File> = emptyList(), trashExtracted: (File) -> Boolean = { false }): Result {
+        val entries = log.entries()
+        if (!MoveLog.storagesPresent(entries, roots)) return Result(0, emptyList(), storageMissing = true)
         var restored = 0
         val problems = mutableListOf<String>()
-        for (entry in log.entries().asReversed()) {
+        for (entry in entries.asReversed()) {
             when (entry.kind) {
                 MoveLog.Kind.Move -> when (val outcome = mover.moveTo(entry.to, entry.from)) {
                     is MoveOutcome.Moved -> restored++
