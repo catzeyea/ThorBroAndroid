@@ -29,6 +29,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import dev.catzeyea.thorbro.android.L10n
 import dev.catzeyea.thorbro.android.R
 import dev.catzeyea.thorbro.android.health.Gauge
@@ -56,7 +59,11 @@ import kotlin.math.roundToInt
 @Composable
 fun StartScreen(state: AppUiState, health: HealthController, settings: AppSettings, entry: FocusRequester, onCleanUp: (sdCard: Boolean) -> Unit) {
     OnControllerKeys { false }
-    LaunchedEffect(Unit) { health.pollWhileVisible() }
+    // Stops while the activity is not visible (a game in front), starts again when it is.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(health, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { health.pollWhileVisible() }
+    }
     val reading = health.reading ?: return
     val cpuPct = health.cpuPct
     val mood = Moods.moodFor(state.pcConnected, reading, cpuPct)

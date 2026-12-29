@@ -15,7 +15,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Health readings for the Start tab and the header ThorBro. Readings are only taken while the Start
- * tab is shown ([pollWhileVisible] runs in a LaunchedEffect there); other tabs keep the last values.
+ * tab is shown and the activity is at least started ([pollWhileVisible] runs there in
+ * repeatOnLifecycle); other tabs and the app in the background keep the last values.
  */
 class HealthController(private val context: Context) {
 
