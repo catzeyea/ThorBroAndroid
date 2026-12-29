@@ -1106,13 +1106,17 @@ class FilesController(
      * Re-reads the open folder when the user comes back to the Files tab or to the app (issue #106):
      * a finished download or a copy via adb shows up without leaving the folder. Quiet: no loading
      * state, and the list is only replaced when names, sizes or dates actually differ, so focus,
-     * marks and scroll position stay put.
+     * marks and scroll position stay put. A folder that is gone is left ([leaveIfGone]).
      */
     fun refreshIfChanged() {
         val folder = dir ?: return
         if (trashOpen || loading) return
         scope.launch {
-            val listed = withContext(Dispatchers.IO) { FolderListing.read(folder) } ?: return@launch
+            val listed = withContext(Dispatchers.IO) { FolderListing.read(folder) }
+            if (listed == null) {
+                leaveIfGone(folder)
+                return@launch
+            }
             if (dir != folder || trashOpen) return@launch
             val same = listed.size == entries.size && listed.zip(entries).all { (a, b) ->
                 a.file == b.file && a.isDir == b.isDir && a.size == b.size && a.modified == b.modified
@@ -1129,6 +1133,27 @@ class FilesController(
             listToken++
             if (listed.any { it.isDir }) countChildren(folder, listed)
         }
+    }
+
+    /**
+     * [folder] can't be read. If it no longer exists (SD card taken out, deleted elsewhere, issue
+     * #217), opens what is left of its path and says so. A folder that is still there stays open.
+     */
+    private suspend fun leaveIfGone(folder: File) {
+        val (found, target) = withContext(Dispatchers.IO) {
+            if (folder.isDirectory) return@withContext null
+            val found = Storages.list(context)
+            found to FolderListing.fallbackFolder(folder, found.map { it.root }, internal)
+        } ?: return
+        if (dir != folder || trashOpen) return
+        // Before the storages are replaced: the name still says "SD card / …".
+        val gone = breadcrumb(folder)
+        storages = found
+        marked = emptySet()
+        focusedFolder = null
+        open(target)
+        refreshPlaces()
+        notify(L10n.s(R.string.files_folder_gone, gone), true)
     }
 
     /** B: one folder up. False at a storage root (nothing above it here). */
