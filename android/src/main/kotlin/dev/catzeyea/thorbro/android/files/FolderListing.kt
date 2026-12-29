@@ -65,6 +65,18 @@ object FolderListing {
     fun countChildren(dir: File): Int? = dir.list()?.count { !it.startsWith(".") }
 
     /**
+     * Where to go when the open folder [gone] no longer exists (issue #217): its nearest parent
+     * that is still there, on the same storage. [internal] if its storage is not in [storageRoots]
+     * any more (SD card taken out) or nothing on it is left.
+     */
+    fun fallbackFolder(gone: File, storageRoots: List<File>, internal: File, isFolder: (File) -> Boolean = File::isDirectory): File {
+        val root = storageRoots.filter { FileNames.isInside(it, gone) }.maxByOrNull { it.path.length } ?: return internal
+        return generateSequence(gone.parentFile) { it.parentFile }
+            .takeWhile { FileNames.isInside(root, it) }
+            .firstOrNull(isFolder) ?: internal
+    }
+
+    /**
      * Folders first, then files; each group by the order's key and direction. Equal dates or sizes
      * go by name ([naturalNames], A to Z). Folders have no size, so by size they are in name order.
      */

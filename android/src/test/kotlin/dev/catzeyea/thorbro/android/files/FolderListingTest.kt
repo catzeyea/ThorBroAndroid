@@ -144,6 +144,22 @@ class FolderListingTest {
     }
 
     @Test
+    fun `a gone folder leads to the nearest parent left, else internal storage`() {
+        val internal = File("/storage/emulated/0")
+        val card = File("/storage/1234-ABCD")
+        fun target(gone: File, roots: List<File>, vararg left: File) = FolderListing.fallbackFolder(gone, roots, internal) { it in left }
+        val gone = File(card, "ROMs/switch/updates")
+        // Deleted elsewhere: the nearest folder that is still there, up to the storage root.
+        assertEquals(File(card, "ROMs"), target(gone, listOf(internal, card), File(card, "ROMs"), card))
+        assertEquals(card, target(gone, listOf(internal, card), card))
+        // Card taken out: it is no storage any more, whatever is still at its path.
+        assertEquals(internal, target(gone, listOf(internal), card))
+        assertEquals(internal, target(card, listOf(internal)))
+        // Never above the storage root.
+        assertEquals(internal, target(gone, listOf(internal, card), File("/storage")))
+    }
+
+    @Test
     fun `read hides dot files and counts children`() {
         val root = tmp.newFolder("root")
         File(root, ".hidden").writeText("x")

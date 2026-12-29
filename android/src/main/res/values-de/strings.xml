@@ -402,6 +402,7 @@
     <string name="files_gb_free">%1$s frei</string>
     <string name="files_default_scan_short">Standard-Scan</string>
     <string name="files_cant_open">Dieser Ordner lässt sich nicht öffnen.</string>
+    <string name="files_folder_gone">%1$s ist nicht mehr da.</string>
     <string name="files_cant_cut">Ausschneiden geht nicht. %1$s.</string>
     <string name="files_cant_paste">Einfügen geht nicht. %1$s.</string>
     <string name="files_paste_into_q">In %1$s einfügen?</string>
