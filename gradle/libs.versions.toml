@@ -7,6 +7,8 @@ agp = "8.13.2"
 androidx-activity = "1.10.1"
 # FileProvider (open files in other apps). Same version the Compose libraries already pull in.
 androidx-core = "1.15.0"
+# LocalLifecycleOwner for Compose (the Start tab stops polling in the background).
+androidx-lifecycle = "2.9.4"
 # Only the JSON tree API is used (Json.parseToJsonElement), so no serialization compiler plugin is needed.
 kotlinx-serialization = "1.9.0"
 junit = "4.13.2"
@@ -22,6 +24,7 @@ android-targetSdk = "36"
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 junit = { module = "junit:junit", version.ref = "junit" }
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commons-compress" }
