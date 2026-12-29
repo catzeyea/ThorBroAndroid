@@ -124,6 +124,20 @@ class Controllers(
 
 private const val NOTICE_MILLIS = 4_000L
 
+/** Work that must not be cut off by the screen turning off. */
+internal fun isLongRunning(
+    paste: PasteState,
+    scan: ScanState,
+    savesBusy: Boolean,
+    receiving: Boolean,
+    thorbroUndoing: Boolean,
+    setupBackupBusy: Boolean,
+    downloading: Boolean,
+): Boolean =
+    paste is PasteState.Working || paste is PasteState.Undoing ||
+        scan is ScanState.Moving || scan is ScanState.Undoing ||
+        savesBusy || receiving || thorbroUndoing || setupBackupBusy || downloading
+
 /**
  * Root of the UI: header with tabs, the current tab (or a sub-screen), hint bar.
  *
@@ -149,9 +163,15 @@ fun ThorBroApp(
     // all the time, the root only needs to know when the work starts and ends.
     val longRunning by remember(controllers) {
         derivedStateOf {
-            val paste = controllers.files.paste
-            paste is PasteState.Working || paste is PasteState.Undoing || controllers.saves.busy ||
-                controllers.thorbro.receive.transferring || controllers.update.downloading
+            isLongRunning(
+                paste = controllers.files.paste,
+                scan = controllers.files.scan,
+                savesBusy = controllers.saves.busy,
+                receiving = controllers.thorbro.receive.transferring,
+                thorbroUndoing = controllers.thorbro.undoing,
+                setupBackupBusy = controllers.setupBackup.busy,
+                downloading = controllers.update.downloading,
+            )
         }
     }
     KeepScreenOn(longRunning)
