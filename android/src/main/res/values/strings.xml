@@ -428,6 +428,12 @@
     <string name="scan_unpacked_archive_stuck">%1$s: unpacked, but the archive could not go to the Trash (%2$s)</string>
     <string name="scan_no_space">%1$s: not enough space (needs %2$s, %3$s free)</string>
     <string name="scan_copied_not_removed">%1$s: copied, but the original could not be removed</string>
+    <string name="scan_log_not_started">Nothing was moved: the undo log could not be written (%1$s)</string>
+    <string name="scan_step_failed">%1$s: stopped because of an error (%2$s)</string>
+    <string name="scan_moved_not_logged">%1$s: moved, but not written to the log, so Undo will not bring it back. Stopped (%2$s)</string>
+    <string name="scan_unpacked_not_logged">%1$s: unpacked, but not written to the log, so Undo will not remove it. Stopped (%2$s)</string>
+    <string name="scan_archive_not_logged">%1$s: the archive is in the Trash, but that was not written to the log, so Undo will not bring it back. Stopped (%2$s)</string>
+    <string name="scan_undo_incomplete">Undo did not finish, some files may already be back (%1$s)</string>
     <string name="clip_copied">Copied</string>
     <string name="clip_cut">Cut</string>
     <string name="clip_notice">%1$s: %2$s. Open the target folder, then Select › Paste.</string>

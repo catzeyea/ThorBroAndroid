@@ -1252,37 +1252,71 @@ class FilesController(
             val log = MoveLog.create(logDir, now)
             val problems = mutableListOf<String>()
             var moved = 0
+            // Steps that are in the log: only those can be undone.
+            var recorded = 0
             var logStarted = false
             var stopped = false
+            // A step threw (e.g. internal storage full, so the log can't be written): the batch ends.
+            var broken = false
+            fun reason(error: Throwable) = error.message ?: error.javaClass.simpleName
             for ((index, item) in items.withIndex()) {
+                if (broken) break
                 if (stop.get()) {
                     stopped = true
                     break
                 }
                 val target = item.target ?: continue
+                if (!logStarted) {
+                    // Without a log there is no undo, so nothing is moved.
+                    val begun = withContext(Dispatchers.IO) { runCatching { log.begin(preview.result.folder, now) } }
+                    val error = begun.exceptionOrNull()
+                    if (error != null) {
+                        problems += L10n.s(R.string.scan_log_not_started, reason(error))
+                        break
+                    }
+                    logStarted = true
+                }
                 if (item.extract) {
                     // An archive is unpacked into the target; the archive stays unless "delete archive" is ticked.
                     scan = ScanState.Moving(index, items.size, L10n.s(R.string.scan_unpacking, item.file.name), false, 0, item.size, stop.get())
                     val result = withContext(Dispatchers.IO) {
-                        if (!logStarted) {
-                            log.begin(preview.result.folder, now)
-                            logStarted = true
-                        }
-                        Unpacker.extract(item.file, target, cancelled = stop::get).also { unpacked ->
-                            if (unpacked is Unpacker.Result.Done) {
-                                log.moved(MoveLog.Entry(item.file, unpacked.created, unpacked.bytes, copied = false, kind = MoveLog.Kind.Extract))
-                                if (preview.deleteArchives) {
-                                    val gone = trash.moveIn(item.file, roots)
-                                    if (gone is Trash.Result.Trashed) {
-                                        log.moved(MoveLog.Entry(item.file, gone.item.file, gone.item.file.length(), copied = false, kind = MoveLog.Kind.TrashedArchive))
+                        runCatching { Unpacker.extract(item.file, target, cancelled = stop::get) }
+                    }.getOrElse {
+                        problems += L10n.s(R.string.scan_step_failed, item.file.name, reason(it))
+                        broken = true
+                        null
+                    } ?: continue
+                    when (result) {
+                        is Unpacker.Result.Done -> {
+                            moved++
+                            val logged = withContext(Dispatchers.IO) {
+                                runCatching { log.moved(MoveLog.Entry(item.file, result.created, result.bytes, copied = false, kind = MoveLog.Kind.Extract)) }
+                            }
+                            val error = logged.exceptionOrNull()
+                            if (error != null) {
+                                problems += L10n.s(R.string.scan_unpacked_not_logged, item.file.name, reason(error))
+                                broken = true
+                                continue
+                            }
+                            recorded++
+                            if (preview.deleteArchives) {
+                                val trashed = withContext(Dispatchers.IO) { runCatching { trash.moveIn(item.file, roots) } }
+                                val gone = trashed.getOrElse {
+                                    problems += L10n.s(R.string.scan_unpacked_archive_stuck, item.file.name, reason(it))
+                                    broken = true
+                                    null
+                                } ?: continue
+                                if (gone is Trash.Result.Trashed) {
+                                    withContext(Dispatchers.IO) {
+                                        runCatching { log.moved(MoveLog.Entry(item.file, gone.item.file, gone.item.file.length(), copied = false, kind = MoveLog.Kind.TrashedArchive)) }
+                                    }.onFailure {
+                                        problems += L10n.s(R.string.scan_archive_not_logged, item.file.name, reason(it))
+                                        broken = true
                                     }
-                                    trashProblem(gone)?.let { problems += L10n.s(R.string.scan_unpacked_archive_stuck, item.file.name, it) }
                                 }
+                                trashProblem(gone)?.let { problems += L10n.s(R.string.scan_unpacked_archive_stuck, item.file.name, it) }
                             }
                         }
-                    }
-                    when (result) {
-                        is Unpacker.Result.Done -> moved++
                         is Unpacker.Result.NoSpace -> problems += L10n.s(R.string.scan_no_space, item.file.name, FileNames.human(result.needed), FileNames.human(result.free))
                         is Unpacker.Result.Failed -> problems += "${item.file.name}: ${result.reason}"
                         Unpacker.Result.Cancelled -> stopped = true
@@ -1293,31 +1327,39 @@ class FilesController(
                 scan = ScanState.Moving(index, items.size, item.file.name, copying, 0, item.size, stop.get())
                 var reported = 0L
                 val outcome = withContext(Dispatchers.IO) {
-                    if (!logStarted) {
-                        log.begin(preview.result.folder, now)
-                        logStarted = true
-                    }
-                    // A whole sub folder (issue #33): its size is the sum of its files, so only its time is checked.
-                    val expectedSize = item.size.takeIf { !item.file.isDirectory }
-                    mover.move(item.file, target, expectedSize, item.modified) { bytes ->
-                        // Progress for copies, at most every PROGRESS_STEP bytes.
-                        if (copying && bytes - reported >= PROGRESS_STEP) {
-                            reported = bytes
-                            scope.launch { (scan as? ScanState.Moving)?.let { scan = it.copy(bytes = bytes, stopping = stop.get()) } }
+                    runCatching {
+                        // A whole sub folder (issue #33): its size is the sum of its files, so only its time is checked.
+                        val expectedSize = item.size.takeIf { !item.file.isDirectory }
+                        mover.move(item.file, target, expectedSize, item.modified) { bytes ->
+                            // Progress for copies, at most every PROGRESS_STEP bytes.
+                            if (copying && bytes - reported >= PROGRESS_STEP) {
+                                reported = bytes
+                                scope.launch { (scan as? ScanState.Moving)?.let { scan = it.copy(bytes = bytes, stopping = stop.get()) } }
+                            }
                         }
-                    }.also { result ->
-                        if (result is MoveOutcome.Moved) log.moved(MoveLog.Entry(result.from, result.to, item.size, result.copied))
                     }
-                }
+                }.getOrElse {
+                    problems += L10n.s(R.string.scan_step_failed, item.file.name, reason(it))
+                    broken = true
+                    null
+                } ?: continue
                 when (outcome) {
-                    is MoveOutcome.Moved -> moved++
+                    is MoveOutcome.Moved -> {
+                        moved++
+                        withContext(Dispatchers.IO) {
+                            runCatching { log.moved(MoveLog.Entry(outcome.from, outcome.to, item.size, outcome.copied)) }
+                        }.onSuccess { recorded++ }.onFailure {
+                            problems += L10n.s(R.string.scan_moved_not_logged, item.file.name, reason(it))
+                            broken = true
+                        }
+                    }
                     is MoveOutcome.Skipped -> problems += "${item.file.name}: ${outcome.reason}"
                     is MoveOutcome.Failed -> problems += "${item.file.name}: ${outcome.reason}"
                     is MoveOutcome.Copied -> problems += L10n.s(R.string.scan_copied_not_removed, item.file.name)
                     is MoveOutcome.Cancelled -> stopped = true
                 }
             }
-            scan = ScanState.Done(moved, items.size, problems, stopped, log.takeIf { moved > 0 })
+            scan = ScanState.Done(moved, items.size, problems, stopped, log.takeIf { recorded > 0 })
             refresh()
             refreshPlaces()
         }
@@ -1404,9 +1446,18 @@ class FilesController(
         val log = done.log ?: return
         scan = ScanState.Undoing
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                val roots = Storages.list(context).map { it.root }
-                Undo.run(log, FileMover(sameStorage = FileSystems::same), roots = roots, trashExtracted = { trash.moveIn(it, roots, createdByBatch = true) is Trash.Result.Trashed })
+            val attempt = withContext(Dispatchers.IO) {
+                runCatching {
+                    val roots = Storages.list(context).map { it.root }
+                    Undo.run(log, FileMover(sameStorage = FileSystems::same), roots = roots, trashExtracted = { trash.moveIn(it, roots, createdByBatch = true) is Trash.Result.Trashed })
+                }
+            }
+            val result = attempt.getOrElse {
+                // Back to the result with Undo still there, so it can be tried again.
+                scan = done.copy(problems = done.problems + L10n.s(R.string.scan_undo_incomplete, it.message ?: it.javaClass.simpleName))
+                refresh()
+                refreshPlaces()
+                return@launch
             }
             if (result.storageMissing) {
                 scan = done

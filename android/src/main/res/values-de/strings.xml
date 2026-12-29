@@ -427,6 +427,12 @@
     <string name="scan_unpacked_archive_stuck">%1$s: entpackt, aber das Archiv konnte nicht in den Papierkorb (%2$s)</string>
     <string name="scan_no_space">%1$s: nicht genug Platz (braucht %2$s, %3$s frei)</string>
     <string name="scan_copied_not_removed">%1$s: kopiert, aber das Original ließ sich nicht entfernen</string>
+    <string name="scan_log_not_started">Nichts wurde verschoben: Das Protokoll für Rückgängig ließ sich nicht schreiben (%1$s)</string>
+    <string name="scan_step_failed">%1$s: wegen eines Fehlers abgebrochen (%2$s)</string>
+    <string name="scan_moved_not_logged">%1$s: verschoben, aber nicht im Protokoll, Rückgängig holt die Datei also nicht zurück. Abgebrochen (%2$s)</string>
+    <string name="scan_unpacked_not_logged">%1$s: entpackt, aber nicht im Protokoll, Rückgängig entfernt das Entpackte also nicht. Abgebrochen (%2$s)</string>
+    <string name="scan_archive_not_logged">%1$s: Das Archiv liegt im Papierkorb, das steht aber nicht im Protokoll, Rückgängig holt es also nicht zurück. Abgebrochen (%2$s)</string>
+    <string name="scan_undo_incomplete">Rückgängig nicht abgeschlossen, einige Dateien sind vielleicht schon zurück (%1$s)</string>
     <string name="clip_copied">Kopiert</string>
     <string name="clip_cut">Ausgeschnitten</string>
     <string name="clip_notice">%1$s: %2$s. Öffne den Zielordner, dann Select › Einfügen.</string>
