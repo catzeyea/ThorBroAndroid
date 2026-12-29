@@ -11,7 +11,7 @@ For ThorBro on the PC (ThorBro issue #75). The Thor app runs this server only af
 ## Pairing and security
 
 - The Thor shows a **6 digit code**. Every request except `GET /ping` must send it in the header `X-ThorBro-Code: 123456`.
-- After **5 wrong codes** the server answers `429` to everything except `/ping` until it is restarted on the Thor (a new code).
+- After **5 wrong codes** the server answers `429` to everything except `/ping` until it is restarted on the Thor (a new code). The Thor app stops the server right away, so later connections are refused instead of answered; the PC sees `429` only for requests that arrive before the stop.
 - Only clients on the local network are served (private IPv4, IPv6 unique local, link-local, loopback); others get `403`.
 - Plain HTTP, no TLS. The code travels in clear text on the LAN, so this is for a trusted home network.
 

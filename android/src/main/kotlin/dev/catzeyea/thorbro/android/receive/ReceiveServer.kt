@@ -20,8 +20,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *
  * Safety: only clients on the local network (private, link-local or loopback addresses) are served;
  * every request but `GET /ping` needs the pairing [code]; after [MAX_FAILURES] wrong codes the server
- * answers 429 to everyone until it is restarted (a new code); files never overwrite (a taken name gets
- * `name (2).ext`); a file is written as `.thorbro-part` and renamed when complete; names and folders
+ * answers 429 to everyone until it is restarted (a new code; the app stops it then, see [onLocked]);
+ * files never overwrite (a taken name gets `name (2).ext`); a file is written as `.thorbro-part` and renamed when complete; names and folders
  * cannot leave [destination].
  */
 class ReceiveServer(
@@ -37,6 +37,8 @@ class ReceiveServer(
     private val onTransfer: (active: Boolean) -> Unit = {},
     /** An upload broke off or could not be written; nothing was saved. Silent after [stop]. Called from pool threads. */
     private val onFailed: (name: String, noSpace: Boolean) -> Unit = { _, _ -> },
+    /** Called once, when the [MAX_FAILURES]th wrong code locks the server. Silent after [stop]. Called from a pool thread. */
+    private val onLocked: () -> Unit = {},
 ) {
     companion object {
         const val API = 2
@@ -146,8 +148,15 @@ class ReceiveServer(
         }
         if (failures.get() >= MAX_FAILURES) return respond(out, 429, "Too many wrong codes. Restart receiving on the Thor.")
         if (request.headers["x-thorbro-code"] != code) {
-            failures.incrementAndGet()
-            return respond(out, 401, "Wrong code")
+            // only one request can get exactly this count, also when several arrive at once
+            val locks = failures.incrementAndGet() == MAX_FAILURES
+            try {
+                respond(out, 401, "Wrong code")
+            } finally {
+                // after the answer, and also when the client did not wait for it
+                if (locks) synchronized(transfers) { if (running) onLocked() }
+            }
+            return
         }
         when {
             request.method == "GET" && request.path == "/info" ->

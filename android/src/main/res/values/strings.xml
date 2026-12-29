@@ -1055,6 +1055,7 @@
     <string name="rcv_received">Received %1$s.</string>
     <string name="rcv_failed_no_space">%1$s was not received: the storage is full.</string>
     <string name="rcv_failed_aborted">%1$s was not received: the transfer broke off.</string>
+    <string name="rcv_locked">Receiving locked: too many wrong codes. Start again for a new code.</string>
     <string name="rcv_cant_start">Can\'t start receiving: %1$s</string>
     <string name="rcv_not_announced">Not announced on the network (code %1$s). Enter the address on the PC.</string>
 
