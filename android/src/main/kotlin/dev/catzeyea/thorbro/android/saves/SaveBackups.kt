@@ -336,10 +336,11 @@ class SaveBackups(private val backupRoot: File) {
         if (to.length() != from.length()) throw IOException(L10n.s(R.string.backup_incomplete_from, from.name))
     }
 
-    /** Copies a folder tree; fails if the target exists or a copied file has another size. */
+    /** Copies a folder tree; fails if the target exists, a folder can't be listed or a copied file has another size. */
     private fun copyTreeChecked(from: File, to: File) {
         if (to.exists()) throw IOException(L10n.s(R.string.backup_exists, to.path))
-        for (file in from.walkTopDown()) {
+        // Without onFail the walk silently leaves out what is in a folder it can't list (issue #213).
+        for (file in from.walkTopDown().onFail { _, e -> throw e }) {
             val relative = file.relativeTo(from)
             val target = File(to, relative.path)
             if (file.isDirectory) {

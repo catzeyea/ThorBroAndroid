@@ -176,7 +176,8 @@ object SetupBackup {
                 zip.write(manifest.toString().toByteArray())
                 zip.closeEntry()
                 for (item in items) {
-                    for (file in item.path.walkTopDown().filter { it.isFile }) {
+                    // A folder that can't be listed fails the backup instead of being left out (issue #213).
+                    for (file in item.path.walkTopDown().onFail { _, e -> throw e }.filter { it.isFile }) {
                         zip.putNextEntry(ZipEntry("${item.id}/${file.relativeTo(item.path).path.replace('\\', '/')}"))
                         file.inputStream().use { it.copyTo(zip) }
                         zip.closeEntry()

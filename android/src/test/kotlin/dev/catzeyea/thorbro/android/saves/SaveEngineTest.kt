@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -76,6 +77,28 @@ class SaveEngineTest {
         assertTrue(result.exceptionOrNull() is IOException)
         assertEquals(listOf(earlier.name), earlier.parentFile!!.list()!!.toList())
         assertEquals("v1", File(earlier, "save/Game (Europe).sav").readText())
+    }
+
+    @Test
+    fun `a backup of a save with an unreadable subfolder fails and leaves no new folder`() {
+        val (saves, fileSave) = fileSave("unused")
+        val dir = tmp.newFolder("emulator", "slot")
+        File(dir, "game.sav").writeText("v1")
+        val save = fileSave.copy(path = dir)
+        val earlier = saves.backUp(save, time = 1_000)
+        val locked = File(dir, "locked").apply { mkdirs() }
+        File(locked, "more.sav").writeText("hidden")
+        locked.setReadable(false, false)
+        try {
+            assumeFalse("permissions don't apply (root)", locked.canRead())
+
+            val result = runCatching { saves.backUp(save, time = 1_000) }
+
+            assertTrue(result.exceptionOrNull() is IOException)
+            assertEquals(listOf(earlier.name), earlier.parentFile!!.list()!!.toList())
+        } finally {
+            locked.setReadable(true, false)
+        }
     }
 
     @Test

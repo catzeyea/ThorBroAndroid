@@ -5,10 +5,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -142,6 +144,25 @@ class SetupBackupTest {
         assertTrue(runCatching { SetupBackup.preview(zipOf("/data/local/tmp", "i/a.txt"), internal) }.isFailure)
         assertTrue(runCatching { SetupBackup.read(zipOf("/sdcard/x", "i/../../evil.txt")) }.isFailure)
         assertTrue(runCatching { SetupBackup.read(File(tmp.root, "nothing.zip").also { it.writeText("no") }) }.isFailure)
+    }
+
+    @Test
+    fun `an unreadable subfolder fails the backup and no zip stays`() {
+        write("ES-DE/gamelists/switch/gamelist.xml", "list")
+        write("ES-DE/gamelists/nes/gamelist.xml", "nes")
+        val items = SetupBackup.candidates(storages(), internal)
+        val locked = File(internal, "ES-DE/gamelists/nes")
+        locked.setReadable(false, false)
+        try {
+            assumeFalse("permissions don't apply (root)", locked.canRead())
+
+            val result = runCatching { SetupBackup.backup(items, internal, backups, "1") }
+
+            assertTrue(result.exceptionOrNull() is IOException)
+            assertEquals(emptyList<String>(), backups.list().orEmpty().toList())
+        } finally {
+            locked.setReadable(true, false)
+        }
     }
 
     @Test
